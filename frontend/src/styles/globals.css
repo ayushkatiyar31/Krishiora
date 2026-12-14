@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #166534;
+  --color-leaf: #84CC16;
+  --color-earth: #D4A373;
+  --color-background: #F7FAF5;
+  --color-card: #FFFFFF;
+  --color-ink: #173528;
+  --color-secondary: #64748B;
+  --color-border: #E2E8E0;
+  --color-success: #15803D;
+  --color-warning: #B45309;
+  --color-error: #B42318;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-hindi: "Noto Sans Devanagari Variable", Mangal, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--color-background);
+    color: var(--color-ink);
+    font-family: var(--font-hindi);
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+
+  :lang(en) {
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 4px;
+  }
+
+  button, input:not([type="checkbox"], [type="radio"]), select, textarea, a[href] {
+    min-height: 44px;
+  }
+
+  button, a[href] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+  }
+}
