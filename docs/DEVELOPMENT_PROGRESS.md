@@ -62,6 +62,17 @@ The server sets the document language, translated metadata, localized missing-pa
 - Completed locally. Both applications passed lint, strict TypeScript checks and production builds. The backend health test and all three translation checks passed. Edge passed 15 development tests and all 10 applicable production tests. Five development-only showcase checks were intentionally skipped in production, where the preview returned 404.
 - Verified Hindi and English at 320, 360, 390, 768, 1024 and 1440px, accessible navigation and automated accessibility scans. No hydration warnings appeared in the monitored final flows. A fresh browser process reused the saved preference. Canonical and alternate URLs were verified with a local test origin.
 
+## Step 5.1 · MongoDB and user database foundation · 15 December 2026
+
+**Step 5.1 completed locally. Step 5 authentication and authorization remains open.** Added one managed Mongoose connection, startup index verification, a database readiness probe, safe error codes and internal pending-user creation and lookups. Users default to Hindi, unverified PENDING status, no roles and incomplete onboarding. No user endpoints, authentication mechanisms or profile collections were added. See [database design](DATABASE_DESIGN.md) for configuration, index rollout and test isolation.
+
+### Verification
+
+- Backend ESLint, strict TypeScript and production build passed. All 10 backend tests passed without skips. Initial lint and test-harness type errors were corrected. A slow outage probe led to a two-second caller timeout.
+- A disposable MongoDB 8.2.1 process on a temporary loopback port verified real reads and writes, index enforcement under concurrent equivalent phone inserts, reconnect, refusal of a conflicting non-unique index without replacing it, and unavailable startup. The existing local MongoDB service was not used. On database loss, readiness returned 503 while liveness returned 200.
+- A separate compiled-server smoke test returned 200 for both probes against an isolated database. Invoking the SIGTERM handler in-process closed the Mongoose connection. HTTP error tests used simulated driver errors and the readiness unit test used an injected probe.
+- No frontend changes. Frontend ESLint, strict TypeScript, production build, three catalog checks and seven selected production browser regressions passed. Atlas connectivity, deployment permissions and production data were not tested. Configure MONGODB_URI with a named database and verify the unique index and readiness in the deployment environment.
+
 ## Pending steps
 
-Set SITE_ORIGIN to the public origin before deployment. Physical devices, screen readers and a live deployment remain unverified. Voice controls remain presentation examples. Authentication, authorization, dashboards, expert review and all nine business modules and integrations in PROJECT_CONTEXT.md are pending. No external services are connected.
+Step 5.2 awaits its brief. Set SITE_ORIGIN to the public origin before deployment. Physical devices, screen readers and a live deployment remain unverified. Voice controls remain presentation examples. Authentication, authorization, dashboards, expert review and all nine business modules remain pending.

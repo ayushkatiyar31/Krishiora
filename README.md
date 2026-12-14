@@ -3,7 +3,7 @@
 Intelligence for Every Acre.  
 सही फसल। सही फैसला। बेहतर कमाई।
 
-Krishiora is a Hindi-first agricultural platform for India. The public homepage includes a bilingual guide to planned services, topic filters and FAQs. Open [Hindi](http://localhost:3000/hi) or [English](http://localhost:3000/en) after starting the frontend. The root remembers your choice and defaults to Hindi. Only the health endpoint is live in the API. See [product context](docs/PROJECT_CONTEXT.md), [architecture](docs/ARCHITECTURE.md), [internationalization](docs/INTERNATIONALIZATION.md) and [progress](docs/DEVELOPMENT_PROGRESS.md).
+Krishiora is a Hindi-first agricultural platform for India. The public homepage includes a bilingual guide to planned services, topic filters and FAQs. Open [Hindi](http://localhost:3000/hi) or [English](http://localhost:3000/en) after starting the frontend. The root remembers your choice and defaults to Hindi. The API exposes liveness and readiness only. See [product context](docs/PROJECT_CONTEXT.md), [architecture](docs/ARCHITECTURE.md), [database design](docs/DATABASE_DESIGN.md), [internationalization](docs/INTERNATIONALIZATION.md) and [progress](docs/DEVELOPMENT_PROGRESS.md).
 
 ## Local setup
 
@@ -20,6 +20,9 @@ For first-time setup in PowerShell, run `Copy-Item backend/.env.example backend/
 | --- | --- | --- |
 | PORT | 4000 | Integer from 1 to 65535 |
 | FRONTEND_ORIGIN | http://localhost:3000 | Single HTTP(S) origin without a trailing slash or path |
+| MONGODB_URI | mongodb://127.0.0.1:27017/krishiora | MongoDB connection string including the application database name |
+
+Start MongoDB locally or configure an Atlas database before starting the API. See [database setup and index requirements](docs/DATABASE_DESIGN.md). If upgrading an existing backend/.env, add MONGODB_URI manually. The server checks the connection and unique phone index before listening. The frontend still works independently.
 
 The frontend runs locally without configuration. Before deployment, set `SITE_ORIGIN` to the actual public origin without a path or trailing slash for canonical, alternate and Open Graph URLs. See frontend/.env.example. Keep local environment files out of Git.
 
@@ -32,9 +35,11 @@ npm run dev --prefix frontend
 npm run dev --prefix backend
 ```
 
-Visit [the page](http://localhost:3000) and [the health endpoint](http://localhost:4000/api/v1/health). Expect HTTP 200 and `{"status":"ok"}`. From PowerShell run `Invoke-RestMethod http://localhost:4000/api/v1/health` or use `curl http://localhost:4000/api/v1/health` in a POSIX shell.
+Visit [the page](http://localhost:3000) and [the health endpoint](http://localhost:4000/api/v1/health). Expect HTTP 200 and `{"status":"ok"}`. The [readiness endpoint](http://localhost:4000/api/v1/ready) returns HTTP 200 with `{"status":"ready"}` when MongoDB and its required index are available. It returns 503 if readiness is lost after startup.
 
 ## Checks and production
+
+Put `mongod` on PATH for the backend integration test. The suite starts its own temporary database on loopback, independent of MONGODB_URI. Without the executable it reports that test as skipped.
 
 See the [design system guide](docs/DESIGN_SYSTEM.md) and [development-only preview](http://localhost:3000/design-system). Frontend tests use Playwright with installed Edge on Windows. On other platforms, run `npx playwright install chromium` from frontend first. Set BROWSER_CHANNEL to override the browser channel. Tests reuse the local development server on port 3000 or launch it automatically.
 

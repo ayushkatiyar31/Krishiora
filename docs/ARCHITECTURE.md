@@ -20,15 +20,17 @@ The design-system route checks the server environment and calls notFound outside
 
 ## Backend
 
-Under backend/src, server.ts validates configuration via config/env.ts before listening. SIGINT and SIGTERM stop new connections and allow ten seconds for active requests. app.ts exposes a factory so tests can use ephemeral ports. Node runs erasable TypeScript in development and tests. TypeScript rewrites relative imports to JavaScript for production.
+Under backend/src, server.ts validates configuration via config/env.ts and opens the single managed Mongoose connection before listening. config/database.ts creates or checks the unique phone index, monitors connectivity and bounds readiness probes. SIGINT and SIGTERM stop new connections, allow ten seconds for active HTTP requests and disconnect MongoDB. app.ts exposes a factory with an injectable readiness probe. Imports do not initiate database connections. Node runs erasable TypeScript in development and tests. TypeScript rewrites relative imports to JavaScript for production.
 
-middleware logs method, status and elapsed time only. CORS specifies one browser origin. It provides no authentication. JSON bodies are limited to 100 KB. routes mounts the versioned health check, followed by JSON 404 and error handlers. Health indicates process availability only.
+middleware logs method, status and elapsed time only. CORS specifies one browser origin. It provides no authentication. JSON bodies are limited to 100 KB. routes mounts versioned liveness and readiness checks, followed by JSON 404 and error handlers. Health indicates process availability only. Readiness also requires a live database and the unique index.
+
+The internal users module exposes pending creation and lookup by phone or ID through a service. Validation accepts only allowed fields and scalar lookup values. The repository checks readiness and maps storage errors to stable codes. The Mongoose schema defaults to an unverified pending account with no roles. No user routes exist. See [database design](DATABASE_DESIGN.md).
 
 Keep business capabilities in modules with explicit interfaces. Reserve utils for domain-neutral helpers and types for shared API types. Keep infrastructure access inside backend adapters.
 
 ## Future boundaries
 
-- Use Mongoose and Atlas for persistence, Atlas Vector Search for retrieval, and Redis and BullMQ for queued work when needed.
+- Keep persistence behind module repositories. Add Atlas Vector Search for retrieval and Redis and BullMQ for queued work when needed.
 - Isolate LangChain and LangGraph on the server. Require expert review for high-risk advice before delivery.
 - Keep storage credentials on the server for Cloudinary or S3-compatible storage.
 - Add TanStack Query for server data, Zustand for shared client state and Leaflet with OpenStreetMap for maps only when needed.

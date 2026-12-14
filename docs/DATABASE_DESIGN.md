@@ -1,0 +1,81 @@
+# MongoDB and user data · Step 5.1
+
+The API has one process-wide Mongoose connection and a private users module. Only liveness and readiness are public. This step does not authenticate anyone.
+
+## Configuration
+
+Use Node 24.11+ on the project's Node 24 line. Supply PORT, FRONTEND_ORIGIN and MONGODB_URI in the backend environment. Local runs may use backend/.env. Keep connection strings out of Git, command history, logs and all frontend variables.
+
+Specify an application database in the URI path. Its name must contain 1–63 ASCII letters, digits, underscores or hyphens. The application rejects admin, local and config. No separate MONGODB_DB_NAME setting is needed. The driver validates host, options and credentials.
+
+### Local development
+
+1. Install MongoDB Community Server and start its local service. Alternatively start a private development instance in a dedicated data directory. For example, on Windows with mongod on PATH, run the commands below in a separate terminal. Use a vacant port. Keep this unauthenticated example on loopback only.
+2. From the repository root copy backend/.env.example to backend/.env on first use. Preserve any existing settings. Set MONGODB_URI to `mongodb://127.0.0.1:27017/krishiora`, adjusting the port if needed.
+3. Run `npm run dev --prefix backend` and check both endpoints below.
+
+```powershell
+New-Item -ItemType Directory -Force -Path "$env:LOCALAPPDATA\Krishiora\mongo"
+mongod --dbpath "$env:LOCALAPPDATA\Krishiora\mongo" --bind_ip 127.0.0.1 --port 27017
+```
+
+### MongoDB Atlas
+
+1. Use an Atlas cluster for the correct environment. Allow the backend's egress address or a private connection. Create an application database user scoped to the target database. It needs read/write access and permission to list collections, list indexes and create the required index when missing.
+2. Choose **Connect → Drivers** and copy the Node.js URI into the deployment secret store. Substitute the actual credentials, percent-encoding reserved characters in the username and password. Keep the supplied options and TLS enabled. Insert the database name before the query string.
+3. Example shape only — `mongodb+srv://<user>:<encoded-password>@<cluster-host>/krishiora?retryWrites=true&w=majority`. Never use this placeholder literally. Verify readiness from the deployment environment.
+
+See MongoDB's [Atlas cluster connection guide](https://www.mongodb.com/docs/atlas/connect-to-database-deployment/) and [connection string formats](https://www.mongodb.com/docs/manual/reference/connection-string/).
+
+## Connection and probes
+
+Only the startup entry point initiates a connection. Importing the application or a model opens no sockets. config/database.ts shares one connection promise and driver pool, capped at ten connections. Connection and server selection timeouts are five seconds, socket timeout is fifteen seconds and heartbeat frequency is two seconds. Commands are not buffered by the user schema.
+
+Startup connects, checks or creates the required index, and tests readiness before accepting HTTP requests. Invalid configuration, connection or index failure aborts startup with a nonzero exit code. A supervisor can restart the process after correction. During an outage after startup the process stays alive while the driver monitors recovery.
+
+| GET path | Behaviour |
+| --- | --- |
+| /api/v1/health | 200 and `{"status":"ok"}` while the HTTP service runs |
+| /api/v1/ready | 200 and `{"status":"ready"}` after connection, ping and index checks. Otherwise 503 and `{"status":"unavailable"}` |
+
+Concurrent probes share work. Each caller waits at most two seconds for a probe. User repository operations require this same check before using the driver. Neither endpoint returns account or topology details. SIGINT/SIGTERM stop new HTTP traffic, give active requests up to ten seconds to drain, and close the database connection.
+
+## Users collection
+
+| Field | Type and rule |
+| --- | --- |
+| _id | MongoDB ObjectId |
+| fullName | Optional trimmed string, up to 120 characters |
+| phoneNumber | Required unique E.164 string |
+| roles | Array of distinct supported roles, initially empty |
+| preferredLanguage | hi (default) or en |
+| phoneVerifiedAt | Date or null, initially null |
+| accountStatus | PENDING (default), ACTIVE or SUSPENDED |
+| onboardingCompleted | Boolean, initially false |
+| lastLoginAt | Date or null, initially null |
+| createdAt, updatedAt | Mongoose timestamps |
+
+One identity may hold multiple roles. Only FARMER and RETAILER are eligible for future public role selection. ADMIN, EXPERT, BUYER and FPO require explicit authorized workflows. No role can be supplied to the pending-account service. Creation never verifies the phone or activates access. Later flows must check verification and onboarding requirements before activation and require authorized review for suspension or reinstatement. No state transitions are implemented here.
+
+Future farmer and retailer profiles should reference users._id through a userId field. Keep land records, shop information and business data in those separate collections. No Aadhaar, banking information, identity documents, passwords, OTPs, sessions or tokens belong in this schema.
+
+## Normalization, indexes and privacy
+
+The service and model use one libphonenumber-js/max validator. Accept a ten-digit national mobile number or a +91 prefix with optional spaces or hyphens. Reject numeric values, other country codes, non-mobile ranges and non-scalar inputs. Format and range checks do not establish ownership. The database stores a string with +91 followed by ten digits.
+
+MongoDB's default _id index covers ID lookup. A full, unique ascending phoneNumber index handles mobile lookup and concurrent inserts. There are no speculative role or status indexes. Before a production rollout, review existing records for missing, noncanonical or duplicate numbers. Resolve anomalies through an approved migration. An operator can provision and inspect the index in the intended application database using mongosh.
+
+```js
+db.users.createIndex({phoneNumber: 1}, {unique: true})
+db.users.getIndexes()
+```
+
+Startup accepts an equivalent full unique index, including a custom name. Otherwise it requests index creation and verifies the resulting definition. A conflicting index or existing duplicates must be resolved before service. The application never drops indexes or collections. Confirm a single-field phoneNumber key, unique true, no sparse or partial filter, and HTTP readiness 200 before allowing future authentication traffic.
+
+Only pass normalized scalar inputs to repository filters. The service accepts phoneNumber and optional fullName and preferredLanguage. Other fields are rejected. User JSON and object serialization allow only preferredLanguage and onboardingCompleted. Treat hydrated documents as private. Avoid raw queries in response handlers. Logs omit phone numbers entirely, including paths, query strings, request bodies and database errors.
+
+Stable internal errors include INVALID_PHONE_NUMBER, INVALID_USER_INPUT, VALIDATION_FAILED, DUPLICATE_PHONE, DUPLICATE_KEY, DATABASE_UNAVAILABLE, DATABASE_INDEX_ERROR and DATABASE_OPERATION_FAILED. Keep duplicate-account detection internal to avoid enumeration. Future public authentication responses must not reveal account existence. The frontend can localize suitable public codes.
+
+## Tests
+
+Run `npm test --prefix backend`. With mongod on PATH the integration test starts a separate real process bound to 127.0.0.1 on an ephemeral port with a fresh temporary directory. It exercises concurrent creation, lookups, index conflicts, connection loss and readiness. It never uses the configured URI or a running service. It stops its own child and removes its own temporary directory. If mongod is absent the integration test reports a skip. A startup failure of an installed binary is a test failure. Unit tests exercise validation and serialization without a database. Other HTTP tests use injected readiness and simulated driver errors.
