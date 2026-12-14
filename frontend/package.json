@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "lint": "eslint src tests *.mjs *.ts",
-    "test": "playwright test",
+    "lint": "eslint src tests scripts *.mjs *.ts",
+    "check:translations": "node --test scripts/translations.test.mjs",
+    "test": "npm run check:translations && playwright test",
     "typecheck": "next typegen && tsc --noEmit",
     "build": "next build",
     "start": "next start"
@@ -17,6 +18,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.91.0",
     "next": "^16.5.1",
+    "next-intl": "^4.17.3",
     "radix-ui": "^1.8.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -24,6 +26,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@formatjs/icu-messageformat-parser": "^3.5.23",
     "@next/eslint-plugin-next": "^16.5.1",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.3.5",

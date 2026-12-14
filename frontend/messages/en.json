@@ -1,6 +1,9 @@
 {
   "brand": { "name": "Krishiora", "tagline": "Intelligence for Every Acre." },
   "common": { "home": "Home", "back": "Back", "continue": "Continue" },
+  "seo": { "title": "Krishiora | Planning, advice and markets for Indian farmers" },
+  "errors": { "notFound": "We couldn’t find this page." },
+  "footer": { "copyright": "© {year} Krishiora" },
   "ui": {
     "title": "Design system",
     "intro": "Development preview · Local examples only",

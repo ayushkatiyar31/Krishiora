@@ -10,6 +10,8 @@ import {
 import { KrishioraLogo } from "./brand";
 import { InformationCard } from "./ui/display";
 import { Button } from "./ui/button";
+import { locales, type Locale } from "@/i18n/locales";
+export { LanguageSwitcher } from "./language-switcher";
 
 export function PageContainer({ children }: { children: ReactNode }) {
   return (
@@ -58,9 +60,9 @@ function NavigationLinks({
           key={href}
           href={href}
           aria-current={active ? "location" : undefined}
-          className={`min-h-12 flex-1 gap-1 rounded-control px-2 py-2 text-center font-semibold hover:bg-muted aria-current:bg-secondary aria-current:text-primary aria-current:underline ${mobile ? "flex-col text-sm" : "text-base"}`}
+          className={`min-h-12 max-w-full grow basis-auto gap-2 rounded-control px-2 py-2 text-center font-semibold hover:bg-muted aria-current:bg-secondary aria-current:text-primary aria-current:underline ${mobile ? "flex-col text-sm" : "text-base"}`}
         >
-          <Icon aria-hidden size={20} />
+          <Icon aria-hidden size={20} className="shrink-0" />
           {label}
         </a>
       ))}
@@ -82,18 +84,18 @@ export function MobileBottomNavigation(props: Navigation) {
     </div>
   );
 }
-export function LanguageSwitcher({
+export function LanguagePreview({
   label,
   value,
   labels,
 }: {
   label: string;
-  value: "hi" | "en";
-  labels: Record<"hi" | "en", string>;
+  value: Locale;
+  labels: Record<Locale, string>;
 }) {
   return (
     <div role="group" aria-label={label} className="cluster">
-      {(["hi", "en"] as const).map((lang) => (
+      {locales.map((lang) => (
         <Button
           disabled
           key={lang}

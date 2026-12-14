@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { IconButton } from "./button";
 
 type FieldProps = {
+  "aria-describedby"?: string;
   id?: string;
   label: string;
   required?: boolean;
@@ -53,7 +54,18 @@ export function FieldError({
   );
 }
 
-function useField({ id, label, error, required, disabled }: FieldProps) {
+function descriptions(hint?: string, errorId?: string) {
+  return [hint, errorId].filter(Boolean).join(" ") || undefined;
+}
+
+function useField({
+  id,
+  label,
+  error,
+  required,
+  disabled,
+  "aria-describedby": hint,
+}: FieldProps) {
   const generated = useId();
   const key = id ?? generated;
   const errorId = key + "-error";
@@ -63,7 +75,7 @@ function useField({ id, label, error, required, disabled }: FieldProps) {
       required,
       disabled,
       "aria-invalid": error ? true : undefined,
-      "aria-describedby": error ? errorId : undefined,
+      "aria-describedby": descriptions(hint, error ? errorId : undefined),
     },
     caption: (
       <FormLabel required={required} htmlFor={key}>
@@ -98,9 +110,6 @@ function Input({
           {...props}
           {...attributes}
           type={type}
-          aria-describedby={
-            attributes["aria-describedby"] ?? props["aria-describedby"]
-          }
           className={cn(
             "control",
             leading && "pl-14",
@@ -267,7 +276,10 @@ export function RadioGroup({
       disabled={disabled}
       id={key}
       aria-invalid={!!error}
-      aria-describedby={error ? key + "-error" : undefined}
+      aria-describedby={descriptions(
+        props["aria-describedby"],
+        error ? key + "-error" : undefined,
+      )}
     >
       <legend className="field-label">
         {label}

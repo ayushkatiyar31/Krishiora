@@ -16,6 +16,7 @@ export default defineConfig({
       (process.platform === "win32" ? "msedge" : undefined),
   },
   webServer: {
+    env: { SITE_ORIGIN: process.env.SITE_ORIGIN ?? baseURL },
     command: production ? "npm run start -- -p 3210" : "npm run dev",
     url: baseURL,
     reuseExistingServer: !production,

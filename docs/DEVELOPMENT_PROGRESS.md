@@ -49,6 +49,19 @@ Refined the existing homepage, logo and landscape in place. Added responsive nav
 
 - Final checks passed for frontend and backend ESLint, strict TypeScript and production builds. All 10 development browser tests, 5 production homepage checks and the backend health test passed. The production showcase returned 404. The automated homepage accessibility scan found no violations under the tested rules. The final browser runs reported no console errors, warnings or failed HTTP responses on homepage interactions.
 
+## Step 4 · Hindi and English internationalization · 14 December 2026
+
+Reused the existing bilingual homepage and catalogs. Added next-intl request configuration, prefixed public routes, a Hindi-first root redirect and compatibility with old language links. Explicit locale URLs override a one-year HTTP-only preference cookie. The shared switcher preserves the current path, query and active anchor. Fragments require JavaScript when changing languages.
+
+The server sets the document language, translated metadata, localized missing-page copy and Indian display formats. The production origin is configurable. The [internationalization guide](INTERNATIONALIZATION.md) covers translation checks, navigation, formatting and future service boundaries. No backend code changed.
+
+### Verification
+
+- Translation tests compare both catalog pairs, including array keys and ICU variables. The locale suite checks Indian number, currency, percentage, time, day and relative formats, default and explicit URLs, browser restart, refresh, history, anchors, translated text and SEO.
+- The shared navigation now wraps whole links. At 320px the header samples were each 48px tall instead of 88–112px. Form controls combine help and validation description IDs. An early browser test caught a fallback favicon 404. The fallback now serves the existing SVG and returned 200.
+- Completed locally. Both applications passed lint, strict TypeScript checks and production builds. The backend health test and all three translation checks passed. Edge passed 15 development tests and all 10 applicable production tests. Five development-only showcase checks were intentionally skipped in production, where the preview returned 404.
+- Verified Hindi and English at 320, 360, 390, 768, 1024 and 1440px, accessible navigation and automated accessibility scans. No hydration warnings appeared in the monitored final flows. A fresh browser process reused the saved preference. Canonical and alternate URLs were verified with a local test origin.
+
 ## Pending steps
 
-Full locale routing and preference persistence are planned for Step 4. The language link currently applies only to the homepage. Voice controls remain presentation examples in the development showcase. Authentication, authorization, dashboards, expert review and all nine business modules and integrations in PROJECT_CONTEXT.md are pending. No external services are connected.
+Set SITE_ORIGIN to the public origin before deployment. Physical devices, screen readers and a live deployment remain unverified. Voice controls remain presentation examples. Authentication, authorization, dashboards, expert review and all nine business modules and integrations in PROJECT_CONTEXT.md are pending. No external services are connected.

@@ -26,7 +26,7 @@ Use muted-foreground for small secondary text. The secondary token is a pale gre
 
 ## Type and layout
 
-Use the document's Hindi default or mark English content with lang="en". Set lang="hi" for Hindi inside English containers. Pass lang explicitly for portalled controls when it differs from the document. Locally served Inter and Noto Sans Devanagari support mixed scripts. Avoid fixed text heights and truncation.
+Inherit the current document language. Mark passages in the other language with lang="en" or lang="hi". Pass lang explicitly for portalled controls when it differs from the document. Locally served Inter and Noto Sans Devanagari support mixed scripts. Avoid fixed text heights and truncation.
 
 | Class | Size and use |
 | --- | --- |
@@ -50,13 +50,13 @@ Paths below are relative to frontend/src/components.
 | File | Exports and usage |
 | --- | --- |
 | brand.tsx | KrishioraLogo (compact mark or full), BrandWordmark. Supply an accessible name on a link containing only the decorative compact mark. |
-| shared.tsx | PageContainer, SectionHeading, FeatureCard, ResponsiveHeader, MobileBottomNavigation, LanguageSwitcher, VoiceActionButton |
+| shared.tsx | PageContainer, SectionHeading, FeatureCard, ResponsiveHeader, MobileBottomNavigation, LanguageSwitcher, LanguagePreview, VoiceActionButton |
 | ui/button.tsx | Button, IconButton, buttonVariants. Primary, secondary, outline, ghost and destructive. Loading blocks clicks and retains the label. |
 | ui/forms.tsx | TextInput, PasswordInput, PhoneInput, SearchInput, Textarea, Select, Checkbox, RadioGroup, Switch, FormLabel, FieldError |
 | ui/display.tsx | Card, InformationCard, StatisticCard, Badge, StatusBadge, Avatar (initials), Separator, Spinner, Skeleton, EmptyState, ErrorState, Alert, OfflineWarning |
 | ui/interactive.tsx | Tooltip, Tabs, Dialog, ConfirmationDialog, MobileSheet, DropdownMenu, Toast |
 
-Use actual destinations and pass the active item to navigation. The phone prefix is visual and announced. Values remain national numbers for callers to validate. Show OfflineWarning when the calling feature detects lost connectivity. StatisticCard takes its value from the caller. Language controls are disabled previews. VoiceActionButton takes idle, listening, processing, disabled or error and a translated label. It does not request microphone access.
+Use actual destinations and pass the active item to navigation. The phone prefix is visual and announced. Values remain national numbers for callers to validate. Show OfflineWarning when the calling feature detects lost connectivity. StatisticCard takes its value from the caller. Use LanguageSwitcher on public pages and reserve LanguagePreview for the bilingual component showcase. VoiceActionButton takes idle, listening, processing, disabled or error and a translated label. It does not request microphone access.
 
 ## Examples
 

@@ -1,0 +1,58 @@
+# Krishiora internationalization
+
+## Request flow
+
+- Supported public locales are Hindi (`hi`) and English (`en`). The default is Hindi, even when the browser prefers English.
+- A request for `/` receives a temporary, uncached redirect to the saved language or `/hi`. Old links such as `/?lang=en&topic=trade` redirect to `/en?topic=trade`. Explicit URL prefixes always win.
+- Next.js runs `src/proxy.ts` before routing. It derives the locale from the path and supplies an internal request header to `src/i18n/request.ts`. The next-intl request config validates the locale, selects the catalog and sets the Indian time zone. The root layout renders the correct HTML language on the server.
+- The `krishiora_locale` preference cookie lasts one year, has path `/`, uses HttpOnly and SameSite=Lax, and uses Secure over HTTPS. The current public homepage sets it on document visits. Speculative prefetches and React Server Component requests must not change a preference. Clearing site data removes it.
+- Unknown locales and unimplemented paths return 404. The bilingual development preview remains at `/design-system` and returns 404 in production.
+
+## Adding a page
+
+Place public pages under `frontend/src/app/[locale]`. The locale layout validates the segment. Extend the document-visit cookie condition in the proxy when adding valid public paths. Keep machine endpoints and static files outside localized routing.
+
+Use `localizedPath(locale, pathname, query)` from `@/i18n/navigation` to build links. It replaces an existing locale prefix, preserves deeper segments and removes obsolete lang parameters. Section-only links may use plain fragments. The shared LanguageSwitcher uses a full document link for a locale change, preserving the query and copying the active fragment on activation. Fragments are only available to the browser. With scripting disabled, language links preserve the path and query.
+
+## Messages and components
+
+The UTF-8 catalogs in `frontend/messages` are assembled in `src/config/messages.ts`. Both languages share the same shape.
+
+| Namespace | Responsibility |
+| --- | --- |
+| brand, common | Identity, taglines and common actions |
+| landing | Homepage text in home/hi.json and home/en.json, including modules, filters, audience benefits, workflow, trust and questions |
+| ui | Reusable labels, validation, actions, statuses, accessibility text and bilingual preview samples |
+| errors, seo, footer | Missing pages, page titles and copyright |
+
+Use next-intl in Server Components. Pass the smallest necessary set of translated strings to interactive children. The design-system page intentionally compares both catalogs. Keep UI primitives independent of routing.
+
+```tsx
+import { getTranslations } from "next-intl/server";
+import { Spinner } from "@/components/ui/display";
+
+export default async function LoadingMessage() {
+  const t = await getTranslations("ui");
+  return <Spinner label={t("loading")} />;
+}
+```
+
+Use `getMessages()` for structured collections and `getTranslations()` for ICU interpolation. Preserve array order where a list is paired with icons. Keep interpolation names identical, for example `{year}`. Add a namespace when a feature needs its first translated string. Run `npm run check:translations --prefix frontend` to catch missing or blank entries, invalid ICU, mismatched types and placeholder differences. Browser tests additionally verify translated page content, routing, history, keyboard use and persistence.
+
+## Indian formats
+
+`indianFormats(locale)` in `src/i18n/format.ts` returns number, rupees, date, time, percent and relative functions using hi-IN or en-IN. For example, `indianFormats("hi").rupees(125000)` returns ₹1,25,000. Pass a fraction to percent, such as 0.125 for 12.5%. Relative accepts a signed offset and unit, defaulting to days. Pass Date objects or epoch milliseconds for dates and times. Store instants in UTC. The formatter displays them in Asia/Kolkata without changing the underlying value.
+
+## Metadata and deployment
+
+Set `SITE_ORIGIN` to the actual public HTTP(S) origin without credentials, path or trailing slash. Development defaults to http://localhost:3000. Without a configured production origin the page omits absolute URLs to avoid publishing a guessed domain. Locale homepages have translated titles, descriptions and Open Graph locales. Canonical and hreflang links omit filters, and x-default points to the Hindi homepage.
+
+## Adding another Indian language
+
+Register the locale and regional format in `src/i18n/locales.ts`. Add matching shared and homepage catalogs, register them and the native language label in `src/config/messages.ts`, and add an appropriate local font if needed. Extend catalog comparison and browser fixtures, check long labels and keyboard controls, and review the translated copy with native speakers. The switcher lists all other registered locales. Revisit layout and language selection if that list grows.
+
+## Future services
+
+Future REST clients should send the selected regional language tag in Accept-Language. When accounts exist, an authenticated preference may supply an initial choice without overriding an explicit locale URL. Keep API error codes stable across languages. Map them to translated display messages in the client and keep sensitive data out of logs.
+
+Future Krishiora Saathi requests should carry the active language as structured context. Responses and any later speech output should use that language. Expert review for high-risk guidance applies in every language. This step adds no AI, speech, account or database service.

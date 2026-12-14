@@ -1,17 +1,15 @@
-import type { Metadata } from "next";
-import { defaultLocale, messages } from "@/config/messages";
+import { getLocale } from "next-intl/server";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/noto-sans-devanagari";
 import "@/styles/globals.css";
 
-export const metadata: Metadata = {
-  title: `${messages.hi.brand.name} | ${messages.en.brand.name}`,
-  description: messages.hi.brand.tagline,
-};
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html lang={defaultLocale}>
+    <html lang={await getLocale()}>
       <body>{children}</body>
     </html>
   );

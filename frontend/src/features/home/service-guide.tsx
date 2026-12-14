@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { localizedPath } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/locales";
 import {
   Sprout,
   MessagesSquare,
@@ -42,7 +44,7 @@ export function ServiceGuide({
   HomeContent,
   "filters" | "filter" | "modules" | "count" | "upcoming"
 > & {
-  locale: string;
+  locale: Locale;
   initialTopic: Topic;
 }) {
   const topic = initialTopic;
@@ -56,7 +58,7 @@ export function ServiceGuide({
           <Link
             key={key}
             prefetch={false}
-            href={`/?lang=${locale}&topic=${key}#services`}
+            href={localizedPath(locale, "/", "topic=" + key) + "#services"}
             className={buttonVariants({
               variant: topic === key ? "primary" : "outline",
               className:

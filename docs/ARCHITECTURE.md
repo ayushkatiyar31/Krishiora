@@ -4,11 +4,11 @@ The responsive Next.js client and Express REST service have separate npm lockfil
 
 ## Frontend
 
-Under frontend/src, app owns App Router layouts, metadata and pages. The root page reads query parameters on the server. It defaults to Hindi and supports English at `/?lang=en`. The homepage under features/home reads translated content from frontend/messages/home and sets the content language. Topic links carry both lang and topic to the server, so filtered views work with JavaScript disabled. Prefetching is disabled on these links to conserve bandwidth. Native details elements handle FAQ disclosure and the mobile menu, with a small client component for dismissal. No personal information or language preference is stored.
+Under frontend/src, app owns App Router layouts, metadata and pages. Public pages live under app/[locale]. The Next.js proxy redirects the root to the saved language or Hindi, accepts legacy language links and passes the explicit locale to next-intl. The homepage under features/home receives server-selected content. Topic links use the locale path and a topic query parameter. Prefetching is disabled on these links to conserve bandwidth. Native details elements handle FAQ disclosure and the mobile menu, with a small client component for dismissal.
 
 Fontsource serves variable fonts locally. CSS unicode ranges let browsers request the scripts they need. styles/globals.css and styles/system.css define Tailwind theme variables and base accessibility rules. Use semantic tokens in components.
 
-config/messages.ts imports UTF-8 catalogs from frontend/messages. Hindi sets the document language. English passages declare their own language. Move catalog selection to next-intl when routing and preferences are introduced.
+config/messages.ts assembles UTF-8 catalogs from frontend/messages. The root layout gets the document language from the next-intl request configuration. See [internationalization](INTERNATIONALIZATION.md) for navigation helpers, cookie handling, metadata, formatters and future service boundaries.
 
 Keep reusable controls in components/ui and domain-specific components in features. Reserve hooks for shared React hooks, lib for framework-independent helpers, services for REST clients and types for shared contracts. Git omits empty directories. Create them on first use in a new clone.
 

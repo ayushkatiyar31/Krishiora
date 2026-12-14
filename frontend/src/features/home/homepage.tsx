@@ -12,11 +12,10 @@ import { SiteHeader, SiteFooter } from "./navigation";
 import { Audiences } from "./audiences";
 import { PageContainer, SectionHeading } from "@/components/shared";
 import { buttonVariants } from "@/components/ui/button";
-import { home, type HomeContent } from "./content";
+import type { HomeContent } from "./content";
+import type { Locale } from "@/i18n/locales";
 import { Landscape } from "./landscape";
 import { ServiceGuide } from "./service-guide";
-
-type Locale = keyof typeof home;
 
 function Hero({
   content: t,
@@ -84,15 +83,16 @@ function Hero({
 const principleIcons = [Scale, UserCheck, ShieldCheck, Handshake];
 export function Homepage({
   locale,
+  content: t,
   initialTopic,
 }: {
   locale: Locale;
+  content: HomeContent;
   initialTopic: keyof HomeContent["filters"];
 }) {
-  const t = home[locale];
   return (
     <div lang={locale}>
-      <SiteHeader locale={locale} />
+      <SiteHeader locale={locale} content={t} />
       <main>
         <Hero content={t} locale={locale} />
         <section id="services" tabIndex={-1}>
@@ -155,7 +155,7 @@ export function Homepage({
           </PageContainer>
         </section>
       </main>
-      <SiteFooter locale={locale} />
+      <SiteFooter locale={locale} content={t} />
     </div>
   );
 }

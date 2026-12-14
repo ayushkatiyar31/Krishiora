@@ -6,7 +6,7 @@ import {
   PageContainer,
   SectionHeading,
   FeatureCard,
-  LanguageSwitcher,
+  LanguagePreview,
   VoiceActionButton,
   ResponsiveHeader,
   MobileBottomNavigation,
@@ -221,7 +221,7 @@ export default function DesignSystem() {
     </div>,
     <div key="voice" className="grid gap-4">
       <p>{t.preview}</p>
-      <LanguageSwitcher
+      <LanguagePreview
         value="hi"
         label={t.language}
         labels={{ hi: h.languages[0], en: t.languages[1] }}

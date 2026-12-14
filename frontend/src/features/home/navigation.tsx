@@ -1,10 +1,14 @@
-import { ArrowUp, Languages } from "lucide-react";
+import { ArrowUp } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { languageLabels, messages } from "@/config/messages";
 import { KrishioraLogo } from "@/components/brand";
 import { PageContainer } from "@/components/shared";
-import { home, type HomeContent } from "./content";
+import type { HomeContent } from "./content";
+import type { Locale } from "@/i18n/locales";
 import { MobileMenu } from "./mobile-menu";
 
-type Locale = keyof typeof home;
+type SiteProps = { locale: Locale; content: HomeContent };
 const links = ["top", "services", "farmers", "retailers", "about"] as const;
 
 function Navigation({
@@ -34,23 +38,7 @@ function Navigation({
   );
 }
 
-function LanguageLink({ locale }: { locale: Locale }) {
-  const other = locale === "hi" ? "en" : "hi";
-  return (
-    <a
-      lang={other}
-      hrefLang={other}
-      href={other === "hi" ? "/" : "/?lang=en"}
-      className="gap-1.5 rounded-full border border-primary px-2 text-sm font-semibold text-primary hover:bg-secondary sm:px-4 sm:text-base"
-    >
-      <Languages aria-hidden size={18} />
-      {home[other].language}
-    </a>
-  );
-}
-
-export function SiteHeader({ locale }: { locale: Locale }) {
-  const t = home[locale];
+export function SiteHeader({ locale, content: t }: SiteProps) {
   return (
     <header id="top" className="relative z-10 border-b border-border bg-card">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-1 px-3 py-3 sm:px-6 lg:px-10 lg:py-4">
@@ -64,7 +52,11 @@ export function SiteHeader({ locale }: { locale: Locale }) {
           <Navigation content={t} />
         </div>
         <div className="flex items-center gap-1 sm:gap-3">
-          <LanguageLink locale={locale} />
+          <LanguageSwitcher
+            value={locale}
+            label={messages[locale].ui.language}
+            labels={languageLabels}
+          />
           <MobileMenu label={t.menu}>
             <Navigation content={t} />
           </MobileMenu>
@@ -74,20 +66,24 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   );
 }
 
-export function SiteFooter({ locale }: { locale: Locale }) {
-  const t = home[locale];
+export async function SiteFooter({ locale, content: t }: SiteProps) {
+  const footer = await getTranslations("footer");
   return (
     <footer className="border-t border-border">
       <PageContainer>
         <div className="cluster justify-between">
           <KrishioraLogo locale={locale} />
-          <LanguageLink locale={locale} />
+          <LanguageSwitcher
+            value={locale}
+            label={messages[locale].ui.language}
+            labels={languageLabels}
+          />
         </div>
         <p className="secondary-copy my-4 max-w-2xl">{t.description}</p>
         <Navigation content={t} footer />
         <div className="cluster mt-5 justify-between border-t border-border pt-4">
-          <small className="caption" lang="en">
-            © {new Date().getFullYear()} Krishiora
+          <small className="caption">
+            {footer("copyright", { year: String(new Date().getFullYear()) })}
           </small>
           <a
             href="#top"

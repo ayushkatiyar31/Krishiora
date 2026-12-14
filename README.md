@@ -3,7 +3,7 @@
 Intelligence for Every Acre.  
 सही फसल। सही फैसला। बेहतर कमाई।
 
-Krishiora is a Hindi-first agricultural platform for India. The public homepage includes a bilingual guide to planned services, topic filters and FAQs. Open [Hindi](http://localhost:3000/) or [English](http://localhost:3000/?lang=en) after starting the frontend. Only the health endpoint is live in the API. See [product context](docs/PROJECT_CONTEXT.md), [architecture](docs/ARCHITECTURE.md) and [progress](docs/DEVELOPMENT_PROGRESS.md).
+Krishiora is a Hindi-first agricultural platform for India. The public homepage includes a bilingual guide to planned services, topic filters and FAQs. Open [Hindi](http://localhost:3000/hi) or [English](http://localhost:3000/en) after starting the frontend. The root remembers your choice and defaults to Hindi. Only the health endpoint is live in the API. See [product context](docs/PROJECT_CONTEXT.md), [architecture](docs/ARCHITECTURE.md), [internationalization](docs/INTERNATIONALIZATION.md) and [progress](docs/DEVELOPMENT_PROGRESS.md).
 
 ## Local setup
 
@@ -21,7 +21,7 @@ For first-time setup in PowerShell, run `Copy-Item backend/.env.example backend/
 | PORT | 4000 | Integer from 1 to 65535 |
 | FRONTEND_ORIGIN | http://localhost:3000 | Single HTTP(S) origin without a trailing slash or path |
 
-The frontend requires no variables. Keep local environment files out of Git.
+The frontend runs locally without configuration. Before deployment, set `SITE_ORIGIN` to the actual public origin without a path or trailing slash for canonical, alternate and Open Graph URLs. See frontend/.env.example. Keep local environment files out of Git.
 
 ## Development
 
@@ -41,6 +41,7 @@ See the [design system guide](docs/DESIGN_SYSTEM.md) and [development-only previ
 ```sh
 npm run lint --prefix frontend
 npm run typecheck --prefix frontend
+npm run check:translations --prefix frontend
 npm test --prefix frontend
 npm run lint --prefix backend
 npm run typecheck --prefix backend
@@ -49,15 +50,15 @@ npm run build --prefix frontend
 npm run build --prefix backend
 ```
 
-After building, verify that the production preview returns 404 on a temporary server on port 3210. In PowerShell run the following commands.
+After building, run the public page and locale tests against a temporary production server on port 3210. This includes checking that the development preview returns 404. In PowerShell run the following commands.
 
 ```powershell
 $env:TEST_PRODUCTION = "1"
-npm.cmd test --prefix frontend -- --grep "homepage"
+npm.cmd test --prefix frontend
 Remove-Item Env:TEST_PRODUCTION
 ```
 
-On POSIX shells use `TEST_PRODUCTION=1 npm test --prefix frontend -- --grep "homepage"`.
+On POSIX shells use `TEST_PRODUCTION=1 npm test --prefix frontend`.
 
 Stop development servers before using the same ports. Run each built application in a separate terminal.
 
