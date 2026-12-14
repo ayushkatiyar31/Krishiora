@@ -3,7 +3,7 @@
 Intelligence for Every Acre.  
 सही फसल। सही फैसला। बेहतर कमाई।
 
-Krishiora is a Hindi-first agricultural platform for India. Phase 1 Step 1 provides a responsive brand page and a REST health endpoint. See [product context](docs/PROJECT_CONTEXT.md), [architecture](docs/ARCHITECTURE.md) and [progress](docs/DEVELOPMENT_PROGRESS.md).
+Krishiora is a Hindi-first agricultural platform for India. The public homepage includes a bilingual guide to planned services, topic filters and FAQs. Open [Hindi](http://localhost:3000/) or [English](http://localhost:3000/?lang=en) after starting the frontend. Only the health endpoint is live in the API. See [product context](docs/PROJECT_CONTEXT.md), [architecture](docs/ARCHITECTURE.md) and [progress](docs/DEVELOPMENT_PROGRESS.md).
 
 ## Local setup
 
@@ -36,9 +36,12 @@ Visit [the page](http://localhost:3000) and [the health endpoint](http://localho
 
 ## Checks and production
 
+See the [design system guide](docs/DESIGN_SYSTEM.md) and [development-only preview](http://localhost:3000/design-system). Frontend tests use Playwright with installed Edge on Windows. On other platforms, run `npx playwright install chromium` from frontend first. Set BROWSER_CHANNEL to override the browser channel. Tests reuse the local development server on port 3000 or launch it automatically.
+
 ```sh
 npm run lint --prefix frontend
 npm run typecheck --prefix frontend
+npm test --prefix frontend
 npm run lint --prefix backend
 npm run typecheck --prefix backend
 npm test --prefix backend
@@ -46,7 +49,15 @@ npm run build --prefix frontend
 npm run build --prefix backend
 ```
 
-The automated test covers the API. Check the page manually at 320px and desktop widths for readable Hindi and English and no horizontal scrolling.
+After building, verify that the production preview returns 404 on a temporary server on port 3210. In PowerShell run the following commands.
+
+```powershell
+$env:TEST_PRODUCTION = "1"
+npm.cmd test --prefix frontend -- --grep "homepage"
+Remove-Item Env:TEST_PRODUCTION
+```
+
+On POSIX shells use `TEST_PRODUCTION=1 npm test --prefix frontend -- --grep "homepage"`.
 
 Stop development servers before using the same ports. Run each built application in a separate terminal.
 

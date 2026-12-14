@@ -1,0 +1,170 @@
+{
+  "nav": "Main navigation",
+  "services": "Services",
+  "principles": "Our approach",
+  "faq": "Questions",
+  "language": "English",
+  "welcome": "For India’s farmers",
+  "headline": [
+    "Right Crop.",
+    "Right Decision.",
+    "Better Income."
+  ],
+  "intro": "From planning your crops to selling your harvest, Krishiora supports you at every step of your farming journey.",
+  "title": "What would you like help with?",
+  "status": "These services are in development. Select a topic to read what’s planned.",
+  "filters": {
+    "all": "All services",
+    "plan": "Crop planning",
+    "care": "Crop care",
+    "trade": "Buying & selling",
+    "manage": "Farm management"
+  },
+  "filter": "Filter by topic",
+  "count": "Services shown",
+  "modules": {
+    "twin": [
+      "Choose a crop",
+      "Use a digital model of your farm to compare crops, costs and risks before sowing."
+    ],
+    "saathi": [
+      "Ask a farming question",
+      "Ask an AI assistant by voice or photo. Experts will review high-risk guidance."
+    ],
+    "connect": [
+      "Find buyers",
+      "Connect with buyers and farmer producer organisations to discuss produce and procurement."
+    ],
+    "demand": [
+      "Understand local demand",
+      "See what other farmers in your village plan to grow and compare that with expected demand."
+    ],
+    "brain": [
+      "Check farming guidance",
+      "Explore verified information and learn which practices helped farmers in similar conditions."
+    ],
+    "bazaar": [
+      "Find a local shop",
+      "Find nearby agricultural retailers, view verified shop profiles and check available supplies."
+    ],
+    "profit": [
+      "Track farm expenses",
+      "Record bills, sales and expenses to understand how much you earned from a crop."
+    ],
+    "shield": [
+      "Get help after crop loss",
+      "Explore crop insurance and find out how to request assistance after a disaster."
+    ],
+    "rescue": [
+      "Find a home for surplus produce",
+      "Connect time-sensitive harvests with people who can collect and use them before they spoil."
+    ]
+  },
+  "trust": "How we plan to support farmers",
+  "principleList": [
+    [
+      "Independent advice",
+      "Retailer payments will never influence which treatments we recommend."
+    ],
+    [
+      "Expert review",
+      "Agricultural experts will need to review high-risk crop advice before it reaches farmers."
+    ],
+    [
+      "Your choice",
+      "You can read this guide without an account. We’ll ask before collecting personal information."
+    ],
+    [
+      "Transparent relationships",
+      "We’ll explain our relationships with retailers and keep commercial arrangements separate from advice."
+    ]
+  ],
+  "questions": [
+    [
+      "What is Krishiora?",
+      "Krishiora is a platform being built to help farmers plan crops, manage expenses and find local shops and buyers."
+    ],
+    [
+      "Who can use Krishiora?",
+      "Anyone can explore this page. The first tools will focus on farmers and agricultural retailers in India."
+    ],
+    [
+      "Is Krishiora currently available?",
+      "You can explore the services here. The farming tools, shop listings and marketplace are still in development."
+    ],
+    [
+      "Does Krishiora support Hindi and English?",
+      "Yes. Use the language link at the top of this page to switch between Hindi and English."
+    ],
+    [
+      "Can agricultural shopkeepers join?",
+      "Registration isn’t open yet. Krishiora Bazaar will support shop profiles, stock management and enquiries from farmers."
+    ],
+    [
+      "Will Krishiora work on smartphones?",
+      "This page works in a mobile browser without an app. We’re designing future tools for small screens and slower connections."
+    ],
+    [
+      "How will agricultural advice be verified?",
+      "We plan to use checked sources and require human agricultural experts to review high-risk advice before sharing it."
+    ],
+    [
+      "How will my personal information be protected?",
+      "This page does not ask for personal details. Before introducing accounts, we plan to explain what information we need, ask for consent and limit access."
+    ]
+  ],
+  "top": "Home",
+  "menu": "Menu",
+  "farmers": "For Farmers",
+  "retailers": "For Retailers",
+  "about": "About Us",
+  "farmerCta": "I am a Farmer",
+  "retailerCta": "I am a Retailer",
+  "upcoming": "Upcoming",
+  "farmerTitle": "From sowing to selling",
+  "farmerIntro": "We’re building tools to help you manage a farm in one place.",
+  "farmerBenefits": [
+    "Ask farming questions in Hindi or English",
+    "Plan crops and keep track of farm activities",
+    "Find nearby agricultural shops",
+    "Check local weather and mandi prices",
+    "Record expenses and income",
+    "Connect with buyers for your harvest",
+    "Get expert help with important decisions"
+  ],
+  "retailerTitle": "Help local farmers find your shop",
+  "retailerIntro": "Krishiora Bazaar is in development. We plan to help agricultural retailers manage their shop and reach nearby farmers.",
+  "retailerBenefits": [
+    "Create a digital shop profile",
+    "Show up when nearby farmers search",
+    "Keep track of inventory",
+    "Answer product availability enquiries",
+    "Prepare digital bills",
+    "Review sales trends",
+    "Understand seasonal demand",
+    "Make your products and services more visible"
+  ],
+  "retailerCtaMore": "Read about joining",
+  "work": "How Krishiora works",
+  "proposal": "Proposed workflow",
+  "steps": [
+    [
+      "Create your farm profile",
+      "Add your crops and farm details."
+    ],
+    [
+      "Get farming guidance",
+      "Read information relevant to your crops."
+    ],
+    [
+      "Meet the right people",
+      "Connect with retailers, experts and buyers."
+    ],
+    [
+      "Manage your farm",
+      "Track expenses and day-to-day tasks."
+    ]
+  ],
+  "description": "Krishiora is a platform in development for Indian farmers and agricultural retailers, from crop planning to market connections.",
+  "back": "Back to top"
+}

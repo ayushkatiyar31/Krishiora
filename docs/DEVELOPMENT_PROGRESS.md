@@ -12,6 +12,43 @@
 - Headless Edge verified the bilingual content and no horizontal overflow at 320, 390, 768 and 1440 CSS pixels. Browser font inspection confirmed Noto Sans Devanagari and Inter rendered glyphs. Edge logged a named-pipe access warning but completed the checks. No physical-device or screen-reader testing. No frontend test suite yet.
 - No commits or credentials. Git ignored backend/.env and frontend/.env.local. Git required a command-scoped safe.directory exception under the Windows user because the sandbox account initialized the repository. No global Git setting was changed.
 
+## Step 2 · Global design system · 14 December 2026
+
+**Completed and verified locally.** Extracted the existing mark, extended Tailwind tokens and bilingual catalogs, configured selective shadcn/ui components, and added reusable controls, feedback, overlays and Krishiora layouts. The [design system guide](DESIGN_SYSTEM.md) covers usage and the 14-section preview.
+
+### Verification
+
+- Frontend and backend ESLint, strict TypeScript checks and production builds passed. Backend health and configured CORS test passed (1/1). Backend code was unchanged.
+- Six development Playwright tests passed in headless Edge. Both pages fit 320, 360, 390, 768, 1024 and 1440 CSS pixels. Browser font inspection confirmed Inter and Noto Sans Devanagari.
+- Checked button states, validation, password visibility, switch, retry, tabs, dropdown selection, toast dismissal, dialog and sheet keyboard focus, Escape and visible focus restoration.
+- Axe found no violations in the selected WCAG 2.0/2.1 A and AA checks on the initial preview main content, including contrast. This does not cover every interaction state, physical devices or screen readers.
+- The production Playwright test passed (1/1). The root remained available. The preview returned HTTP 200 in development and HTTP 404 in production. Playwright emitted a harmless terminal colour environment warning.
+
+## Public homepage · 14 December 2026
+
+The root route still rendered Step 1's FoundationPage because Step 2 explicitly retained it. No other homepage existed. Replaced it at the existing route and kept the design-system preview separate.
+
+The server-rendered homepage defaults to Hindi. The English link opens /?lang=en. Section links, topic filters, expandable descriptions of all nine planned services, farmer protections, FAQs and a return-to-top link work without an account or external API. Filtering uses local state with a GET form fallback. Module descriptions explain planned capabilities. They do not accept requests or issue advice.
+
+### Verification
+
+- Frontend lint, strict TypeScript and production build passed. Five production browser checks passed, including the preview's 404, language switching, navigation, disclosures, filtering without JavaScript and automated accessibility checks.
+- All 10 development tests passed on the final run. One earlier run selected the wrong preview menu item. The keyboard test now waits for focus on the intended item before pressing Enter.
+- Verified both languages at 320, 360, 390, 768, 1024 and 1440 CSS pixels in headless Edge without horizontal overflow. Inspected Hindi screenshots at 320 and 1280px. Physical devices and screen readers remain unverified.
+
+## Step 3.1 · Landing page refinement · 14 December 2026
+
+Refined the existing homepage, logo and landscape in place. Added responsive navigation, a dismissible mobile menu, farmer and retailer entry points and benefits, a proposed four-step workflow, retailer transparency, eight FAQs and footer navigation. Both catalogs cover the new content. Services are explicitly upcoming. No sign-up, live advice, commerce or dashboard was added.
+
+### Findings and fixes
+
+- The original development log recorded an uncontrolled-to-controlled input warning immediately after the service form was hot-reloaded. It did not include a component stack. A fresh load also requested a missing favicon. An early Edge screenshot reproduced a “1 Issue” hydration warning when Playwright changed the hidden language input's caret style before hydration. The precise original badge could not be matched to a stack trace.
+- Replaced the hidden field and form with server-rendered topic links carrying the locale and category. Added a site icon from the existing mark and restored the default Next.js development indicator. Follow-up screenshots and browser console checks showed no further issue. The icon returned 200.
+- The old page rendered all nine services. At 390px wide the first began around 946px down the page and descriptions were collapsed. All nine descriptions are now visible in the default list with module names, icons and availability badges. The Services anchor leads to the filters and first cards.
+- Verified five filters, audience and navigation links, mobile menu dismissal, eight keyboard-operated FAQ disclosures, language switching and no horizontal overflow at 320, 360, 390, 768, 1024 and 1440px in both languages using headless Edge. No physical-device, screen-reader or throttled-network testing.
+
+- Final checks passed for frontend and backend ESLint, strict TypeScript and production builds. All 10 development browser tests, 5 production homepage checks and the backend health test passed. The production showcase returned 404. The automated homepage accessibility scan found no violations under the tested rules. The final browser runs reported no console errors, warnings or failed HTTP responses on homepage interactions.
+
 ## Pending steps
 
-Recommend Hindi-default locale routing, switching and persistence next, including keyboard and mobile checks. Scope each later step separately. Pending work includes authentication, authorization, dashboards for priority roles, expert review before safety-sensitive advice, and all nine modules and integrations in PROJECT_CONTEXT.md. No external services are connected.
+Full locale routing and preference persistence are planned for Step 4. The language link currently applies only to the homepage. Voice controls remain presentation examples in the development showcase. Authentication, authorization, dashboards, expert review and all nine business modules and integrations in PROJECT_CONTEXT.md are pending. No external services are connected.

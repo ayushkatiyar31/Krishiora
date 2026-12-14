@@ -1,0 +1,92 @@
+# Krishiora design system
+
+Run `npm run dev --prefix frontend` from the repository root. Open [the component preview](http://localhost:3000/design-system) for 14 sections of local examples. Production requests return 404. The public homepage uses a language link independent of the preview controls. The examples use local component state and send no data to the API.
+
+Reuse frontend/src/components before creating page-specific controls. Add a shared variant when the same requirement appears across screens. Keep business rules and feature-specific compositions in features.
+
+## Tokens
+
+Use Tailwind utilities such as `bg-primary text-primary-foreground`, `text-foreground`, `bg-card` and `border-input`. The two stylesheets in frontend/src/styles hold the palette and semantic mappings.
+
+| Brand colour | Hex | Usage |
+| --- | --- | --- |
+| Forest | #166534 | primary, ring, secondary foreground |
+| Leaf | #84CC16 | leaf, decoration |
+| Earth | #D4A373 | earth, decoration |
+| Main background | #F7FAF5 | background |
+| White | #FFFFFF | card, popover, primary foreground |
+| Ink | #173528 | foreground, card foreground |
+| Secondary text | #64748B | secondary-text palette sample |
+| Border | #E2E8E0 | border, decorative separators |
+| Success | #15803D | success icon |
+| Warning | #B45309 | warning |
+| Error | #B42318 | destructive, error |
+
+Use muted-foreground for small secondary text. The secondary token is a pale green action surface. Muted marks supporting surfaces, input gives controls a stronger edge and ring identifies focus. Interactive colours use hover, active, tint, pressed and destructive-hover. Keep leaf and earth decorative. Aim for 4.5 to 1 contrast for body copy and 3 to 1 for large text and meaningful graphical boundaries. Communicate status through text and icons.
+
+## Type and layout
+
+Use the document's Hindi default or mark English content with lang="en". Set lang="hi" for Hindi inside English containers. Pass lang explicitly for portalled controls when it differs from the document. Locally served Inter and Noto Sans Devanagari support mixed scripts. Avoid fixed text heights and truncation.
+
+| Class | Size and use |
+| --- | --- |
+| page-title | 30–48px main heading |
+| section-title | 24–30px section heading |
+| card-title | 20px supporting heading |
+| body-copy | 16–18px reading text |
+| secondary-copy | 16px supporting text |
+| field-label | 16px semibold label |
+| caption | 14px supplementary detail |
+| Button | 14, 16 or 18px semibold, relaxed leading |
+
+Use the Tailwind quarter-rem scale. Steps 1, 2, 3, 4, 6, 8, 12 and 16 correspond to 4, 8, 12, 16, 24, 32, 48 and 64px at the default root size. PageContainer uses a 72rem maximum with 16/24/40px gutters. Use gap-10 between major sections, cluster for wrapped controls and tiles for responsive grids. Cards use 16/24px padding, a subtle panel shadow and 16px corners. Controls use 12px corners.
+
+Start at 320px. Let grids wrap. Preserve 44px touch areas and use mobileFull for prominent actions. Keep labels visible alongside icons. Use short, familiar words and one clear next action. Never hide essential information in a tooltip. Respect reduced motion. Reserve content clearance below the last item if fixing MobileBottomNavigation to the viewport. Its own padding includes the device safe area.
+
+## Component inventory
+
+Paths below are relative to frontend/src/components.
+
+| File | Exports and usage |
+| --- | --- |
+| brand.tsx | KrishioraLogo (compact mark or full), BrandWordmark. Supply an accessible name on a link containing only the decorative compact mark. |
+| shared.tsx | PageContainer, SectionHeading, FeatureCard, ResponsiveHeader, MobileBottomNavigation, LanguageSwitcher, VoiceActionButton |
+| ui/button.tsx | Button, IconButton, buttonVariants. Primary, secondary, outline, ghost and destructive. Loading blocks clicks and retains the label. |
+| ui/forms.tsx | TextInput, PasswordInput, PhoneInput, SearchInput, Textarea, Select, Checkbox, RadioGroup, Switch, FormLabel, FieldError |
+| ui/display.tsx | Card, InformationCard, StatisticCard, Badge, StatusBadge, Avatar (initials), Separator, Spinner, Skeleton, EmptyState, ErrorState, Alert, OfflineWarning |
+| ui/interactive.tsx | Tooltip, Tabs, Dialog, ConfirmationDialog, MobileSheet, DropdownMenu, Toast |
+
+Use actual destinations and pass the active item to navigation. The phone prefix is visual and announced. Values remain national numbers for callers to validate. Show OfflineWarning when the calling feature detects lost connectivity. StatisticCard takes its value from the caller. Language controls are disabled previews. VoiceActionButton takes idle, listening, processing, disabled or error and a translated label. It does not request microphone access.
+
+## Examples
+
+A client component can bind local state to an action. Supply translated props from the matching catalog.
+
+```tsx
+import { Button } from "@/components/ui/button";
+import { PhoneInput } from "@/components/ui/forms";
+import { messages } from "@/config/messages";
+
+const { ui, common } = messages.hi;
+
+<PhoneInput name="phone" label={ui.phone} required />
+<Button type="submit" loading={pending} mobileFull>
+  {common.continue}
+</Button>
+```
+
+Use a single ref-capable trigger element. Radix handles keyboard navigation, focus containment and restoration. Keep titles and descriptions concise. Destructive confirmation initially focuses cancellation.
+
+```tsx
+import { Dialog } from "@/components/ui/interactive";
+
+<Dialog
+  trigger={<Button>{ui.dialog}</Button>}
+  title={ui.info}
+  description={ui.intro}
+  closeLabel={ui.close}
+  lang="hi"
+/>
+```
+
+Check keyboard focus, error associations, touch sizes, long Hindi labels and both language fonts after changes. Run the Playwright tests in README.md. Automated accessibility checks supplement manual screen reader and device testing.
