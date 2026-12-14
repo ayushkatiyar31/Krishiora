@@ -1,6 +1,6 @@
 # MongoDB and user data · Step 5.1
 
-The API has one process-wide Mongoose connection and a private users module. Only liveness and readiness are public. This step does not authenticate anyone.
+The API has one process-wide Mongoose connection and a private users module. Step 5.2 adds [authentication](AUTHENTICATION.md) using this same connection. Configure the required signing and HMAC secrets before starting the API.
 
 ## Configuration
 
@@ -75,6 +75,19 @@ Startup accepts an equivalent full unique index, including a custom name. Otherw
 Only pass normalized scalar inputs to repository filters. The service accepts phoneNumber and optional fullName and preferredLanguage. Other fields are rejected. User JSON and object serialization allow only preferredLanguage and onboardingCompleted. Treat hydrated documents as private. Avoid raw queries in response handlers. Logs omit phone numbers entirely, including paths, query strings, request bodies and database errors.
 
 Stable internal errors include INVALID_PHONE_NUMBER, INVALID_USER_INPUT, VALIDATION_FAILED, DUPLICATE_PHONE, DUPLICATE_KEY, DATABASE_UNAVAILABLE, DATABASE_INDEX_ERROR and DATABASE_OPERATION_FAILED. Keep duplicate-account detection internal to avoid enumeration. Future public authentication responses must not reveal account existence. The frontend can localize suitable public codes.
+
+## Authentication collections · Step 5.2
+
+Startup calls createIndexes for each collection before accepting requests. Check listIndexes during deployment. Resolve existing conflicts explicitly. No collection or index is dropped. The readiness probe continues to check connectivity and the unique user phone index. It does not continually inspect every auth index.
+
+| Collection | Keys and retention |
+| --- | --- |
+| otpchallenges | Normalized phone as unique _id, current random challenge ID, purpose, language, keyed digest, delivery, expiry, consumption, cooldown, attempt count and bounded rolling timestamps. TTL on cleanupAt one hour after reservation or last wrong guess |
+| authsessions | Random family _id, userId, SMS method, scope, authentication and activity times, absolute expiry and revocation metadata. Unique refreshDigest, multikey history, compound userId and revokedAt, TTL on expiresAt |
+| authcounters | HMAC of action, IP or session and UTC hour as _id. Atomic count with TTL on expiresAt |
+| authaudits | Event category and timestamps, TTL on expiresAt set from AUTH_AUDIT_DAYS |
+
+Every TTL index uses expireAfterSeconds zero. Logical expiry is enforced independently. Treat challenge keys and stored hashes as sensitive. Users retain their existing schema. Successful SMS verification updates phoneVerifiedAt and lastLoginAt under a conditional write. It does not activate, onboard or assign roles. Each session rotates within a single document and standalone MongoDB is supported.
 
 ## Tests
 

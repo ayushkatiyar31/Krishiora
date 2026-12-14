@@ -28,10 +28,16 @@ The internal users module exposes pending creation and lookup by phone or ID thr
 
 Keep business capabilities in modules with explicit interfaces. Reserve utils for domain-neutral helpers and types for shared API types. Keep infrastructure access inside backend adapters.
 
+### Authentication · Step 5.2
+
+Server startup validates auth configuration and provisions auth indexes through the shared connection. The auth router restricts POST origins and headers, sets no-store, limits JSON to 4 KB and requires database readiness. Credentialed CORS covers the configured frontend origin. Express trusts only explicitly configured proxy addresses.
+
+Under modules/auth, routes adapt HTTP and cookies, validation delegates phone normalization to users, and OTP and session services coordinate their respective repositories. Security helpers handle tokens, counters and audit events. The SMS interface permits explicit test injection only. The users repository guards verification metadata updates against concurrent changes. Protected handlers read the live account and session before using the typed request identity. See [authentication](AUTHENTICATION.md) for scope, rotation, failure handling and the client contract.
+
 ## Future boundaries
 
 - Keep persistence behind module repositories. Add Atlas Vector Search for retrieval and Redis and BullMQ for queued work when needed.
 - Isolate LangChain and LangGraph on the server. Require expert review for high-risk advice before delivery.
 - Keep storage credentials on the server for Cloudinary or S3-compatible storage.
 - Add TanStack Query for server data, Zustand for shared client state and Leaflet with OpenStreetMap for maps only when needed.
-- Add authentication and role enforcement at API boundaries before private workflows. No external service is required for Step 1.
+- Require authorization and appropriate session scope before private workflows. Privileged authentication and commercial SMS remain separate work.

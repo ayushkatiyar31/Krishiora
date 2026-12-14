@@ -1,6 +1,19 @@
 import mongoose from "mongoose";
 
 const statuses = {
+  INVALID_OTP: 400,
+  OTP_EXPIRED: 400,
+  OTP_ATTEMPTS_EXCEEDED: 429,
+  OTP_RESEND_COOLDOWN: 429,
+  RATE_LIMIT_EXCEEDED: 429,
+  SMS_DELIVERY_FAILED: 502,
+  SMS_PROVIDER_UNAVAILABLE: 503,
+  AUTHENTICATION_REQUIRED: 401,
+  INVALID_SESSION: 401,
+  SESSION_EXPIRED: 401,
+  ACCOUNT_SUSPENDED: 403,
+  SMS_AUTH_NOT_ALLOWED: 403,
+  CSRF_REJECTED: 403,
   INVALID_PHONE_NUMBER: 400,
   INVALID_USER_INPUT: 400,
   VALIDATION_FAILED: 400,
@@ -15,8 +28,10 @@ export class AppError extends Error {
   readonly code: keyof typeof statuses;
   readonly status: number;
 
-  constructor(code: keyof typeof statuses) {
+  readonly retryAfter?: number;
+  constructor(code: keyof typeof statuses, retryAfter?: number) {
     super(code);
+    this.retryAfter = retryAfter;
     this.code = code;
     this.status = statuses[code];
   }

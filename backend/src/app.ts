@@ -1,5 +1,8 @@
 import cors from "cors";
 import express from "express";
+import type { AuthConfig } from "./config/auth.ts";
+import { authRoutes } from "./modules/auth/auth.routes.ts";
+import type { SmsProvider } from "./modules/auth/sms.ts";
 import { handleError, logRequest, notFound } from "./middleware/http.ts";
 import { health } from "./routes/health.ts";
 import { readiness } from "./routes/ready.ts";
@@ -7,11 +10,22 @@ import { readiness } from "./routes/ready.ts";
 export function createApp(
   origin: string,
   checkReady: () => Promise<boolean> = async () => false,
+  auth?: AuthConfig,
+  sms?: SmsProvider,
 ) {
   const app = express();
   app.disable("x-powered-by");
   app.use(logRequest);
-  app.use(cors({ origin }));
+  app.set("trust proxy", auth?.proxies.length ? auth.proxies : false);
+  app.use(
+    cors({
+      origin: [origin],
+      credentials: true,
+      allowedHeaders: ["Content-Type", "X-Krishiora-CSRF"],
+      exposedHeaders: ["Retry-After"],
+    }),
+  );
+  if (auth) app.use("/api/v1/auth", authRoutes(origin, auth, sms));
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/v1/health", health);
   app.get("/api/v1/ready", readiness(checkReady));

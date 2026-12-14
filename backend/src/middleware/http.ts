@@ -30,7 +30,10 @@ export const handleError: ErrorRequestHandler = (
   ) {
     const safe = databaseError(error);
     if (safe.status >= 500) console.error(safe.code);
-    res.status(safe.status).json({ code: safe.code });
+    if (safe.retryAfter) res.set("Retry-After", String(safe.retryAfter));
+    res
+      .status(safe.status)
+      .json({ code: safe.code, retryAfter: safe.retryAfter });
     return;
   }
 
@@ -39,12 +42,10 @@ export const handleError: ErrorRequestHandler = (
       ? error.status
       : 500;
   if (status === 400 || status === 413 || status === 415) {
-    res
-      .status(status)
-      .json({
-        error: status === 413 ? "Payload too large" : "Invalid request",
-        code: status === 413 ? "PAYLOAD_TOO_LARGE" : "INVALID_REQUEST",
-      });
+    res.status(status).json({
+      error: status === 413 ? "Payload too large" : "Invalid request",
+      code: status === 413 ? "PAYLOAD_TOO_LARGE" : "INVALID_REQUEST",
+    });
     return;
   }
 

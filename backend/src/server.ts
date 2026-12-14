@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { createApp } from "./app.ts";
 import { readConfig } from "./config/env.ts";
+import { readAuthConfig } from "./config/auth.ts";
 import {
   connectDatabase,
   disconnectDatabase,
@@ -13,7 +14,7 @@ import { AppError } from "./utils/errors.ts";
 async function start() {
   let config;
   try {
-    config = readConfig(process.env);
+    config = { ...readConfig(process.env), auth: readAuthConfig(process.env) };
   } catch (error) {
     console.error(
       error instanceof Error ? error.message : "Invalid server configuration",
@@ -24,7 +25,11 @@ async function start() {
   const { port, origin, mongoUri } = config;
   let stopping = false;
   const server = createServer(
-    createApp(origin, async () => !stopping && (await isDatabaseReady())),
+    createApp(
+      origin,
+      async () => !stopping && (await isDatabaseReady()),
+      config.auth,
+    ),
   );
 
   async function shutdown() {

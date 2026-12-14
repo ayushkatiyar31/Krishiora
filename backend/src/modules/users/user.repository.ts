@@ -2,7 +2,7 @@ import { Types } from "mongoose";
 import { requireDatabase } from "../../config/database.ts";
 import { databaseError } from "../../utils/errors.ts";
 import { UserModel } from "./user.model.ts";
-import type { PendingUser } from "./user.types.ts";
+import type { PendingUser, User } from "./user.types.ts";
 
 async function execute<T>(operation: () => Promise<T>): Promise<T> {
   await requireDatabase();
@@ -31,4 +31,20 @@ export function findByPhoneNumber(phoneNumber: string) {
 
 export function findById(id: string) {
   return execute(() => UserModel.findById(new Types.ObjectId(id)).exec());
+}
+
+export function recordSmsLogin(user: User) {
+  const now = new Date();
+  return execute(() =>
+    UserModel.findOneAndUpdate(
+      {
+        _id: user._id,
+        phoneNumber: user.phoneNumber,
+        roles: { $eq: [...user.roles] },
+        accountStatus: user.accountStatus,
+      },
+      { $set: { phoneVerifiedAt: now, lastLoginAt: now } },
+      { returnDocument: "after" },
+    ).exec(),
+  );
 }

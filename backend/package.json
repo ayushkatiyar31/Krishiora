@@ -12,8 +12,10 @@
     "start": "node --env-file-if-exists=.env dist/server.js"
   },
   "dependencies": {
+    "cookie": "^1.1.1",
     "cors": "^2.8.6",
     "express": "^5.3.0",
+    "jose": "^6.3.1",
     "libphonenumber-js": "^1.13.18",
     "mongoose": "^9.13.5"
   },

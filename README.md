@@ -3,7 +3,7 @@
 Intelligence for Every Acre.  
 सही फसल। सही फैसला। बेहतर कमाई।
 
-Krishiora is a Hindi-first agricultural platform for India. The public homepage includes a bilingual guide to planned services, topic filters and FAQs. Open [Hindi](http://localhost:3000/hi) or [English](http://localhost:3000/en) after starting the frontend. The root remembers your choice and defaults to Hindi. The API exposes liveness and readiness only. See [product context](docs/PROJECT_CONTEXT.md), [architecture](docs/ARCHITECTURE.md), [database design](docs/DATABASE_DESIGN.md), [internationalization](docs/INTERNATIONALIZATION.md) and [progress](docs/DEVELOPMENT_PROGRESS.md).
+Krishiora is a Hindi-first agricultural platform for India. The public homepage includes a bilingual guide to planned services, topic filters and FAQs. Open [Hindi](http://localhost:3000/hi) or [English](http://localhost:3000/en) after starting the frontend. The root remembers your choice and defaults to Hindi. The API exposes probes and [browser authentication](docs/AUTHENTICATION.md). Live SMS and sign-in screens are pending. See [product context](docs/PROJECT_CONTEXT.md), [architecture](docs/ARCHITECTURE.md), [database design](docs/DATABASE_DESIGN.md), [internationalization](docs/INTERNATIONALIZATION.md) and [progress](docs/DEVELOPMENT_PROGRESS.md).
 
 ## Local setup
 
@@ -21,6 +21,10 @@ For first-time setup in PowerShell, run `Copy-Item backend/.env.example backend/
 | PORT | 4000 | Integer from 1 to 65535 |
 | FRONTEND_ORIGIN | http://localhost:3000 | Single HTTP(S) origin without a trailing slash or path |
 | MONGODB_URI | mongodb://127.0.0.1:27017/krishiora | MongoDB connection string including the application database name |
+| JWT_ACCESS_SECRET | Generate locally | Independent random 32-byte hex JWT signing key |
+| OTP_HMAC_SECRET | Generate separately | Independent random 32-byte hex OTP protection key |
+
+Generate each key independently with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` in a private terminal. Add both to backend/.env even on upgrades. Keep SMS_PROVIDER=disabled. Tests inject a mock and use disposable MongoDB processes when mongod is on PATH. The normal server refuses OTP delivery until a commercial adapter is added. Set NODE_ENV=production and an HTTPS FRONTEND_ORIGIN for deployment. See the [authentication contract](docs/auth.openapi.json).
 
 Start MongoDB locally or configure an Atlas database before starting the API. See [database setup and index requirements](docs/DATABASE_DESIGN.md). If upgrading an existing backend/.env, add MONGODB_URI manually. The server checks the connection and unique phone index before listening. The frontend still works independently.
 

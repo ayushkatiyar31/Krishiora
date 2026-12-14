@@ -73,6 +73,15 @@ The server sets the document language, translated metadata, localized missing-pa
 - A separate compiled-server smoke test returned 200 for both probes against an isolated database. Invoking the SIGTERM handler in-process closed the Mongoose connection. HTTP error tests used simulated driver errors and the readiness unit test used an injected probe.
 - No frontend changes. Frontend ESLint, strict TypeScript, production build, three catalog checks and seven selected production browser regressions passed. Atlas connectivity, deployment permissions and production data were not tested. Configure MONGODB_URI with a named database and verify the unique index and readiness in the deployment environment.
 
+## Step 5.2 · Backend OTP and sessions · 15 December 2026
+
+Implemented the six [authentication endpoints](AUTHENTICATION.md), typed account context, restricted onboarding sessions, atomic OTP reservations and verification, refresh rotation with replay revocation, cookies, CSRF controls, persistent throttling, minimal audit events and [OpenAPI contract](auth.openapi.json). Step 5 remains open.
+
+- Backend ESLint, strict TypeScript and production build passed. All 21 tests passed without skips. Real disposable loopback MongoDB exercised atomic quotas across two API instances, OTP races, unique accounts, access checks, rotation, revocation, index handling and outages. SMS was mocked. An initial limiter test changed configuration after router construction. Rebuilding independent routers with a shared budget corrected the fixture. Added a regression for blank proxy configuration.
+- Compiled production smoke test on a separate disposable database returned 200 for health and readiness, 503 SMS_PROVIDER_UNAVAILABLE for delivery, and disconnected on the in-process SIGTERM handler.
+- Frontend unchanged. Lint, type checks, production build, translation consistency and ten production browser checks passed. Five development-only browser checks skipped in production.
+- Replaced a tracked database credential in backend/.env.example with a local example. Rotate the exposed password and review access and Git history. No Atlas connection or external SMS was attempted. Production deployment, delivery compliance and privileged authentication are unverified.
+
 ## Pending steps
 
-Step 5.2 awaits its brief. Set SITE_ORIGIN to the public origin before deployment. Physical devices, screen readers and a live deployment remain unverified. Voice controls remain presentation examples. Authentication, authorization, dashboards, expert review and all nine business modules remain pending.
+Step 5.3 frontend integration awaits its brief. Live SMS, stronger privileged authentication, authorization, onboarding, dashboards, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Physical devices, screen readers and a live deployment remain unverified. Voice controls remain presentation examples.
