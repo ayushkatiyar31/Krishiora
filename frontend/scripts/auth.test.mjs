@@ -149,6 +149,23 @@ test(
     });
     t.after(() => browser.close());
     const context = await browser.newContext({ baseURL: origin });
+    // Track failures across tabs without putting browser payloads in test logs.
+    const issues = [];
+    context.on("weberror", () => issues.push("uncaught exception"));
+    context.on("console", (message) => {
+      if (message.type() !== "error") return;
+      const url = message.location().url;
+      // The suite exercises deliberate 4xx/5xx responses and network loss.
+      if (
+        url.startsWith(apiOrigin + "/api/v1/") &&
+        message.text().startsWith("Failed to load resource:")
+      )
+        return;
+      issues.push(
+        "console error on " +
+          new URL(message.page()?.url() || "about:blank").pathname,
+      );
+    });
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
     const button = (name, p = page) =>
@@ -521,6 +538,11 @@ test(
     // Disable Web Locks in one document only. No replacement may be attempted.
     await returningLoginInHindi();
     async function returningLoginInHindi() {
+      await page.goto("/hi");
+      await page
+        .locator('#retailers a[href="/hi/login?audience=retailer"]')
+        .click();
+      await phone.waitFor();
       await phone.fill("8123456789");
       await page.locator("form").evaluate((form) => {
         form.requestSubmit();
@@ -530,6 +552,15 @@ test(
       await otp.fill(latest.otp);
       await button(hi.verify).click();
       await text(hi.roleQuestion);
+      assert.equal(
+        page.url(),
+        origin + "/hi/onboarding/role?audience=retailer",
+      );
+      assert.ok(await button(hi.continueRole).isDisabled());
+      assert.equal(
+        await page.getByRole("radio").first().getAttribute("value"),
+        "RETAILER",
+      );
       await page.getByRole("radio", { name: hi.chooseRetailer }).click();
       await button(hi.continueRole).click();
       await text(hi.retailerNext);
@@ -573,5 +604,6 @@ test(
     await phone.waitFor();
     assert.equal(refreshes - baseline, 1);
     assert.equal(await Audit.countDocuments({ event: "REPLAY" }), 0);
+    assert.deepEqual(issues, []);
   },
 );

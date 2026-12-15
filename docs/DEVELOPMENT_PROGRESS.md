@@ -121,6 +121,15 @@ Complete for local development. Step 6 remains open. See [onboarding](ONBOARDING
 - Public browser tests passed 10 applicable production cases with five development-only skips. Development passed 14/15 initially. Navigation interrupted the homepage axe scan, which passed on an isolated rerun. OpenAPI JSON, path count and role enum were checked locally.
 - No external database or commercial SMS was tested. A separate working-tree change in backend/.env.example appeared to contain Atlas user information. Keep credentials out of examples and commits. Rotation, Atlas verification, telecom compliance, production HTTPS and security configuration, privileged authentication, physical-device and manual accessibility checks remain outstanding.
 
+## Secret exposure remediation · 15 December 2026
+
+Replaced the live credentials in the backend environment template with the loopback MongoDB URI and empty signing-key placeholders. The existing setup test rejects database or signing credentials in the committed template. Added a staged-secret pre-commit guard and a repository secret-scan workflow. Git history was not rewritten and local `.env` files were not deleted.
+
+- A redacted history scan identified the live MongoDB application credential in the environment template and database documentation, and JWT and OTP HMAC signing secrets in the environment template.
+- The MongoDB URI is attributable to commit `470f7ab` in database documentation and commit `5ea9983` in backend/.env.example; the JWT/HMAC secrets were added to backend/.env.example in commit `ee8b5e3`. They require Atlas and application-key rotation.
+- Current tracked source contains only safe placeholders. No credential values are reported here.
+- Owner actions: rotate the Atlas database password, rotate JWT and OTP HMAC secrets, revoke any now-unused database user credentials, and enable GitHub push protection and secret scanning alerts for this repository.
+
 ## Pending steps
 
 Step 6.2, farmer profile onboarding, has not started. Retailer setup and verification, independent eligibility rules for multiple roles, business permissions, dashboards, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Voice controls remain presentation examples.
