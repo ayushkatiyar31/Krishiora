@@ -133,3 +133,7 @@ Replaced the live credentials in the backend environment template with the loopb
 ## Pending steps
 
 Step 6.2, farmer profile onboarding, has not started. Retailer setup and verification, independent eligibility rules for multiple roles, business permissions, dashboards, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Voice controls remain presentation examples.
+
+## Local login availability recovery · 15 December 2026
+
+Resolved a local login outage caused by backend startup configuration in the ignored `backend/.env` file. The duplicate MongoDB URI key was removed, the application database name was restored, and separate local JWT and OTP HMAC secrets were generated. The backend now listens on port 4000 and `/api/v1/health` returns HTTP 200. A login OTP request reaches Express and returns the existing `SMS_PROVIDER_UNAVAILABLE` response while `SMS_PROVIDER=disabled`; this prevents live login until a commercial SMS adapter is configured. No local environment file was added to Git.
