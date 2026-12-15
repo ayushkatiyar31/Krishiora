@@ -1,6 +1,6 @@
 # Architecture
 
-The responsive Next.js client and Express REST service have separate npm lockfiles and build independently. Keep business logic in a modular monolith within the API. Introduce modules as their development steps arrive. The public homepage has no API dependency.
+The responsive Next.js client and Express REST service have separate npm lockfiles and build independently. Keep business logic in a modular monolith within the API. Introduce modules as their development steps arrive. Public homepage content remains available independently of optional account checks.
 
 ## Frontend
 
@@ -17,6 +17,10 @@ Keep reusable controls in components/ui and domain-specific components in featur
 Follow [the design system](DESIGN_SYSTEM.md) for all future pages. The original SVG mark lives in components/brand.tsx. Product layouts use components/shared.tsx and compose the controls in components/ui. components.json configures shadcn/ui for Tailwind 4. The locally adapted button uses class-variance-authority and the shared cn helper. Radix handles complex focus and keyboard behavior. Native controls cover basic input. Keep client interactivity in small boundaries and avoid importing the showcase into public pages.
 
 The design-system route checks the server environment and calls notFound outside development. Examples are local, independent of the API and isolated from the root page. Playwright checks both preview behavior and production exclusion.
+
+### Browser authentication · Step 5.3
+
+The root layout validates the public API origin and supplies a per-document session store. Localized login and account pages compose existing controls in features/auth. The client in services/auth owns the credentialed API requests. Web Locks serialize refresh, verification and logout across tabs. Only the backend determines current identity and eligibility. See [frontend authentication](FRONTEND_AUTHENTICATION.md).
 
 ## Backend
 

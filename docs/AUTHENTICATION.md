@@ -1,6 +1,6 @@
 # Browser authentication · Step 5.2
 
-The backend implements one SMS proof flow for new and returning ordinary users. The public website remains unchanged. No production SMS adapter is available. The normal server returns 503 on valid delivery requests. Readiness tests database health, not SMS availability.
+The backend implements one SMS proof flow for new and returning ordinary users. The [Step 5.3 browser client](FRONTEND_AUTHENTICATION.md) uses all six endpoints. No production SMS adapter is available. The normal server returns 503 on valid delivery requests. Readiness tests database health independently of SMS availability.
 
 ## Running locally
 
@@ -27,7 +27,7 @@ See [OpenAPI 3.0](auth.openapi.json). The path prefix is `/api/v1/auth`. Send JS
 | POST /logout | Either cookie if available | 204, revoke presented sessions and clear both cookies. Repeating without cookies succeeds |
 | POST /logout-all | Valid kr_access | 204, revoke all sessions for the authenticated account and clear both cookies |
 
-Errors contain a stable `code`. Rate errors also contain `retryAfter` in seconds and the Retry-After header. Step 5.3 should map codes to matching Hindi and English messages using next-intl, with a generic fallback, never rendering raw provider errors. Keep the same request language for returning and new accounts and avoid account-specific copy until verification.
+Errors contain a stable `code`. Rate errors also contain `retryAfter` in seconds and the Retry-After header. The frontend maps codes to matching Hindi and English messages using next-intl, with a generic fallback. New and returning accounts see the same flow until verification.
 
 | Status | Codes and handling |
 | --- | --- |

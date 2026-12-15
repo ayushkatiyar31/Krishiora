@@ -1,0 +1,249 @@
+"use client";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import {
+  authApi,
+  AuthError,
+  type Identity,
+  type Challenge,
+} from "@/services/auth";
+
+type State =
+  | {
+      kind: "initializing" | "unauthenticated" | "expired" | "unavailable";
+      user?: never;
+    }
+  | { kind: "authenticated" | "onboarding"; user: Identity };
+const initial: State = { kind: "initializing" };
+const key = "krishiora.session";
+function hint() {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function mark(value: string) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function exclusive<T>(work: () => Promise<T>) {
+  return navigator.locks ? navigator.locks.request(key, work) : work();
+}
+const unauthorized = (e: unknown) => e instanceof AuthError && e.status === 401;
+type Draft = { phone: string; challenge?: Challenge; retryAt: number };
+
+function session(origin: string) {
+  const api = authApi(origin);
+  let state = initial as State;
+  const listeners = new Set<() => void>();
+  let version = 0;
+  let checking: Promise<void> | undefined;
+  let channel: BroadcastChannel | undefined;
+  let lastCheck = 0;
+  function publish(next: State) {
+    state = next;
+    listeners.forEach((fn) => fn());
+  }
+  function accept(user: Identity) {
+    lastCheck = Date.now();
+    mark("active");
+    publish({
+      kind: user.requiresOnboarding ? "onboarding" : "authenticated",
+      user,
+    });
+  }
+  async function restore(id: number) {
+    try {
+      return await api.me();
+    } catch (e) {
+      if (!unauthorized(e)) throw e;
+    }
+    // Another tab may have marked rotation in progress. Wait for its lock
+    // before deciding whether that marker represents a lost response.
+    if (!navigator.locks || id !== version || !hint() || hint() === "out")
+      return;
+    return exclusive(async () => {
+      if (id !== version || hint() === "out") return;
+      try {
+        return await api.me();
+      } catch (e) {
+        if (!unauthorized(e)) throw e;
+      }
+      // A lost response can mean the server spent the refresh token. Leave
+      // this non-secret interlock in place until /me or fresh login succeeds.
+      if (id !== version || hint() !== "active" || !mark("blocked")) return;
+      try {
+        await api.refresh();
+      } catch (e) {
+        if (unauthorized(e)) {
+          mark("out");
+          return;
+        }
+        if (e instanceof AuthError && e.status === 429) mark("active");
+        throw e;
+      }
+      mark("active");
+      return api.me();
+    });
+  }
+  function check(force = false) {
+    if (checking && !force) return checking;
+    const id = ++version;
+    const wasActive = !!state.user || hint() === "active";
+    if (force) publish(initial);
+    checking = restore(id)
+      .then((user) => {
+        if (id !== version) return;
+        if (user) accept(user);
+        else publish({ kind: wasActive ? "expired" : "unauthenticated" });
+      })
+      .catch((e) => {
+        if (id !== version) return;
+        publish({
+          kind:
+            unauthorized(e) || (e instanceof AuthError && e.status === 403)
+              ? "expired"
+              : "unavailable",
+        });
+      })
+      .finally(() => {
+        if (id === version) checking = undefined;
+      });
+    return checking;
+  }
+  function reset() {
+    version++;
+    checking = undefined;
+    publish({ kind: "unauthenticated" });
+  }
+  function notify(value: "in" | "out") {
+    channel?.postMessage(value);
+  }
+  function listen() {
+    function receive(value: string) {
+      if (value === "out") reset();
+      if (value === "in") void check(true);
+    }
+    if (typeof BroadcastChannel !== "undefined") {
+      channel = new BroadcastChannel(key);
+      channel.onmessage = (e) => receive(e.data);
+    }
+    function storage(e: StorageEvent) {
+      if (!channel && e.key === key)
+        receive(
+          e.newValue === "active" ? "in" : e.newValue === "out" ? "out" : "",
+        );
+    }
+    function visible() {
+      if (
+        document.visibilityState === "visible" &&
+        state.user &&
+        Date.now() - lastCheck > 30000
+      )
+        void check();
+    }
+    function resumed(e: PageTransitionEvent) {
+      if (e.persisted) void check(true);
+    }
+    window.addEventListener("storage", storage);
+    window.addEventListener("pageshow", resumed);
+    document.addEventListener("visibilitychange", visible);
+    const timer = setInterval(() => {
+      if (state.user) visible();
+    }, 60000);
+    return () => {
+      channel?.close();
+      channel = undefined;
+      clearInterval(timer);
+      window.removeEventListener("storage", storage);
+      window.removeEventListener("pageshow", resumed);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }
+  return {
+    listen,
+    send: api.send,
+    check,
+    draft: undefined as Draft | undefined,
+    snapshot: () => state,
+    subscribe(fn: () => void) {
+      listeners.add(fn);
+      return () => {
+        listeners.delete(fn);
+      };
+    },
+    start(privatePage: boolean) {
+      if (
+        state.kind === "initializing" ||
+        (privatePage && state.kind === "unauthenticated")
+      ) {
+        if (privatePage || hint() === "active" || hint() === "blocked")
+          void check();
+        else publish({ kind: "unauthenticated" });
+      }
+    },
+    async verify(phone: string, challenge: string, otp: string) {
+      const id = ++version;
+      checking = undefined;
+      await exclusive(async () => {
+        if (id !== version) return;
+        await api.verify(phone, challenge, otp);
+        if (id !== version) return;
+        mark("active");
+        notify("in");
+        try {
+          const user = await api.me();
+          if (id === version) accept(user);
+        } catch (e) {
+          if (id === version)
+            publish({ kind: unauthorized(e) ? "expired" : "unavailable" });
+        }
+      });
+    },
+    async logout(all: boolean) {
+      version++;
+      checking = undefined;
+      await exclusive(async () => {
+        await api.logout(all);
+        mark("out");
+        reset();
+        notify("out");
+      });
+    },
+  };
+}
+const Context = createContext<ReturnType<typeof session> | null>(null);
+export function SessionProvider({
+  origin,
+  children,
+}: {
+  origin: string;
+  children: ReactNode;
+}) {
+  const [store] = useState(() => session(origin));
+  useEffect(() => store.listen(), [store]);
+  return <Context.Provider value={store}>{children}</Context.Provider>;
+}
+export function useSession(privatePage = false) {
+  const store = useContext(Context)!;
+  const state = useSyncExternalStore(
+    store.subscribe,
+    store.snapshot,
+    () => initial,
+  );
+  useEffect(() => {
+    store.start(privatePage);
+  }, [store, privatePage]);
+  return { store, state };
+}

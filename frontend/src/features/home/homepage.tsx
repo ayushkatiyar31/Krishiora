@@ -110,7 +110,7 @@ export function Homepage({
             />
           </PageContainer>
         </section>
-        <Audiences content={t} />
+        <Audiences content={t} locale={locale} />
         <section id="principles" className="bg-secondary">
           <PageContainer>
             <SectionHeading>{t.trust}</SectionHeading>

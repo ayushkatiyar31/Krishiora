@@ -3,7 +3,7 @@
 Intelligence for Every Acre.  
 सही फसल। सही फैसला। बेहतर कमाई।
 
-Krishiora is a Hindi-first agricultural platform for India. The public homepage includes a bilingual guide to planned services, topic filters and FAQs. Open [Hindi](http://localhost:3000/hi) or [English](http://localhost:3000/en) after starting the frontend. The root remembers your choice and defaults to Hindi. The API exposes probes and [browser authentication](docs/AUTHENTICATION.md). Live SMS and sign-in screens are pending. See [product context](docs/PROJECT_CONTEXT.md), [architecture](docs/ARCHITECTURE.md), [database design](docs/DATABASE_DESIGN.md), [internationalization](docs/INTERNATIONALIZATION.md) and [progress](docs/DEVELOPMENT_PROGRESS.md).
+Krishiora is a Hindi-first agricultural platform for India. The public homepage includes a bilingual guide to planned services, topic filters and FAQs. Open [Hindi](http://localhost:3000/hi) or [English](http://localhost:3000/en) after starting the frontend. The root remembers your choice and defaults to Hindi. The API exposes probes and [browser authentication](docs/AUTHENTICATION.md). [Login and account pages](docs/FRONTEND_AUTHENTICATION.md) are available in both languages. Live SMS is pending. See [product context](docs/PROJECT_CONTEXT.md), [architecture](docs/ARCHITECTURE.md), [database design](docs/DATABASE_DESIGN.md), [internationalization](docs/INTERNATIONALIZATION.md) and [progress](docs/DEVELOPMENT_PROGRESS.md).
 
 ## Local setup
 
@@ -40,6 +40,12 @@ npm run dev --prefix backend
 ```
 
 Visit [the page](http://localhost:3000) and [the health endpoint](http://localhost:4000/api/v1/health). Expect HTTP 200 and `{"status":"ok"}`. The [readiness endpoint](http://localhost:4000/api/v1/ready) returns HTTP 200 with `{"status":"ready"}` when MongoDB and its required index are available. It returns 503 if readiness is lost after startup.
+
+### Login and account testing
+
+Open [Hindi login](http://localhost:3000/hi/login) or [English login](http://localhost:3000/en/login). Development defaults to AUTH_API_ORIGIN=http://localhost:4000 and requires the API running with FRONTEND_ORIGIN=http://localhost:3000. Use the same hostname in both origins. Only supply a public origin to frontend configuration. In production leave AUTH_API_ORIGIN empty and route /api/v1 to Express on the same HTTPS origin.
+
+With SMS_PROVIDER=disabled the normal site displays the delivery-unavailable message. To verify successful login, install both projects and put mongod on PATH. Run `npm run build --prefix frontend` followed by `npm run test:auth --prefix frontend`. The harness uses a temporary database, an injected test provider and an isolated browser. No manual OTP or live provider is required.
 
 ## Checks and production
 

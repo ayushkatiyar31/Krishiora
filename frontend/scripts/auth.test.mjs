@@ -1,0 +1,337 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { randomBytes } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
+import { chromium } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { disposableMongo } from "../../backend/test/mongo.ts";
+import {
+  connectDatabase,
+  disconnectDatabase,
+  isDatabaseReady,
+} from "../../backend/src/config/database.ts";
+import { readAuthConfig } from "../../backend/src/config/auth.ts";
+import { createApp } from "../../backend/src/app.ts";
+import { Session, Audit } from "../../backend/src/modules/auth/models.ts";
+import { UserModel } from "../../backend/src/modules/users/user.model.ts";
+import { normalizePhone, mask } from "../src/services/auth.ts";
+import hi from "../messages/auth/hi.json" with { type: "json" };
+import en from "../messages/auth/en.json" with { type: "json" };
+
+test("mobile validation and masking", () => {
+  for (const value of ["9876543210", "+91 98765-43210", " 98765 43210 "])
+    assert.ok(normalizePhone(value) === "+919876543210");
+  for (const value of ["+1-9876543210", "1234567890", "9876", "98765abc10"])
+    assert.equal(normalizePhone(value), "");
+  assert.equal(mask("+919876543210"), "+91 •••••• 3210");
+});
+
+async function listen(server) {
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  return server.address().port;
+}
+async function layout(page) {
+  for (const width of [320, 360, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <= innerWidth &&
+          [...document.querySelectorAll("input,button,a[href]")].every(
+            (el) => !el.offsetWidth || el.getBoundingClientRect().height >= 44,
+          ),
+      ),
+      "layout " + width,
+    );
+  }
+  const results = await new AxeBuilder({ page }).analyze();
+  assert.deepEqual(
+    results.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+    [],
+  );
+}
+
+test(
+  "production Next pages with isolated Express, MongoDB and in-process test SMS",
+  { timeout: 180000 },
+  async (t) => {
+    if (process.env.NODE_ENV === "production")
+      throw Error("Run the harness in a test process");
+    const mongo = await disposableMongo(t);
+    if (!mongo) return;
+    t.after(disconnectDatabase);
+    await connectDatabase(mongo.uri);
+    const reservation = createServer();
+    const port = await listen(reservation);
+    const origin = "http://127.0.0.1:" + port;
+    const config = readAuthConfig({
+      NODE_ENV: "test",
+      SMS_PROVIDER: "test",
+      FRONTEND_ORIGIN: origin,
+      JWT_ACCESS_SECRET: randomBytes(32).toString("hex"),
+      OTP_HMAC_SECRET: randomBytes(32).toString("hex"),
+      OTP_RESEND_COOLDOWN_SECONDS: "2",
+      OTP_MAX_REQUESTS_PER_HOUR: "3",
+    });
+    let latest,
+      fail = false,
+      disabled = true,
+      refreshes = 0;
+    const sms = {
+      async send(message) {
+        latest = message;
+        return { accepted: !fail };
+      },
+    };
+    const off = createApp(origin, isDatabaseReady, {
+      ...config,
+      testSms: false,
+    });
+    const enabled = createApp(origin, isDatabaseReady, config, sms);
+    const api = createServer((req, res) => {
+      if (req.url.endsWith("/refresh") && req.method === "POST") refreshes++;
+      (disabled ? off : enabled)(req, res);
+    });
+    const apiOrigin = "http://127.0.0.1:" + (await listen(api));
+    t.after(() => {
+      api.closeAllConnections();
+      api.close();
+    });
+    reservation.close();
+    await once(reservation, "close");
+    const child = spawn(
+      process.execPath,
+      [
+        "node_modules/next/dist/bin/next",
+        "start",
+        "-H",
+        "127.0.0.1",
+        "-p",
+        String(port),
+      ],
+      {
+        windowsHide: true,
+        stdio: "ignore",
+        env: {
+          ...process.env,
+          NODE_ENV: "production",
+          SITE_ORIGIN: origin,
+          AUTH_API_ORIGIN: apiOrigin,
+        },
+      },
+    );
+    t.after(async () => {
+      if (child.exitCode === null) {
+        const closed = once(child, "close");
+        child.kill();
+        await closed;
+      }
+    });
+    for (let i = 0; i < 100; i++) {
+      if (child.exitCode !== null) throw Error("Next production server exited");
+      if (
+        await fetch(origin + "/hi")
+          .then((r) => r.ok)
+          .catch(() => false)
+      )
+        break;
+      await delay(200);
+    }
+    const browser = await chromium.launch({
+      channel:
+        process.env.BROWSER_CHANNEL ??
+        (process.platform === "win32" ? "msedge" : undefined),
+    });
+    t.after(() => browser.close());
+    const context = await browser.newContext({ baseURL: origin });
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    const button = (name, p = page) =>
+      p.getByRole("button", { name, exact: true });
+    const phone = page.locator("input[type=tel]");
+    const otp = page.locator("input[autocomplete=one-time-code]");
+    const alert = page.locator("main").getByRole("alert");
+    const text = async (label, p = page) =>
+      p.getByText(label, { exact: true }).first().waitFor();
+    const number = "9876543210";
+    await page.goto("/hi/account?returnUrl=https://example.invalid");
+    await phone.waitFor();
+    assert.equal(page.url(), origin + "/hi/login");
+    await layout(page);
+    await phone.fill("123");
+    await button(hi.send).click();
+    await text(hi.INVALID_PHONE_NUMBER);
+    await phone.fill("+91 98765-43210");
+    await button(hi.send).click();
+    await text(hi.SMS_PROVIDER_UNAVAILABLE);
+    assert.equal(await otp.count(), 0);
+    disabled = false;
+    fail = true;
+    await phone.fill("9123456789");
+    await button(hi.send).click();
+    await text(hi.SMS_DELIVERY_FAILED);
+    fail = false;
+    await phone.fill(number);
+    await button(hi.send).click();
+    await otp.waitFor();
+    assert.ok(
+      latest.language === "hi" && latest.phoneNumber === "+91" + number,
+    );
+    assert.ok(
+      await otp.evaluate(
+        (el) => el === document.activeElement && el.inputMode === "numeric",
+      ),
+    );
+    assert.equal(await button(hi.resend).count(), 0);
+    await button(hi.change).click();
+    await phone.waitFor();
+    await phone.fill(number);
+    await button(hi.send).click();
+    await text(hi.OTP_RESEND_COOLDOWN);
+    await button(hi.send).click();
+    await otp.waitFor();
+    await page.locator("main a[lang=en]").click();
+    await page.waitForURL("**/en/login");
+    await button(en.verify).waitFor();
+    await layout(page);
+    assert.equal(await page.locator("html").getAttribute("lang"), "en");
+    assert.ok(
+      (await context.cookies()).some(
+        (c) => c.name === "krishiora_locale" && c.value === "en",
+      ),
+    );
+    await otp.fill("012345");
+    assert.ok((await otp.inputValue()) === "012345");
+    await otp.fill(latest.otp === "000000" ? "000001" : "000000");
+    await button(en.verify).click();
+    await text(en.INVALID_OTP);
+    await button(en.resend).click();
+    await text(en.resent);
+    assert.equal(latest.language, "en");
+    await button(en.resend).click();
+    await text(en.RATE_LIMIT_EXCEEDED);
+    // Insert six characters in one edit without writing to the system clipboard.
+    await otp.focus();
+    await page.keyboard.insertText("001234");
+    assert.ok((await otp.inputValue()) === "001234");
+    await otp.fill(latest.otp);
+    await button(en.verify).click();
+    await text(en.pending);
+    assert.equal(page.url(), origin + "/en/account");
+    await layout(page);
+    assert.ok(!(await page.locator("body").innerText()).includes(number));
+    const user = await UserModel.findOne({ phoneNumber: number }).orFail();
+    assert.ok(
+      user.phoneVerifiedAt &&
+        user.roles.length === 0 &&
+        user.accountStatus === "PENDING",
+    );
+    const cookies = (await context.cookies()).filter((c) =>
+      c.name.startsWith("kr_"),
+    );
+    assert.ok(
+      cookies.length === 2 &&
+        cookies.every((c) => c.httpOnly && c.sameSite === "Strict"),
+    );
+    const home = await context.newPage();
+    await home.goto("/en");
+    await home.locator('header a[href="/en/account"]').first().waitFor();
+    await home.close();
+    const other = await context.newPage();
+    await other.goto("/en/login?next=//example.invalid");
+    await text(en.pending, other);
+    assert.equal(other.url(), origin + "/en/account");
+    await context.clearCookies({ name: "kr_access" });
+    const before = refreshes;
+    await Promise.all([page.reload(), other.reload()]);
+    await Promise.all([text(en.pending), text(en.pending, other)]);
+    assert.equal(refreshes - before, 1);
+    assert.equal(await Audit.countDocuments({ event: "REPLAY" }), 0);
+    await button(en.logout).click();
+    await phone.waitFor();
+    await other.locator("input[type=tel]").waitFor();
+    assert.equal(await Session.countDocuments({ revokedAt: null }), 0);
+    await phone.fill(number);
+    await button(en.send).click();
+    await text(en.RATE_LIMIT_EXCEEDED);
+    await other.close();
+    const returning = "9999999999";
+    await UserModel.create({
+      phoneNumber: returning,
+      roles: ["FARMER"],
+      accountStatus: "ACTIVE",
+      onboardingCompleted: true,
+      fullName: "Test Farmer",
+    });
+    async function returningLogin() {
+      await phone.fill(returning);
+      await button(en.send).click();
+      await otp.waitFor();
+      await otp.fill(latest.otp);
+      await button(en.verify).click();
+      await text("Test Farmer");
+    }
+    config.accessSeconds = 3;
+    await returningLogin();
+    await text(en.FARMER);
+    config.accessSeconds = 900;
+    await delay(3500);
+    const prior = refreshes;
+    await page.reload();
+    await text("Test Farmer");
+    assert.equal(refreshes - prior, 1);
+    await button(en.all).click();
+    const dialog = page.getByRole("alertdialog");
+    await dialog.waitFor();
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    await button(en.all).click();
+    await dialog.getByRole("button", { name: en.all }).click();
+    await phone.waitFor();
+    assert.equal(await Session.countDocuments({ revokedAt: null }), 0);
+    await returningLogin();
+    await Session.updateMany(
+      { revokedAt: null },
+      { $set: { revokedAt: new Date() } },
+    );
+    await page.reload();
+    await phone.waitFor();
+    await text(en.expired);
+    await disconnectDatabase();
+    await page.goto("/hi/account");
+    await text(hi.UNAVAILABLE);
+    assert.equal(page.url(), origin + "/hi/account");
+    await connectDatabase(mongo.uri);
+    await button(hi.retry).click();
+    await phone.waitFor();
+    assert.equal(await alert.count(), 0);
+    // Drop the refresh response after the API has processed it. A retry of
+    // the page must never automatically spend this token again.
+    await page.goto("/en/login");
+    const finalNumber = "9876500000";
+    await phone.fill(finalNumber);
+    await button(en.send).click();
+    await otp.waitFor();
+    await otp.fill(latest.otp);
+    await button(en.verify).click();
+    await text(en.pending);
+    await context.clearCookies({ name: "kr_access" });
+    const baseline = refreshes;
+    await page.route("**/auth/refresh", async (route) => {
+      await route.fetch();
+      await route.abort();
+    });
+    await page.reload();
+    await text(en.UNAVAILABLE);
+    await context.clearCookies({ name: "kr_access" });
+    await button(en.retry).click();
+    await phone.waitFor();
+    assert.equal(refreshes - baseline, 1);
+    assert.equal(await Audit.countDocuments({ event: "REPLAY" }), 0);
+  },
+);

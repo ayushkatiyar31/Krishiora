@@ -36,7 +36,16 @@ test("root defaults to Hindi, honors legacy links and rejects unknown routes", a
     /\/en\?topic=care$/,
   );
   expect((await request.get("/")).url()).toMatch(/\/en$/);
-  for (const path of ["/fr", "/hi/login", "/en/unknown", "/fr/test"]) {
+  for (const path of ["/hi/login", "/hi/account", "/en/login", "/en/account"]) {
+    expect((await request.get(path, { maxRedirects: 0 })).status()).toBe(200);
+  }
+  for (const path of [
+    "/fr",
+    "/hi/unknown",
+    "/en/unknown",
+    "/fr/test",
+    "/fr/login",
+  ]) {
     expect((await request.get(path, { maxRedirects: 0 })).status()).toBe(404);
   }
   expect((await request.get("/hi?lang=en")).url()).toMatch(/\/hi\?lang=en$/);

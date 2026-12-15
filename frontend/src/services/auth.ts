@@ -1,0 +1,99 @@
+import type { Locale } from "@/i18n/locales";
+
+export type Challenge = {
+  challengeId: string;
+  expiresAt: string;
+  resendAt: string;
+};
+export type Identity = {
+  id: string;
+  fullName?: string;
+  phoneNumber: string;
+  roles: ("FARMER" | "RETAILER")[];
+  preferredLanguage: Locale;
+  accountStatus: "PENDING" | "ACTIVE";
+  phoneVerified: boolean;
+  onboardingCompleted: boolean;
+  requiresOnboarding: boolean;
+  scope: "onboarding" | "regular";
+};
+export class AuthError extends Error {
+  status: number;
+  retry: number;
+  constructor(code: string, status = 0, retry = 0) {
+    super(code);
+    this.status = status;
+    this.retry = retry;
+  }
+}
+export function normalizePhone(value: string) {
+  const trimmed = value.trim();
+  if (value.length > 40 || !/^(?:\+91[ -]?)?[6-9](?:[ -]?\d){9}$/.test(trimmed))
+    return "";
+  return "+91" + trimmed.replace(/[ -]/g, "").slice(-10);
+}
+export const mask = (phone: string) => "+91 •••••• " + phone.slice(-4);
+
+export function authApi(origin: string) {
+  async function request<T = void>(path: string, body?: object): Promise<T> {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch(origin + "/api/v1/auth/" + path, {
+        method: body ? "POST" : "GET",
+        credentials: "include",
+        cache: "no-store",
+        redirect: "error",
+        headers: body
+          ? { "Content-Type": "application/json", "X-Krishiora-CSRF": "1" }
+          : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+        signal: controller.signal,
+      });
+      const data =
+        response.status === 204
+          ? undefined
+          : await response.json().catch(() => null);
+      if (!response.ok)
+        throw new AuthError(
+          typeof data?.code === "string" ? data.code : "UNAVAILABLE",
+          response.status,
+          Math.max(
+            0,
+            Number(response.headers.get("Retry-After") || data?.retryAfter) ||
+              0,
+          ),
+        );
+      if (
+        path === "request-otp"
+          ? response.status !== 200 ||
+            !/^[-_a-zA-Z0-9]{43}$/.test(data?.challengeId) ||
+            !Number.isFinite(Date.parse(data?.resendAt)) ||
+            !Number.isFinite(Date.parse(data?.expiresAt))
+          : path === "me"
+            ? response.status !== 200 ||
+              !data?.id ||
+              !Array.isArray(data?.roles) ||
+              typeof data.phoneNumber !== "string" ||
+              typeof data.requiresOnboarding !== "boolean"
+            : response.status !== 204
+      )
+        throw new AuthError("UNAVAILABLE");
+      return data as T;
+    } catch (error) {
+      if (error instanceof AuthError) throw error;
+      throw new AuthError(controller.signal.aborted ? "TIMEOUT" : "NETWORK");
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  return {
+    send: (phoneNumber: string, preferredLanguage: Locale) =>
+      request<Challenge>("request-otp", { phoneNumber, preferredLanguage }),
+    verify: (phoneNumber: string, challengeId: string, otp: string) =>
+      request("verify-otp", { phoneNumber, challengeId, otp }),
+    me: () => request<Identity>("me"),
+    refresh: () => request("refresh", {}),
+    logout: (all: boolean) => request(all ? "logout-all" : "logout", {}),
+  };
+}

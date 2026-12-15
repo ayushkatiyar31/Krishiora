@@ -82,6 +82,16 @@ Implemented the six [authentication endpoints](AUTHENTICATION.md), typed account
 - Frontend unchanged. Lint, type checks, production build, translation consistency and ten production browser checks passed. Five development-only browser checks skipped in production.
 - Replaced a tracked database credential in backend/.env.example with a local example. Rotate the exposed password and review access and Git history. No Atlas connection or external SMS was attempted. Production deployment, delivery compliance and privileged authentication are unverified.
 
+## Step 5.3 · Frontend authentication and backend integration · 15 December 2026
+
+Completed the [bilingual authentication client](FRONTEND_AUTHENTICATION.md). The interrupted working tree already contained localized login and account pages, homepage entry links, translation catalogs, the six-endpoint client and initial session handling. Resumed those files, fixed typed translation lookups, corrected a concurrent refresh wait, adjusted small-screen navigation and added isolated browser tests. The API and account eligibility rules remain unchanged.
+
+- Frontend and backend ESLint, strict TypeScript and production builds passed. The initial frontend type check found three next-intl key errors. The public regression previously expected /hi/login to return 404 and now checks all four supported auth routes and unknown paths.
+- All 21 backend tests and four translation checks passed. All 15 development Playwright tests passed. Production passed ten public regressions and skipped five development-only showcase cases as intended.
+- Both frontend auth tests passed using the production Next build, real Express and disposable MongoDB, with injected SMS. Verified disabled and failed delivery, localized validation, locale changes during verification, retry limits, pending and returning accounts, cookie attributes, redirect isolation, revocation, logout, logout-all, expiry and outage recovery. Two tabs sharing a session made one refresh after access cookie removal. A lost refresh response did not trigger another rotation. An initial test counted an alert outside main and was corrected to inspect the auth area.
+- Checked 320, 360, 390, 768, 1024 and 1440px for overflow and control height on Hindi number entry, English OTP and account screens. Automated axe scans reported no violations on those screens. Verified focus, one-field code entry, paste and keyboard dismissal of confirmation. Physical devices, assistive technology and handset SMS autofill remain unverified.
+- Checked Git ignore rules and safe environment examples. The owner must rotate the previously exposed Atlas credential. No credentials were used to reach Atlas. Commercial delivery, production ingress and deployment security remain unverified.
+
 ## Pending steps
 
-Step 5.3 frontend integration awaits its brief. Live SMS, stronger privileged authentication, authorization, onboarding, dashboards, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Physical devices, screen readers and a live deployment remain unverified. Voice controls remain presentation examples.
+Step 5 remains open. Step 5.4 has not started. Review the FARMER plus RETAILER policy before role-based routing. Live SMS, stronger privileged authentication, authorization, onboarding, dashboards, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Physical devices, screen readers and a live deployment remain unverified. Voice controls remain presentation examples.

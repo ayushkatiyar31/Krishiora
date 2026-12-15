@@ -31,12 +31,16 @@ export function proxy(request: NextRequest) {
   const response = NextResponse.next({ request: { headers } });
   if (
     isLocale(segment) &&
-    url.pathname === "/" + segment &&
+    [
+      "/" + segment,
+      "/" + segment + "/login",
+      "/" + segment + "/account",
+    ].includes(url.pathname) &&
     saved !== segment &&
     request.method === "GET" &&
     !request.headers.has("next-router-prefetch") &&
     request.headers.get("purpose") !== "prefetch" &&
-    !request.headers.has("rsc")
+    (!request.headers.has("rsc") || url.pathname.endsWith("/login"))
   ) {
     response.cookies.set(preferenceCookie, segment, {
       path: "/",

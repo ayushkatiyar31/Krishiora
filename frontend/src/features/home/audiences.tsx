@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { PageContainer, SectionHeading } from "@/components/shared";
 import { KrishioraLogo } from "@/components/brand";
+import { AccountLink } from "@/features/auth/account-link";
+import type { Locale } from "@/i18n/locales";
 import { buttonVariants } from "@/components/ui/button";
 import type { HomeContent } from "./content";
 
@@ -81,7 +83,13 @@ function Shop() {
   );
 }
 
-export function Audiences({ content: t }: { content: HomeContent }) {
+export function Audiences({
+  content: t,
+  locale,
+}: {
+  content: HomeContent;
+  locale: Locale;
+}) {
   return (
     <>
       <section id="farmers" tabIndex={-1} className="bg-secondary">
@@ -91,6 +99,7 @@ export function Audiences({ content: t }: { content: HomeContent }) {
               <p className="mb-2 font-semibold text-primary">{t.farmers}</p>
               <SectionHeading>{t.farmerTitle}</SectionHeading>
               <p className="mt-3">{t.farmerIntro}</p>
+              <AccountLink locale={locale} />
             </div>
             <Benefits items={t.farmerBenefits} icons={farmerIcons} />
           </div>
@@ -115,6 +124,7 @@ export function Audiences({ content: t }: { content: HomeContent }) {
                 {t.retailerCtaMore}
                 <ArrowRight aria-hidden />
               </a>
+              <AccountLink locale={locale} />
             </div>
           </div>
         </PageContainer>

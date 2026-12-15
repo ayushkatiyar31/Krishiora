@@ -7,6 +7,7 @@ import { PageContainer } from "@/components/shared";
 import type { HomeContent } from "./content";
 import type { Locale } from "@/i18n/locales";
 import { MobileMenu } from "./mobile-menu";
+import { AccountLink } from "@/features/auth/account-link";
 
 type SiteProps = { locale: Locale; content: HomeContent };
 const links = ["top", "services", "farmers", "retailers", "about"] as const;
@@ -52,6 +53,9 @@ export function SiteHeader({ locale, content: t }: SiteProps) {
           <Navigation content={t} />
         </div>
         <div className="flex items-center gap-1 sm:gap-3">
+          <div className="hidden sm:block">
+            <AccountLink locale={locale} header />
+          </div>
           <LanguageSwitcher
             value={locale}
             label={messages[locale].ui.language}
@@ -59,6 +63,9 @@ export function SiteHeader({ locale, content: t }: SiteProps) {
           />
           <MobileMenu label={t.menu}>
             <Navigation content={t} />
+            <div className="sm:hidden">
+              <AccountLink locale={locale} header />
+            </div>
           </MobileMenu>
         </div>
       </div>

@@ -9,10 +9,12 @@ export function LanguageSwitcher({
   value,
   labels,
   label,
+  onSwitch,
 }: {
   value: Locale;
   labels: Record<Locale, string>;
   label: string;
+  onSwitch?: (locale: Locale) => void;
 }) {
   const path = usePathname();
   const query = useSearchParams();
@@ -27,6 +29,16 @@ export function LanguageSwitcher({
             hrefLang={locale}
             href={localizedPath(locale, path, query.toString())}
             onClick={(event) => {
+              if (
+                onSwitch &&
+                !event.metaKey &&
+                !event.ctrlKey &&
+                !event.shiftKey
+              ) {
+                event.preventDefault();
+                onSwitch(locale);
+                return;
+              }
               event.currentTarget.hash = window.location.hash;
             }}
             className="gap-1.5 rounded-full border border-primary px-2 text-sm font-semibold text-primary hover:bg-secondary sm:px-4 sm:text-base"
