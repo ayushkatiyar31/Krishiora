@@ -27,6 +27,7 @@ import type { SmsProvider, Sms } from "../src/modules/auth/sms.ts";
 import { login } from "../src/modules/auth/session.service.ts";
 import { setCookies } from "../src/modules/auth/auth.routes.ts";
 import express from "express";
+import mongoose from "mongoose";
 import { UserModel } from "../src/modules/users/user.model.ts";
 import { disposableMongo } from "./mongo.ts";
 
@@ -63,6 +64,7 @@ test("production refuses test adapters, missing or shared secrets and insecure o
   );
   for (const bad of [
     { JWT_ACCESS_SECRET: "" },
+    { JWT_ACCESS_SECRET: "0123456789abcdef".repeat(4) },
     { OTP_HMAC_SECRET: env.JWT_ACCESS_SECRET },
     { FRONTEND_ORIGIN: "http://example.invalid" },
     { TRUSTED_PROXY_IPS: "*" },
@@ -249,6 +251,127 @@ test(
       logs.push(values.join(" ")),
     );
 
+    await t.test(
+      "auth transport enforces method, origin, JSON type and size before changing state",
+      async () => {
+        const valid = {
+          origin,
+          "x-krishiora-csrf": "1",
+          "content-type": "application/json",
+        };
+        for (const [body, status, expected] of [
+          ["{", 400, "INVALID_REQUEST"],
+          ["[]", 400, "VALIDATION_FAILED"],
+          [
+            JSON.stringify({ text: "x".repeat(4096) }),
+            413,
+            "PAYLOAD_TOO_LARGE",
+          ],
+        ] as const) {
+          const res = await fetch(base + "logout", {
+            method: "POST",
+            headers: valid,
+            body,
+          });
+          assert.equal(res.status, status);
+          await code(res, expected);
+          assert.equal(res.headers.get("cache-control"), "no-store");
+          assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+          assert.equal(res.headers.get("x-frame-options"), "DENY");
+          assert.equal(res.headers.get("set-cookie"), null);
+        }
+        for (const path of [
+          "request-otp",
+          "verify-otp",
+          "refresh",
+          "logout",
+          "logout-all",
+        ]) {
+          const res = await call(path, {}, "", {
+            "content-type": "text/plain",
+          });
+          assert.equal(res.status, 415);
+          await code(res, "UNSUPPORTED_MEDIA_TYPE");
+          assert.equal(res.headers.get("set-cookie"), null);
+          const wrong = await fetch(base + path);
+          assert.equal(wrong.status, 405);
+          assert.equal(wrong.headers.get("allow"), "POST");
+          for (const headers of [
+            new Headers({ origin }),
+            new Headers({ "x-krishiora-csrf": "1" }),
+          ]) {
+            const rejected = await fetch(base + path, {
+              method: "POST",
+              headers,
+            });
+            assert.equal(rejected.status, 403);
+            await code(rejected, "CSRF_REJECTED");
+          }
+        }
+        const preflight = await fetch(base + "logout", {
+          method: "OPTIONS",
+          headers: { origin, "access-control-request-method": "POST" },
+        });
+        assert.equal(
+          preflight.headers.get("access-control-allow-origin"),
+          origin,
+        );
+        assert.equal(
+          preflight.headers.get("access-control-allow-credentials"),
+          "true",
+        );
+        assert.equal(
+          (await fetch(base + "me", { method: "POST", headers: valid })).status,
+          405,
+        );
+      },
+    );
+    await t.test(
+      "database authentication indexes and audit retention",
+      async () => {
+        for (const [collection, field] of [
+          [Challenge, "cleanupAt"],
+          [Session, "expiresAt"],
+          [Audit, "expiresAt"],
+          [Counter, "expiresAt"],
+        ] as const) {
+          const indexes = await collection.collection.listIndexes().toArray();
+          assert.ok(
+            indexes.some(
+              (item) => item.key[field] === 1 && item.expireAfterSeconds === 0,
+            ),
+          );
+        }
+        const indexes = await Session.listIndexes();
+        assert.ok(indexes.some((i) => i.key.refreshDigest === 1 && i.unique));
+        assert.ok(indexes.some((i) => i.key.history === 1));
+        assert.ok(
+          indexes.some((i) => i.key.userId === 1 && i.key.revokedAt === 1),
+        );
+        const start = Date.now();
+        await call("verify-otp", {
+          phoneNumber: phone,
+          challengeId: randomToken(),
+          otp: "000000",
+        });
+        const record = await Audit.findOne({ event: "OTP_FAILED" })
+          .lean()
+          .orFail();
+        assert.ok(record.expiresAt.getTime() >= start + c.auditMs);
+        assert.ok(
+          Object.keys(record).every((field) =>
+            [
+              "_id",
+              "event",
+              "expiresAt",
+              "createdAt",
+              "updatedAt",
+              "__v",
+            ].includes(field),
+          ),
+        );
+      },
+    );
     await t.test(
       "origin, header, strict fields, privacy and failed delivery",
       async () => {
@@ -508,6 +631,36 @@ test(
       },
     );
 
+    await t.test(
+      "failed session writes issue no replacement cookies and never claim successful logout",
+      async (sub) => {
+        const current = await signIn("9988776655");
+        const failure = sub.mock.method(
+          Session.collection,
+          "updateOne",
+          async () => {
+            throw new mongoose.mongo.MongoNetworkError(
+              "private driver details",
+            );
+          },
+        );
+        try {
+          for (const path of ["refresh", "logout"]) {
+            const result = await call(path, {}, current);
+            assert.equal(result.status, 503);
+            assert.deepEqual(await result.json(), {
+              code: "DATABASE_UNAVAILABLE",
+            });
+            assert.equal(result.headers.get("set-cookie"), null);
+          }
+        } finally {
+          failure.mock.restore();
+        }
+        assert.ok(!logs.join(" ").includes("private driver details"));
+        assert.equal((await me(current)).status, 200);
+        assert.equal((await call("logout", {}, current)).status, 204);
+      },
+    );
     await t.test(
       "concurrent verified account creation, persistent IP budgets and outage",
       async () => {

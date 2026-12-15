@@ -116,7 +116,7 @@ function session(origin: string) {
     });
   }
   function check(force = false) {
-    if (checking && !force) return checking;
+    if (checking) return checking;
     const id = ++version;
     const wasActive = !!state.user || hint() === "active";
     if (force) publish(initial);
@@ -146,7 +146,11 @@ function session(origin: string) {
   function listen() {
     function receive(value: string) {
       if (value === "out") reset();
-      if (value === "in") void check(true);
+      if (value === "in") {
+        version++;
+        checking = undefined;
+        void check(true);
+      }
     }
     if (typeof BroadcastChannel !== "undefined") {
       channel = new BroadcastChannel(key);
@@ -169,6 +173,12 @@ function session(origin: string) {
     function resumed(e: PageTransitionEvent) {
       if (e.persisted) void check(true);
     }
+    function leaving() {
+      version++;
+      checking = undefined;
+      if (state.user) publish(initial);
+    }
+    window.addEventListener("pagehide", leaving);
     window.addEventListener("storage", storage);
     window.addEventListener("pageshow", resumed);
     document.addEventListener("visibilitychange", visible);
@@ -181,6 +191,7 @@ function session(origin: string) {
       clearInterval(timer);
       window.removeEventListener("storage", storage);
       window.removeEventListener("pageshow", resumed);
+      window.removeEventListener("pagehide", leaving);
       document.removeEventListener("visibilitychange", visible);
     };
   }

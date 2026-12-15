@@ -95,4 +95,6 @@ Role grants are static. The API resolves permissions from live account and sessi
 
 ## Tests
 
+Step 5.5 verifies all four TTL definitions, current digest uniqueness, rotation history and the session revocation index in an isolated database. The compiled restart smoke check reuses only a temporary loopback database across two processes and verifies an existing session and persisted request limit. No production schema or migration is required.
+
 Run `npm test --prefix backend`. With mongod on PATH the integration test starts a separate real process bound to 127.0.0.1 on an ephemeral port with a fresh temporary directory. It exercises concurrent creation, lookups, index conflicts, connection loss and readiness. It never uses the configured URI or a running service. It stops its own child and removes its own temporary directory. If mongod is absent the integration test reports a skip. A startup failure of an installed binary is a test failure. Unit tests exercise validation and serialization without a database. Other HTTP tests use injected readiness and simulated driver errors.

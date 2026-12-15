@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 
 const statuses = {
+  METHOD_NOT_ALLOWED: 405,
+  UNSUPPORTED_MEDIA_TYPE: 415,
   INVALID_OTP: 400,
   OTP_EXPIRED: 400,
   OTP_ATTEMPTS_EXCEEDED: 429,

@@ -13,6 +13,7 @@ export function readConfig(env: NodeJS.ProcessEnv) {
   const origin = env.FRONTEND_ORIGIN;
   if (
     !origin ||
+    origin.includes("*") ||
     !URL.canParse(origin) ||
     !/^https?:\/\//.test(origin) ||
     new URL(origin).origin !== origin

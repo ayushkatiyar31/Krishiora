@@ -2,7 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Krishiora browser authentication",
-    "version": "5.4.0"
+    "version": "5.5.0",
+    "description": "Nonempty POST bodies require application/json (415 UNSUPPORTED_MEDIA_TYPE otherwise). Unsupported methods on known paths return 405 METHOD_NOT_ALLOWED and Allow. GET and HEAD identity requests must have no body."
   },
   "servers": [
     {

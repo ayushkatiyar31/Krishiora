@@ -59,4 +59,6 @@ Only FARMER and RETAILER may enter a future public selection workflow. Verify ow
 
 ## Verification
 
+Step 5.5 retained exactly the two self permissions. The [security audit](SECURITY_AUDIT.md) distinguishes tests against disposable users and sessions from synthetic ownership and membership fixtures. Keep test handlers outside the production build.
+
 Run `npm test --prefix backend` with mongod on PATH. backend/test/authorization.test.ts mounts synthetic resource routes only on its own loopback Express instance. MongoDB supplies the users and sessions. Owner records and memberships are test fixtures. Run `npm run build --prefix frontend` and `npm run test:auth --prefix frontend` for browser coverage using an injected SMS adapter. Check for skipped database tests. No test routes are part of the production app.

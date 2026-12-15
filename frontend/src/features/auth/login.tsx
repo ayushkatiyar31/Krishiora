@@ -56,6 +56,13 @@ export function Login({
   const locked = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const mobile = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    function clearCode() {
+      if (input.current) input.current.value = "";
+    }
+    window.addEventListener("pagehide", clearCode);
+    return () => window.removeEventListener("pagehide", clearCode);
+  }, []);
   const until = Math.max(
     retryAt,
     challenge ? Date.parse(challenge.resendAt) : 0,

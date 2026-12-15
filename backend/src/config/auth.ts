@@ -22,7 +22,8 @@ export function readAuthConfig(env: NodeJS.ProcessEnv) {
     if (
       !value ||
       !/^[a-f0-9]{64}$/i.test(value) ||
-      new Set(value.toLowerCase()).size < 10
+      new Set(value.toLowerCase()).size < 10 ||
+      /^(.{1,32})\1+$/i.test(value)
     )
       throw new Error("Generate 32 random bytes as hex for " + key);
     return Buffer.from(value, "hex");

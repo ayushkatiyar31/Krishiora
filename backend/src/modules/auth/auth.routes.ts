@@ -73,13 +73,39 @@ export function authRoutes(
 ) {
   const sms = selectProvider(c, injected);
   const router = Router();
+  const postPaths = new Set([
+    "/request-otp",
+    "/verify-otp",
+    "/refresh",
+    "/logout",
+    "/logout-all",
+  ]);
   router.use((req, res, next) => {
     res.set("Cache-Control", "no-store");
+    const path = req.path.toLowerCase().replace(/\/$/, "");
+    const allowed =
+      path === "/me"
+        ? ["GET", "HEAD"]
+        : postPaths.has(path)
+          ? ["POST"]
+          : undefined;
+    if (allowed && !allowed.includes(req.method)) {
+      res.set("Allow", allowed.join(", "));
+      throw new AppError("METHOD_NOT_ALLOWED");
+    }
     if (
       req.method === "POST" &&
       (req.get("origin") !== origin || req.get("X-Krishiora-CSRF") !== "1")
     )
       throw new AppError("CSRF_REJECTED");
+    // express.json skips unrecognized media types. Never treat a skipped
+    // payload as an empty, valid refresh or logout request.
+    const body =
+      req.headers["transfer-encoding"] !== undefined ||
+      Number(req.headers["content-length"]) > 0;
+    if (body && !req.is("application/json"))
+      throw new AppError("UNSUPPORTED_MEDIA_TYPE");
+    if (body && req.method !== "POST") throw new AppError("VALIDATION_FAILED");
     next();
   });
   router.use(express.json({ limit: "4kb", inflate: false }));

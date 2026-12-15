@@ -34,7 +34,8 @@ Errors contain a stable `code`. Rate errors also contain `retryAfter` in seconds
 | 400 | INVALID_REQUEST, VALIDATION_FAILED, INVALID_PHONE_NUMBER, INVALID_OTP or OTP_EXPIRED. Superseded, mismatched and consumed challenges fail generically |
 | 401 | AUTHENTICATION_REQUIRED, INVALID_SESSION or SESSION_EXPIRED. After failed refresh require a fresh login |
 | 403 | CSRF_REJECTED or an [authorization denial](AUTHORIZATION.md), including ACCOUNT_SUSPENDED, PHONE_VERIFICATION_REQUIRED and SMS_AUTH_NOT_ALLOWED. Account policy errors require proof |
-| 413 / 415 | PAYLOAD_TOO_LARGE or INVALID_REQUEST |
+| 405 | METHOD_NOT_ALLOWED. Check Allow for supported application methods |
+| 413 / 415 | PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE for a non-JSON body or INVALID_REQUEST for unsupported encoding |
 | 429 | OTP_RESEND_COOLDOWN, OTP_ATTEMPTS_EXCEEDED or RATE_LIMIT_EXCEEDED. Wait for Retry-After. Exhausted challenges require a new request |
 | 500 / 502 / 503 | INTERNAL_ERROR or DATABASE_OPERATION_FAILED / SMS_DELIVERY_FAILED / DATABASE_UNAVAILABLE or SMS_PROVIDER_UNAVAILABLE. Do not assume delivery or retry rotation blindly |
 
@@ -43,6 +44,8 @@ Errors contain a stable `code`. Rate errors also contain `retryAfter` in seconds
 The API computes self permissions from current database state after authentication. Reading /me requires account:read:self. Logging out all devices requires sessions:revoke:self. Pending verified users keep both actions. Current logout still supports a refresh cookie when access has expired. See [route policies and audit events](AUTHORIZATION.md).
 
 ## Browser boundary and Step 5.3
+
+Only POST is accepted on mutation routes. The identity route supports GET and HEAD. CORS handles preflight. Nonempty authentication bodies require application/json. Bodyless cookie operations remain supported. Read requests reject bodies. Apply exact origins with no wildcard. The API sends no-store on auth responses and disallows embedding and content sniffing. See the [Step 5.5 audit](SECURITY_AUDIT.md).
 
 Serve the frontend and API on one HTTPS origin in production. For development use the same hostname and scheme on ports 3000 and 4000. Use fetch with credentials set to include. Every POST requires the browser Origin to equal FRONTEND_ORIGIN and a custom `X-Krishiora-CSRF: 1` header, including login and logout. Missing or null origins fail. Credentialed CORS allows one configured origin. This protection depends on the browser preflight boundary and a trustworthy frontend. Prevent XSS and restrict sibling origins. See [OWASP CSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
 

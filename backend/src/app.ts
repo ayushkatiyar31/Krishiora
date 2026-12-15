@@ -15,12 +15,23 @@ export function createApp(
 ) {
   const app = express();
   app.disable("x-powered-by");
+  app.use((_req, res, next) => {
+    res.set({
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Content-Security-Policy":
+        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+      "Referrer-Policy": "no-referrer",
+    });
+    next();
+  });
   app.use(logRequest);
   app.set("trust proxy", auth?.proxies.length ? auth.proxies : false);
   app.use(
     cors({
       origin: [origin],
       credentials: true,
+      methods: ["GET", "HEAD", "POST", "OPTIONS"],
       allowedHeaders: ["Content-Type", "X-Krishiora-CSRF"],
       exposedHeaders: ["Retry-After"],
     }),

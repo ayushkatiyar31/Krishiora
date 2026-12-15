@@ -19,6 +19,15 @@ const phoneNumber = "+919876543210";
 
 test("configuration accepts local and Atlas application URIs and rejects unsafe defaults", () => {
   const env = { PORT: "4000", FRONTEND_ORIGIN: "http://localhost:3000" };
+  assert.throws(
+    () =>
+      readConfig({
+        ...env,
+        FRONTEND_ORIGIN: "https://*.example.invalid",
+        MONGODB_URI: "mongodb://127.0.0.1:27017/test",
+      }),
+    /FRONTEND_ORIGIN/,
+  );
   for (const uri of [
     "mongodb://127.0.0.1:27017/krishiora",
     "mongodb+srv://cluster.example.invalid/krishiora?retryWrites=true",

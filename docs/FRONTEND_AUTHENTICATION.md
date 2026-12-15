@@ -24,6 +24,8 @@ The localStorage key krishiora.session contains only active, blocked or out. It 
 
 ## Protected account routes · Step 5.4
 
+Step 5.5 coalesces simultaneous restore requests, including history restoration. A pagehide event invalidates outstanding reads and clears the visible identity and code input. A restored document rechecks identity. A sign-in notification replaces obsolete in-flight work. Logout waits behind ongoing rotation through the same Web Lock. See [integration evidence](SECURITY_AUDIT.md).
+
 features/auth/access.tsx provides RequireAccess, AuthenticationRequired, AccessDenied, hasAnyRole and hasPermission. Both account routes require account:read:self from /me. The confirmation action requires sessions:revoke:self. Use the optional roles list for regular sessions only. Render protected information inside the guard callback. Check permissions again on every API operation. The store now distinguishes denied from expired and unavailable. A 403 displays localized guidance without rotating cookies or redirecting repeatedly. See [authorization](AUTHORIZATION.md).
 
 ## Account boundaries

@@ -58,7 +58,7 @@ async function layout(page) {
 
 test(
   "production Next pages with isolated Express, MongoDB and in-process test SMS",
-  { timeout: 180000 },
+  { timeout: 240000 },
   async (t) => {
     if (process.env.NODE_ENV === "production")
       throw Error("Run the harness in a test process");
@@ -159,6 +159,27 @@ test(
     const text = async (label, p = page) =>
       p.getByText(label, { exact: true }).first().waitFor();
     const number = "9876543210";
+    const publicPage = await page.goto("/hi");
+    assert.equal(publicPage.headers()["x-content-type-options"], "nosniff");
+    assert.equal(publicPage.headers()["x-frame-options"], "DENY");
+    assert.ok(
+      publicPage
+        .headers()
+        ["content-security-policy"].includes("frame-ancestors 'none'"),
+    );
+    await page.locator("header a[lang=en]").click();
+    await page.locator('header a[href="/en/login"]').first().click();
+    await phone.waitFor();
+    assert.equal(await phone.getAttribute("inputmode"), "numeric");
+    assert.ok(await phone.evaluate((el) => el.labels.length > 0));
+    await layout(page);
+    await page.route("**/auth/request-otp", (route) => route.abort(), {
+      times: 1,
+    });
+    await phone.fill(number);
+    await button(en.send).click();
+    await text(en.NETWORK);
+    assert.equal(await otp.count(), 0);
     await page.goto("/hi/account?returnUrl=https://example.invalid");
     await phone.waitFor();
     assert.equal(page.url(), origin + "/hi/login");
@@ -195,6 +216,7 @@ test(
     await text(hi.OTP_RESEND_COOLDOWN);
     await button(hi.send).click();
     await otp.waitFor();
+    await layout(page);
     await page.locator("main a[lang=en]").click();
     await page.waitForURL("**/en/login");
     await button(en.verify).waitFor();
@@ -220,6 +242,21 @@ test(
     await page.keyboard.insertText("001234");
     assert.ok((await otp.inputValue()) === "001234");
     await otp.fill(latest.otp);
+    assert.ok(
+      await page.evaluate(
+        ({ mobile, code }) => {
+          const visible = JSON.stringify([
+            location.href,
+            localStorage,
+            sessionStorage,
+            document.cookie,
+            history.state,
+          ]);
+          return !visible.includes(mobile) && !visible.includes(code);
+        },
+        { mobile: number, code: latest.otp },
+      ),
+    );
     await button(en.verify).click();
     await text(en.pending);
     assert.equal(page.url(), origin + "/en/account");
@@ -257,6 +294,19 @@ test(
     assert.equal(await home.locator("dl").count(), 0);
     release();
     await text(en.pending, home);
+    await home.goto("/hi/account");
+    await text(hi.pending, home);
+    await layout(home);
+    await button(hi.all, home).click();
+    await home.getByRole("alertdialog").waitFor();
+    assert.ok(
+      await button(hi.cancel, home).evaluate(
+        (el) => el === document.activeElement,
+      ),
+    );
+    await layout(home);
+    await home.keyboard.press("Escape");
+    await home.getByRole("alertdialog").waitFor({ state: "hidden" });
     const forged = await home.evaluate(async (api) => {
       const result = await fetch(api + "/api/v1/auth/logout-all", {
         method: "POST",
@@ -302,13 +352,50 @@ test(
     await other.goto("/en/login?next=//example.invalid");
     await text(en.pending, other);
     assert.equal(other.url(), origin + "/en/account");
+    // Several restoration notifications in the same task share one /me read.
+    let reads = 0;
+    const countRead = (req) => {
+      if (req.url().endsWith("/auth/me")) reads++;
+    };
+    page.on("request", countRead);
+    const complete = page.waitForResponse((r) => r.url().endsWith("/auth/me"));
+    await page.evaluate(() => {
+      for (let i = 0; i < 3; i++)
+        window.dispatchEvent(
+          new PageTransitionEvent("pageshow", { persisted: true }),
+        );
+    });
+    await complete;
+    await text(en.pending);
+    page.off("request", countRead);
+    assert.equal(reads, 1);
     await context.clearCookies({ name: "kr_access" });
     const before = refreshes;
     await Promise.all([page.reload(), other.reload()]);
     await Promise.all([text(en.pending), text(en.pending, other)]);
     assert.equal(refreshes - before, 1);
     assert.equal(await Audit.countDocuments({ event: "REPLAY" }), 0);
+    // Hold another tab's rotation inside its lock until logout has started.
+    await context.clearCookies({ name: "kr_access" });
+    let allowRefresh;
+    const gate = new Promise((resolve) => {
+      allowRefresh = resolve;
+    });
+    await other.route(
+      "**/auth/refresh",
+      async (route) => {
+        await gate;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    const pendingRefresh = other.waitForRequest(
+      (req) => req.url().endsWith("/auth/refresh") && req.method() === "POST",
+    );
+    await other.reload();
+    await pendingRefresh;
     await button(en.logout).click();
+    allowRefresh();
     await phone.waitFor();
     await other.locator("input[type=tel]").waitFor();
     assert.equal(await Session.countDocuments({ revokedAt: null }), 0);
@@ -341,14 +428,20 @@ test(
     await page.reload();
     await text("Test Farmer");
     assert.equal(refreshes - prior, 1);
+    const synced = await context.newPage();
+    await synced.goto("/hi/account");
+    await text("Test Farmer", synced);
     await button(en.all).click();
     const dialog = page.getByRole("alertdialog");
     await dialog.waitFor();
+    await layout(page);
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "hidden" });
     await button(en.all).click();
     await dialog.getByRole("button", { name: en.all }).click();
     await phone.waitFor();
+    await synced.locator("input[type=tel]").waitFor();
+    await synced.close();
     assert.equal(await Session.countDocuments({ revokedAt: null }), 0);
     await returningLogin();
     await Session.updateMany(
@@ -366,6 +459,31 @@ test(
     await button(hi.retry).click();
     await phone.waitFor();
     assert.equal(await alert.count(), 0);
+    // Disable Web Locks in one document only. No replacement may be attempted.
+    await returningLoginInHindi();
+    async function returningLoginInHindi() {
+      await phone.fill("8123456789");
+      await page.locator("form").evaluate((form) => {
+        form.requestSubmit();
+        form.requestSubmit();
+      });
+      await otp.waitFor();
+      await otp.fill(latest.otp);
+      await button(hi.verify).click();
+      await text(hi.pending);
+    }
+    await context.clearCookies({ name: "kr_access" });
+    const unlocked = await context.newPage();
+    await unlocked.addInitScript(() =>
+      Object.defineProperty(navigator, "locks", { value: undefined }),
+    );
+    const atStart = refreshes;
+    await unlocked.goto("/hi/account");
+    await unlocked.locator("input[type=tel]").waitFor();
+    assert.equal(refreshes, atStart);
+    await unlocked.close();
+    await button(hi.logout).click();
+    await phone.waitFor();
     // Drop the refresh response after the API has processed it. A retry of
     // the page must never automatically spend this token again.
     await page.goto("/en/login");
