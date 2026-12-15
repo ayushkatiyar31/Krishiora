@@ -89,6 +89,10 @@ Startup calls createIndexes for each collection before accepting requests. Check
 
 Every TTL index uses expireAfterSeconds zero. Logical expiry is enforced independently. Treat challenge keys and stored hashes as sensitive. Users retain their existing schema. Successful SMS verification updates phoneVerifiedAt and lastLoginAt under a conditional write. It does not activate, onboard or assign roles. Each session rotates within a single document and standalone MongoDB is supported.
 
+## Authorization · Step 5.4
+
+Role grants are static. The API resolves permissions from live account and session data. No schema or index changes were needed. Existing authcounters also holds keyed five-minute denial markers to bound events in authaudits. No user ID is written to an audit event. See [authorization](AUTHORIZATION.md).
+
 ## Tests
 
 Run `npm test --prefix backend`. With mongod on PATH the integration test starts a separate real process bound to 127.0.0.1 on an ephemeral port with a fresh temporary directory. It exercises concurrent creation, lookups, index conflicts, connection loss and readiness. It never uses the configured URI or a running service. It stops its own child and removes its own temporary directory. If mongod is absent the integration test reports a skip. A startup failure of an installed binary is a test failure. Unit tests exercise validation and serialization without a database. Other HTTP tests use injected readiness and simulated driver errors.

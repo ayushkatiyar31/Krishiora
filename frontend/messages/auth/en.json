@@ -1,4 +1,10 @@
 {
+  "AUTHENTICATION_REQUIRED": "Please log in to continue.",
+  "ACCESS_DENIED": "You do not have permission to access this page.",
+  "INSUFFICIENT_PERMISSIONS": "This action is unavailable for your account.",
+  "ACCOUNT_NOT_ACTIVE": "Your account is not active yet.",
+  "PHONE_VERIFICATION_REQUIRED": "Please verify your mobile number first.",
+  "ONBOARDING_REQUIRED": "Finish setting up your profile first.",
   "login": "Log in",
   "start": "Get started",
   "account": "My account",

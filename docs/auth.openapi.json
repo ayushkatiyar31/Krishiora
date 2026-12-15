@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Krishiora browser authentication",
-    "version": "5.2.0"
+    "version": "5.4.0"
   },
   "servers": [
     {
@@ -801,7 +801,8 @@
           "phoneVerified",
           "onboardingCompleted",
           "requiresOnboarding",
-          "scope"
+          "scope",
+          "permissions"
         ],
         "properties": {
           "id": {
@@ -849,6 +850,14 @@
           },
           "requiresOnboarding": {
             "type": "boolean"
+          },
+          "permissions": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": ["account:read:self", "sessions:revoke:self"]
+            }
           },
           "scope": {
             "type": "string",

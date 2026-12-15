@@ -14,7 +14,17 @@ import {
   type Challenge,
 } from "@/services/auth";
 
+const reasons = [
+  "ACCESS_DENIED",
+  "INSUFFICIENT_PERMISSIONS",
+  "ACCOUNT_NOT_ACTIVE",
+  "PHONE_VERIFICATION_REQUIRED",
+  "ONBOARDING_REQUIRED",
+  "ACCOUNT_SUSPENDED",
+  "SMS_AUTH_NOT_ALLOWED",
+] as const;
 type State =
+  | { kind: "denied"; reason: (typeof reasons)[number]; user?: never }
   | {
       kind: "initializing" | "unauthenticated" | "expired" | "unavailable";
       user?: never;
@@ -41,6 +51,14 @@ function exclusive<T>(work: () => Promise<T>) {
   return navigator.locks ? navigator.locks.request(key, work) : work();
 }
 const unauthorized = (e: unknown) => e instanceof AuthError && e.status === 401;
+function failure(e: unknown): State {
+  if (e instanceof AuthError && e.status === 403)
+    return {
+      kind: "denied",
+      reason: reasons.find((key) => key === e.message) ?? "ACCESS_DENIED",
+    };
+  return { kind: unauthorized(e) ? "expired" : "unavailable" };
+}
 type Draft = { phone: string; challenge?: Challenge; retryAt: number };
 
 function session(origin: string) {
@@ -110,12 +128,7 @@ function session(origin: string) {
       })
       .catch((e) => {
         if (id !== version) return;
-        publish({
-          kind:
-            unauthorized(e) || (e instanceof AuthError && e.status === 403)
-              ? "expired"
-              : "unavailable",
-        });
+        publish(failure(e));
       })
       .finally(() => {
         if (id === version) checking = undefined;
@@ -206,8 +219,7 @@ function session(origin: string) {
           const user = await api.me();
           if (id === version) accept(user);
         } catch (e) {
-          if (id === version)
-            publish({ kind: unauthorized(e) ? "expired" : "unavailable" });
+          if (id === version) publish(failure(e));
         }
       });
     },

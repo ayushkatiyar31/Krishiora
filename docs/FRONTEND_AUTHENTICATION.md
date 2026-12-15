@@ -22,6 +22,10 @@ One in-flight promise shares current-user checks. On 401 the client can refresh 
 
 The localStorage key krishiora.session contains only active, blocked or out. It never authorizes a request. The blocked marker is written before rotation. If delivery of the response is uncertain, the next check can recover via /me or require a fresh login. The client never blindly retries a possibly spent token. When reliable coordination is unavailable the current access cookie still works until it expires, then the user must sign in again. The backend revokes the whole family on refresh reuse.
 
+## Protected account routes · Step 5.4
+
+features/auth/access.tsx provides RequireAccess, AuthenticationRequired, AccessDenied, hasAnyRole and hasPermission. Both account routes require account:read:self from /me. The confirmation action requires sessions:revoke:self. Use the optional roles list for regular sessions only. Render protected information inside the guard callback. Check permissions again on every API operation. The store now distinguishes denied from expired and unavailable. A 403 displays localized guidance without rotating cookies or redirecting repeatedly. See [authorization](AUTHORIZATION.md).
+
 ## Account boundaries
 
 Only backend-provided account fields are shown. The number is masked. A verified PENDING account remains limited to onboarding scope. No role, activation, profile or business verification is granted. All mixed roles and privileged roles remain blocked by the API. FARMER plus RETAILER needs a product and security decision before role-based routing. Future protected operations must enforce authorization on the server.

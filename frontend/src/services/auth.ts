@@ -10,6 +10,7 @@ export type Identity = {
   fullName?: string;
   phoneNumber: string;
   roles: ("FARMER" | "RETAILER")[];
+  permissions: ("account:read:self" | "sessions:revoke:self")[];
   preferredLanguage: Locale;
   accountStatus: "PENDING" | "ACTIVE";
   phoneVerified: boolean;
@@ -74,6 +75,7 @@ export function authApi(origin: string) {
             ? response.status !== 200 ||
               !data?.id ||
               !Array.isArray(data?.roles) ||
+              !Array.isArray(data?.permissions) ||
               typeof data.phoneNumber !== "string" ||
               typeof data.requiresOnboarding !== "boolean"
             : response.status !== 204

@@ -6,6 +6,8 @@ import express, {
   type ErrorRequestHandler,
 } from "express";
 import { parse } from "cookie";
+import { requirePermission } from "../../middleware/authorization.ts";
+import { permissions } from "../authorization/policy.ts";
 import type { AuthConfig } from "../../config/auth.ts";
 import { requireDatabase } from "../../config/database.ts";
 import { AppError } from "../../utils/errors.ts";
@@ -125,20 +127,31 @@ export function authRoutes(
       res.sendStatus(204);
     },
   );
-  router.get("/me", requireAuth(c), (req, res) => {
-    res.json(req.identity);
-  });
+  router.get(
+    "/me",
+    requireAuth(c),
+    requirePermission(permissions.readAccount),
+    (req, res) => {
+      res.json(req.identity);
+    },
+  );
   router.post("/logout", noFields, async (req, res) => {
     const { kr_access, kr_refresh } = cookies(req);
     await logout(c, kr_access, kr_refresh);
     setCookies(res, c);
     res.sendStatus(204);
   });
-  router.post("/logout-all", noFields, requireAuth(c), async (req, res) => {
-    await logoutAll(c, req.identity!.id);
-    setCookies(res, c);
-    res.sendStatus(204);
-  });
+  router.post(
+    "/logout-all",
+    noFields,
+    requireAuth(c),
+    requirePermission(permissions.revokeSessions),
+    async (req, res) => {
+      await logoutAll(c, req.identity!.id);
+      setCookies(res, c);
+      res.sendStatus(204);
+    },
+  );
   const onError: ErrorRequestHandler = async (
     error: unknown,
     _req,

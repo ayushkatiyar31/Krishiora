@@ -10,6 +10,7 @@ import type { Locale } from "@/i18n/locales";
 import { AuthError, mask, type Identity } from "@/services/auth";
 import { useSession } from "./session";
 import { Login } from "./login";
+import { RequireAccess, AccessDenied, hasPermission } from "./access";
 
 type Props = {
   page: "login" | "account";
@@ -21,24 +22,11 @@ export function AuthView(props: Props) {
   const { locale, page, labels, language } = props;
   const { state, store } = useSession(true);
   const t = useTranslations("auth");
-  const target = state.user
-    ? page === "login"
-      ? "account"
-      : null
-    : page === "account" && ["expired", "unauthenticated"].includes(state.kind)
-      ? "login"
-      : null;
+  const target = state.user && page === "login" ? "account" : null;
   useEffect(() => {
     document.documentElement.lang = locale;
-    if (target)
-      window.location.replace(
-        "/" +
-          locale +
-          "/" +
-          target +
-          (state.kind === "expired" ? "?expired=1" : ""),
-      );
-  }, [target, locale, state.kind]);
+    if (target) window.location.replace("/" + locale + "/" + target);
+  }, [target, locale]);
   const switcher = (
     <LanguageSwitcher value={locale} labels={labels} label={language} />
   );
@@ -51,15 +39,19 @@ export function AuthView(props: Props) {
   return (
     <section className="grid min-w-0 content-center gap-5 p-5 sm:p-10">
       <div className="flex justify-end">{switcher}</div>
-      {state.kind === "unavailable" ? (
+      {page === "account" ? (
+        <RequireAccess locale={locale} permission="account:read:self">
+          {(user) => <Profile {...props} user={user} />}
+        </RequireAccess>
+      ) : state.kind === "denied" ? (
+        <AccessDenied locale={locale} />
+      ) : state.kind === "unavailable" ? (
         <>
           <div role="alert">
             <h1 className="card-title">{t("UNAVAILABLE")}</h1>
           </div>
           <Button onClick={() => store.check(true)}>{t("retry")}</Button>
         </>
-      ) : state.user && !target ? (
-        <Profile {...props} user={state.user} />
       ) : (
         <p role="status">{t("loading")}</p>
       )}
@@ -120,19 +112,21 @@ function Profile({ user, locale, labels }: Props & { user: Identity }) {
           <LogOut aria-hidden />
           {t("logout")}
         </Button>
-        <ConfirmationDialog
-          lang={locale}
-          trigger={
-            <Button disabled={busy} variant="outline">
-              {t("all")}
-            </Button>
-          }
-          title={t("confirm")}
-          description={t("detail")}
-          closeLabel={t("cancel")}
-          confirmLabel={t("all")}
-          onConfirm={() => logout(true)}
-        />
+        {hasPermission(user, "sessions:revoke:self") && (
+          <ConfirmationDialog
+            lang={locale}
+            trigger={
+              <Button disabled={busy} variant="outline">
+                {t("all")}
+              </Button>
+            }
+            title={t("confirm")}
+            description={t("detail")}
+            closeLabel={t("cancel")}
+            confirmLabel={t("all")}
+            onConfirm={() => logout(true)}
+          />
+        )}
       </div>
     </>
   );

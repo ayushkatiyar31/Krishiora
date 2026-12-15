@@ -68,7 +68,29 @@ type Event =
   | "REPLAY"
   | "LOGOUT"
   | "REVOKED"
-  | "SUSPENDED";
+  | Denial;
+type Denial =
+  "SUSPENDED" | "SMS_ROLE_DENIED" | "ROLE_DENIED" | "RESOURCE_DENIED";
+
+// One anonymous event per account and denial category per five-minute window.
+export async function auditDenial(
+  c: AuthConfig,
+  event: Denial,
+  subject: string,
+) {
+  const width = 300000;
+  const bucket = Math.floor(Date.now() / width);
+  try {
+    const result = await Counter.updateOne(
+      { _id: mac(c, "denial", event, subject, String(bucket)) },
+      { $setOnInsert: { count: 1, expiresAt: new Date((bucket + 1) * width) } },
+      { upsert: true },
+    );
+    if (result.upsertedCount) await audit(c, event);
+  } catch {
+    console.error("AUTH_AUDIT_UNAVAILABLE");
+  }
+}
 export async function audit(c: AuthConfig, event: Event) {
   try {
     await Audit.create({ event, expiresAt: new Date(Date.now() + c.auditMs) });

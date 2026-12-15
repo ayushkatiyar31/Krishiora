@@ -23,7 +23,7 @@ See [OpenAPI 3.0](auth.openapi.json). The path prefix is `/api/v1/auth`. Send JS
 | POST /request-otp | phoneNumber and preferredLanguage (hi or en) | 200 with challengeId (43 base64url characters), expiresAt and resendAt (UTC ISO timestamps) after provider acceptance |
 | POST /verify-otp | phoneNumber, challengeId and otp (exactly six ASCII digits as a string) | 204 with both cookies |
 | POST /refresh | kr_refresh | 204 with both replacement cookies |
-| GET /me | kr_access | 200 with id, optional fullName, own phoneNumber, roles, preferredLanguage, accountStatus, phoneVerified, onboardingCompleted, requiresOnboarding and scope |
+| GET /me | kr_access | 200 with id, optional fullName, own phoneNumber, roles, permissions, preferredLanguage, accountStatus, phoneVerified, onboardingCompleted, requiresOnboarding and scope |
 | POST /logout | Either cookie if available | 204, revoke presented sessions and clear both cookies. Repeating without cookies succeeds |
 | POST /logout-all | Valid kr_access | 204, revoke all sessions for the authenticated account and clear both cookies |
 
@@ -33,10 +33,14 @@ Errors contain a stable `code`. Rate errors also contain `retryAfter` in seconds
 | --- | --- |
 | 400 | INVALID_REQUEST, VALIDATION_FAILED, INVALID_PHONE_NUMBER, INVALID_OTP or OTP_EXPIRED. Superseded, mismatched and consumed challenges fail generically |
 | 401 | AUTHENTICATION_REQUIRED, INVALID_SESSION or SESSION_EXPIRED. After failed refresh require a fresh login |
-| 403 | CSRF_REJECTED, ACCOUNT_SUSPENDED or SMS_AUTH_NOT_ALLOWED. Account policy errors require proof |
+| 403 | CSRF_REJECTED or an [authorization denial](AUTHORIZATION.md), including ACCOUNT_SUSPENDED, PHONE_VERIFICATION_REQUIRED and SMS_AUTH_NOT_ALLOWED. Account policy errors require proof |
 | 413 / 415 | PAYLOAD_TOO_LARGE or INVALID_REQUEST |
 | 429 | OTP_RESEND_COOLDOWN, OTP_ATTEMPTS_EXCEEDED or RATE_LIMIT_EXCEEDED. Wait for Retry-After. Exhausted challenges require a new request |
 | 500 / 502 / 503 | INTERNAL_ERROR or DATABASE_OPERATION_FAILED / SMS_DELIVERY_FAILED / DATABASE_UNAVAILABLE or SMS_PROVIDER_UNAVAILABLE. Do not assume delivery or retry rotation blindly |
+
+## Authorization · Step 5.4
+
+The API computes self permissions from current database state after authentication. Reading /me requires account:read:self. Logging out all devices requires sessions:revoke:self. Pending verified users keep both actions. Current logout still supports a refresh cookie when access has expired. See [route policies and audit events](AUTHORIZATION.md).
 
 ## Browser boundary and Step 5.3
 

@@ -1,4 +1,10 @@
 {
+  "AUTHENTICATION_REQUIRED": "आगे बढ़ने के लिए लॉग इन करें।",
+  "ACCESS_DENIED": "आपको इस पेज को देखने की अनुमति नहीं है।",
+  "INSUFFICIENT_PERMISSIONS": "यह सुविधा आपके खाते के लिए उपलब्ध नहीं है।",
+  "ACCOUNT_NOT_ACTIVE": "आपका खाता अभी सक्रिय नहीं है।",
+  "PHONE_VERIFICATION_REQUIRED": "पहले अपने मोबाइल नंबर का सत्यापन करें।",
+  "ONBOARDING_REQUIRED": "पहले अपनी प्रोफ़ाइल पूरी करें।",
   "login": "लॉग इन",
   "start": "शुरू करें",
   "account": "मेरा खाता",

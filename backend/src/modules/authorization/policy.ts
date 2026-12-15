@@ -1,0 +1,49 @@
+import {
+  publicRegistrationRoles,
+  type Role,
+  type User,
+} from "../users/user.types.ts";
+
+export const permissions = {
+  readAccount: "account:read:self",
+  revokeSessions: "sessions:revoke:self",
+} as const;
+export type Permission = (typeof permissions)[keyof typeof permissions];
+const self = [permissions.readAccount, permissions.revokeSessions] as const;
+
+// No grants are implied by seniority. Unselected is a lifecycle case, not a role.
+const grants: Record<Role, readonly Permission[]> = {
+  FARMER: self,
+  RETAILER: self,
+  ADMIN: [],
+  EXPERT: [],
+  BUYER: [],
+  FPO: [],
+};
+
+export function smsEligible(user: Pick<User, "accountStatus" | "roles">) {
+  return (
+    (user.accountStatus === "ACTIVE" || user.accountStatus === "PENDING") &&
+    Array.isArray(user.roles) &&
+    (user.roles.length === 0 ||
+      (user.roles.length === 1 &&
+        publicRegistrationRoles.some((role) => role === user.roles[0])))
+  );
+}
+
+export function effectivePermissions(
+  user: Pick<User, "roles" | "accountStatus" | "phoneVerifiedAt">,
+): Permission[] {
+  if (
+    !smsEligible(user) ||
+    !(user.phoneVerifiedAt instanceof Date) ||
+    !Number.isFinite(user.phoneVerifiedAt.getTime())
+  )
+    return [];
+  const role = user.roles[0];
+  return [...(role === undefined ? self : grants[role])];
+}
+
+export function registered(permission: string): permission is Permission {
+  return Object.values(permissions).some((value) => value === permission);
+}

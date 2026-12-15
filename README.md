@@ -49,6 +49,8 @@ With SMS_PROVIDER=disabled the normal site displays the delivery-unavailable mes
 
 ## Checks and production
 
+See [authorization and protected routes](docs/AUTHORIZATION.md) for the current self-service permissions, lifecycle checks, resource isolation contracts and test commands. No public role assignment or business dashboard is enabled.
+
 Put `mongod` on PATH for the backend integration test. The suite starts its own temporary database on loopback, independent of MONGODB_URI. Without the executable it reports that test as skipped.
 
 See the [design system guide](docs/DESIGN_SYSTEM.md) and [development-only preview](http://localhost:3000/design-system). Frontend tests use Playwright with installed Edge on Windows. On other platforms, run `npx playwright install chromium` from frontend first. Set BROWSER_CHANNEL to override the browser channel. Tests reuse the local development server on port 3000 or launch it automatically.

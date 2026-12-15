@@ -38,6 +38,10 @@ Server startup validates auth configuration and provisions auth indexes through 
 
 Under modules/auth, routes adapt HTTP and cookies, validation delegates phone normalization to users, and OTP and session services coordinate their respective repositories. Security helpers handle tokens, counters and audit events. The SMS interface permits explicit test injection only. The users repository guards verification metadata updates against concurrent changes. Protected handlers read the live account and session before using the typed request identity. See [authentication](AUTHENTICATION.md) for scope, rotation, failure handling and the client contract.
 
+### Authorization · Step 5.4
+
+modules/authorization/policy.ts defines the static registry, SMS eligibility and role grants. middleware/authorization.ts composes verified account, lifecycle, role, permission and resource checks after requireAuth. The API returns effective self permissions to the frontend guard without disclosing internal policies. See [authorization](AUTHORIZATION.md) for the integration sequence and trust boundaries.
+
 ## Future boundaries
 
 - Keep persistence behind module repositories. Add Atlas Vector Search for retrieval and Redis and BullMQ for queued work when needed.

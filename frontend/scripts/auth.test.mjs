@@ -239,6 +239,62 @@ test(
         cookies.every((c) => c.httpOnly && c.sameSite === "Strict"),
     );
     const home = await context.newPage();
+    // Pause the real identity read to verify the guard never reveals a profile early.
+    let release;
+    const waiting = new Promise((resolve) => {
+      release = resolve;
+    });
+    await home.route(
+      "**/auth/me",
+      async (route) => {
+        await waiting;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    await home.goto("/en/account");
+    await text(en.loading, home);
+    assert.equal(await home.locator("dl").count(), 0);
+    release();
+    await text(en.pending, home);
+    const forged = await home.evaluate(async (api) => {
+      const result = await fetch(api + "/api/v1/auth/logout-all", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Krishiora-CSRF": "1",
+        },
+        body: JSON.stringify({
+          roles: ["ADMIN"],
+          permissions: ["admin:user:manage"],
+          accountStatus: "ACTIVE",
+          onboardingCompleted: true,
+          phoneVerifiedAt: true,
+        }),
+      });
+      return result.status;
+    }, apiOrigin);
+    assert.equal(forged, 400);
+    await UserModel.updateOne(
+      { _id: user._id },
+      { $set: { accountStatus: "SUSPENDED" } },
+    );
+    for (const [locale, copy] of [
+      ["hi", hi],
+      ["en", en],
+    ]) {
+      await home.goto("/" + locale + "/account");
+      await text(copy.ACCESS_DENIED, home);
+      await text(copy.ACCOUNT_SUSPENDED, home);
+      assert.equal(await home.locator("dl").count(), 0);
+      assert.equal(home.url(), origin + "/" + locale + "/account");
+      await layout(home);
+    }
+    await UserModel.updateOne(
+      { _id: user._id },
+      { $set: { accountStatus: "PENDING" } },
+    );
     await home.goto("/en");
     await home.locator('header a[href="/en/account"]').first().waitFor();
     await home.close();

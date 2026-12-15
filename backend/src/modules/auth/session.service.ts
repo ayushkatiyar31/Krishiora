@@ -7,10 +7,12 @@ import {
 } from "../users/user.service.ts";
 import { recordSmsLogin } from "../users/user.repository.ts";
 import type { User } from "../users/user.types.ts";
+import { effectivePermissions, smsEligible } from "../authorization/policy.ts";
 import * as repository from "./session.repository.ts";
 import type { Stored } from "./session.repository.ts";
 import {
   audit,
+  auditDenial,
   limit,
   opaque,
   randomToken,
@@ -23,15 +25,13 @@ import type { verifyOtp } from "./otp.service.ts";
 async function eligible(c: AuthConfig, user: User | null) {
   if (!user) throw new AppError("INVALID_SESSION");
   if (user.accountStatus === "SUSPENDED") {
-    await audit(c, "SUSPENDED");
+    await auditDenial(c, "SUSPENDED", user._id.toString());
     throw new AppError("ACCOUNT_SUSPENDED");
   }
-  if (
-    !["PENDING", "ACTIVE"].includes(user.accountStatus) ||
-    user.roles.length > 1 ||
-    user.roles.some((role) => role !== "FARMER" && role !== "RETAILER")
-  )
+  if (!smsEligible(user)) {
+    await auditDenial(c, "SMS_ROLE_DENIED", user._id.toString());
     throw new AppError("SMS_AUTH_NOT_ALLOWED");
+  }
   return user;
 }
 function scope(user: User) {
@@ -83,7 +83,7 @@ function live(session: Stored | null) {
 }
 async function account(c: AuthConfig, session: Stored) {
   const user = await eligible(c, await findUserById(session.userId.toString()));
-  if (!user.phoneVerifiedAt) throw new AppError("INVALID_SESSION");
+  if (!user.phoneVerifiedAt) throw new AppError("PHONE_VERIFICATION_REQUIRED");
   return user;
 }
 export async function authenticate(c: AuthConfig, access?: string) {
@@ -96,6 +96,7 @@ export async function authenticate(c: AuthConfig, access?: string) {
     fullName: user.fullName,
     phoneNumber: user.phoneNumber,
     roles: user.roles,
+    permissions: effectivePermissions(user),
     preferredLanguage: user.preferredLanguage,
     accountStatus: user.accountStatus,
     phoneVerified: true,

@@ -394,6 +394,7 @@ test(
           onboardingCompleted: false,
           requiresOnboarding: true,
           scope: "onboarding",
+          permissions: ["account:read:self", "sessions:revoke:self"],
         });
         const stored = await Session.findOne({ userId: user._id }).orFail();
         const secret = original.split("kr_refresh=")[1]!;
