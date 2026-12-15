@@ -41,6 +41,8 @@ Errors contain a stable `code`. Rate errors also contain `retryAfter` in seconds
 
 ## Authorization · Step 5.4
 
+After SMS verification, eligible pending identities also receive onboarding:select-role:self. [Selecting a role](ONBOARDING.md) consumes this grant without rotating tokens. The next /me reads the updated roles. Session expiry, rotation and revocation rules remain unchanged.
+
 The API computes self permissions from current database state after authentication. Reading /me requires account:read:self. Logging out all devices requires sessions:revoke:self. Pending verified users keep both actions. Current logout still supports a refresh cookie when access has expired. See [route policies and audit events](AUTHORIZATION.md).
 
 ## Browser boundary and Step 5.3

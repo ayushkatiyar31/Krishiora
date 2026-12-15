@@ -58,6 +58,7 @@ export async function readAccess(c: AuthConfig, token?: string) {
 }
 
 type Event =
+  | "ROLE_SELECTED"
   | "OTP_ACCEPTED"
   | "SMS_FAILED"
   | "OTP_FAILED"
@@ -70,7 +71,11 @@ type Event =
   | "REVOKED"
   | Denial;
 type Denial =
-  "SUSPENDED" | "SMS_ROLE_DENIED" | "ROLE_DENIED" | "RESOURCE_DENIED";
+  | "ROLE_SELECTION_DENIED"
+  | "SUSPENDED"
+  | "SMS_ROLE_DENIED"
+  | "ROLE_DENIED"
+  | "RESOURCE_DENIED";
 
 // One anonymous event per account and denial category per five-minute window.
 export async function auditDenial(

@@ -180,6 +180,9 @@ test(
     await button(en.send).click();
     await text(en.NETWORK);
     assert.equal(await otp.count(), 0);
+    await page.goto("/en/onboarding/role?role=ADMIN");
+    await phone.waitFor();
+    assert.equal(page.url(), origin + "/en/login");
     await page.goto("/hi/account?returnUrl=https://example.invalid");
     await phone.waitFor();
     assert.equal(page.url(), origin + "/hi/login");
@@ -258,14 +261,70 @@ test(
       ),
     );
     await button(en.verify).click();
-    await text(en.pending);
+    await text(en.roleQuestion);
+    assert.equal(page.url(), origin + "/en/onboarding/role");
+    assert.ok(await button(en.continueRole).isDisabled());
+    await layout(page);
+    await page.locator("header a[lang=hi]").click();
+    await text(hi.roleQuestion);
+    await layout(page);
+    await page.locator("header a[lang=en]").click();
+    await text(en.roleQuestion);
+    const mirror = await context.newPage();
+    await mirror.goto("/hi/onboarding/role?audience=retailer&role=RETAILER");
+    await text(hi.roleQuestion, mirror);
+    assert.equal(
+      await mirror.getByRole("radio").first().getAttribute("value"),
+      "RETAILER",
+    );
+    assert.ok(await button(hi.continueRole, mirror).isDisabled());
+    const farmer = page.getByRole("radio", { name: en.chooseFarmer });
+    const retailer = page.getByRole("radio", { name: en.chooseRetailer });
+    await farmer.focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowRight");
+    assert.ok(await retailer.isChecked());
+    await page.keyboard.press("ArrowLeft");
+    assert.ok(await farmer.isChecked());
+    await page.route("**/onboarding/select-role", (route) => route.abort(), {
+      times: 1,
+    });
+    await button(en.continueRole).click();
+    await text(en.NETWORK);
+    assert.ok(await farmer.isChecked());
+    let posts = 0;
+    let proceed;
+    const gateRole = new Promise((resolve) => {
+      proceed = resolve;
+    });
+    await page.route("**/onboarding/select-role", async (route) => {
+      posts++;
+      await gateRole;
+      await route.continue();
+    });
+    await page.locator("form").evaluate((form) => {
+      form.requestSubmit();
+      form.requestSubmit();
+    });
+    await button(en.savingRole).waitFor();
+    assert.ok(await button(en.savingRole).isDisabled());
+    proceed();
+    await text(en.farmerNext);
+    assert.equal(posts, 1);
+    await text(hi.farmerNext, mirror);
+    await mirror.goto("/en/onboarding/role");
+    await text(en.farmerNext, mirror);
+    assert.equal(mirror.url(), origin + "/en/account");
+    await mirror.close();
     assert.equal(page.url(), origin + "/en/account");
     await layout(page);
     assert.ok(!(await page.locator("body").innerText()).includes(number));
     const user = await UserModel.findOne({ phoneNumber: number }).orFail();
     assert.ok(
       user.phoneVerifiedAt &&
-        user.roles.length === 0 &&
+        user.roles.length === 1 &&
+        user.roles[0] === "FARMER" &&
+        !user.onboardingCompleted &&
         user.accountStatus === "PENDING",
     );
     const cookies = (await context.cookies()).filter((c) =>
@@ -293,9 +352,9 @@ test(
     await text(en.loading, home);
     assert.equal(await home.locator("dl").count(), 0);
     release();
-    await text(en.pending, home);
+    await text(en.farmerNext, home);
     await home.goto("/hi/account");
-    await text(hi.pending, home);
+    await text(hi.farmerNext, home);
     await layout(home);
     await button(hi.all, home).click();
     await home.getByRole("alertdialog").waitFor();
@@ -350,7 +409,7 @@ test(
     await home.close();
     const other = await context.newPage();
     await other.goto("/en/login?next=//example.invalid");
-    await text(en.pending, other);
+    await text(en.farmerNext, other);
     assert.equal(other.url(), origin + "/en/account");
     // Several restoration notifications in the same task share one /me read.
     let reads = 0;
@@ -366,13 +425,13 @@ test(
         );
     });
     await complete;
-    await text(en.pending);
+    await text(en.farmerNext);
     page.off("request", countRead);
     assert.equal(reads, 1);
     await context.clearCookies({ name: "kr_access" });
     const before = refreshes;
     await Promise.all([page.reload(), other.reload()]);
-    await Promise.all([text(en.pending), text(en.pending, other)]);
+    await Promise.all([text(en.farmerNext), text(en.farmerNext, other)]);
     assert.equal(refreshes - before, 1);
     assert.equal(await Audit.countDocuments({ event: "REPLAY" }), 0);
     // Hold another tab's rotation inside its lock until logout has started.
@@ -470,7 +529,11 @@ test(
       await otp.waitFor();
       await otp.fill(latest.otp);
       await button(hi.verify).click();
-      await text(hi.pending);
+      await text(hi.roleQuestion);
+      await page.getByRole("radio", { name: hi.chooseRetailer }).click();
+      await button(hi.continueRole).click();
+      await text(hi.retailerNext);
+      assert.equal(page.url(), origin + "/hi/account");
     }
     await context.clearCookies({ name: "kr_access" });
     const unlocked = await context.newPage();
@@ -493,7 +556,10 @@ test(
     await otp.waitFor();
     await otp.fill(latest.otp);
     await button(en.verify).click();
+    await text(en.roleQuestion);
+    await page.getByRole("link", { name: en.account }).click();
     await text(en.pending);
+    await text(en.chooseRole);
     await context.clearCookies({ name: "kr_access" });
     const baseline = refreshes;
     await page.route("**/auth/refresh", async (route) => {

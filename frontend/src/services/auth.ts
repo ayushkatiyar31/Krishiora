@@ -10,7 +10,9 @@ export type Identity = {
   fullName?: string;
   phoneNumber: string;
   roles: ("FARMER" | "RETAILER")[];
-  permissions: ("account:read:self" | "sessions:revoke:self")[];
+  permissions: (
+    "account:read:self" | "sessions:revoke:self" | "onboarding:select-role:self"
+  )[];
   preferredLanguage: Locale;
   accountStatus: "PENDING" | "ACTIVE";
   phoneVerified: boolean;
@@ -40,7 +42,9 @@ export function authApi(origin: string) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch(origin + "/api/v1/auth/" + path, {
+      const prefix =
+        path === "select-role" ? "/api/v1/onboarding/" : "/api/v1/auth/";
+      const response = await fetch(origin + prefix + path, {
         method: body ? "POST" : "GET",
         credentials: "include",
         cache: "no-store",
@@ -95,6 +99,8 @@ export function authApi(origin: string) {
     verify: (phoneNumber: string, challengeId: string, otp: string) =>
       request("verify-otp", { phoneNumber, challengeId, otp }),
     me: () => request<Identity>("me"),
+    selectRole: (role: Identity["roles"][number]) =>
+      request("select-role", { role }),
     refresh: () => request("refresh", {}),
     logout: (all: boolean) => request(all ? "logout-all" : "logout", {}),
   };

@@ -6,13 +6,13 @@ Authentication verifies the signed access cookie and resolves the live session a
 
 ## Current grants
 
-backend/src/modules/authorization/policy.ts consumes the existing User role array and public role list. The static registry recognizes only account:read:self and sessions:revoke:self. The first reads the current account, the second terminates its sessions across devices. No role implies administrative access. No wildcard is recognized.
+backend/src/modules/authorization/policy.ts derives two baseline grants from the live identity. account:read:self reads the account and sessions:revoke:self terminates its sessions across devices. A temporary third grant, onboarding:select-role:self, permits [initial role selection](ONBOARDING.md). No wildcard or administrative grant is recognized.
 
 | Database roles | SMS eligibility | Effective self permissions |
 | --- | --- | --- |
-| Empty | Yes, onboarding scope | Both |
-| FARMER alone | Yes | Both |
-| RETAILER alone | Yes | Both |
+| Empty | Yes, onboarding scope | Baseline plus selection only when PENDING and incomplete |
+| FARMER alone | Yes | Baseline |
+| RETAILER alone | Yes | Baseline |
 | ADMIN, EXPERT, BUYER or FPO | No | None |
 | Multiple roles, duplicates or unknown values | No | None |
 
@@ -29,7 +29,7 @@ Both grants require a valid SMS session, verified phone and PENDING or ACTIVE ac
 | POST logout | Present cookie credentials only, safe to repeat. No user ID is accepted |
 | POST logout-all | requireAuth plus sessions:revoke:self. The user ID comes from the verified identity |
 
-Every POST retains the origin and CSRF checks. No request can assign roles, permissions, status, verification or onboarding fields.
+Every POST retains the origin and CSRF checks. Authentication endpoints reject client-supplied roles, permissions, status, verification and onboarding fields. The separate onboarding endpoint accepts only one public role.
 
 ## Adding a protected API
 
@@ -53,9 +53,9 @@ The localized account routes use RequireAccess with account:read:self. The all-d
 
 The audit service records SUSPENDED, SMS_ROLE_DENIED, ROLE_DENIED and RESOURCE_DENIED. A keyed, expiring counter limits each category to one event per account per five-minute window. Events contain only a category and timestamps. Ordinary missing credentials do not generate these events. Existing audit retention applies.
 
-## Future role assignment
+## Role assignment
 
-Only FARMER and RETAILER may enter a future public selection workflow. Verify ownership of the account, validate the requested role against an explicit allowlist, complete the relevant onboarding and independent business checks, then apply the authorized transition and revoke stale sessions. Privileged assignment requires stronger administrative authentication, explicit permission, review and an audit trail. FARMER plus RETAILER remains denied pending separate per-role onboarding, eligibility, verification and role-context rules. No activation, reinstatement or assignment occurs here.
+POST /api/v1/onboarding/select-role checks the live grant and onboarding scope. The conditional write permits one FARMER or RETAILER choice. Activation and business checks are separate. Privileged assignment requires stronger authentication, explicit permission, review and an audit trail. Mixed roles remain denied.
 
 ## Verification
 

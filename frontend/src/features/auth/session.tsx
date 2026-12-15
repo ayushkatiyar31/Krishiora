@@ -157,6 +157,7 @@ function session(origin: string) {
       channel.onmessage = (e) => receive(e.data);
     }
     function storage(e: StorageEvent) {
+      if (!channel && e.key === key + ".updated") receive("in");
       if (!channel && e.key === key)
         receive(
           e.newValue === "active" ? "in" : e.newValue === "out" ? "out" : "",
@@ -233,6 +234,31 @@ function session(origin: string) {
           if (id === version) publish(failure(e));
         }
       });
+    },
+    async selectRole(role: Identity["roles"][number]) {
+      try {
+        await api.selectRole(role);
+      } catch (error) {
+        if (
+          error instanceof AuthError &&
+          [401, 403, 409].includes(error.status)
+        ) {
+          checking = undefined;
+          await check();
+        }
+        throw error;
+      }
+      notify("in");
+      if (!channel) {
+        try {
+          localStorage.setItem(key + ".updated", String(Date.now()));
+        } catch {
+          /* visibility checks still apply */
+        }
+      }
+      // Discard any /me read started before the mutation.
+      checking = undefined;
+      await check(true);
     },
     async logout(all: boolean) {
       version++;

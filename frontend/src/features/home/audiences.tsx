@@ -99,7 +99,7 @@ export function Audiences({
               <p className="mb-2 font-semibold text-primary">{t.farmers}</p>
               <SectionHeading>{t.farmerTitle}</SectionHeading>
               <p className="mt-3">{t.farmerIntro}</p>
-              <AccountLink locale={locale} />
+              <AccountLink locale={locale} audience="farmer" />
             </div>
             <Benefits items={t.farmerBenefits} icons={farmerIcons} />
           </div>
@@ -124,7 +124,7 @@ export function Audiences({
                 {t.retailerCtaMore}
                 <ArrowRight aria-hidden />
               </a>
-              <AccountLink locale={locale} />
+              <AccountLink locale={locale} audience="retailer" />
             </div>
           </div>
         </PageContainer>

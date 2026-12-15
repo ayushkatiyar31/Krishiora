@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Krishiora browser authentication",
-    "version": "5.5.0",
+    "version": "6.1.0",
     "description": "Nonempty POST bodies require application/json (415 UNSUPPORTED_MEDIA_TYPE otherwise). Unsupported methods on known paths return 405 METHOD_NOT_ALLOWED and Allow. GET and HEAD identity requests must have no body."
   },
   "servers": [
@@ -11,6 +11,41 @@
     }
   ],
   "paths": {
+    "/select-role": {
+      "servers": [{ "url": "/api/v1/onboarding" }],
+      "post": {
+        "summary": "Select an initial role for the authenticated pending account",
+        "description": "Requires onboarding:select-role:self and onboarding scope. Read /me again after success. No cookies are replaced.",
+        "security": [{ "access": [] }],
+        "parameters": [
+          { "name": "Origin", "in": "header", "required": true, "schema": { "type": "string" } },
+          { "name": "X-Krishiora-CSRF", "in": "header", "required": true, "schema": { "type": "string", "enum": ["1"] } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["role"],
+                "properties": { "role": { "type": "string", "enum": ["FARMER", "RETAILER"] } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Role saved. Account remains pending and incomplete." },
+          "400": { "description": "INVALID_ROLE_SELECTION or VALIDATION_FAILED" },
+          "401": { "description": "Missing or invalid session" },
+          "403": { "description": "Origin, CSRF, eligibility or account restriction" },
+          "409": { "description": "ROLE_ALREADY_SELECTED" },
+          "429": { "description": "20 attempts per account per fixed hour", "headers": { "Retry-After": { "schema": { "type": "integer" } } } },
+          "500": { "description": "Database operation failed" },
+          "503": { "description": "Database unavailable" }
+        }
+      }
+    },
     "/request-otp": {
       "post": {
         "summary": "Reserve and send a challenge",
@@ -857,7 +892,7 @@
             "uniqueItems": true,
             "items": {
               "type": "string",
-              "enum": ["account:read:self", "sessions:revoke:self"]
+              "enum": ["account:read:self", "sessions:revoke:self", "onboarding:select-role:self"]
             }
           },
           "scope": {

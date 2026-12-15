@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { TextInput, PhoneInput } from "@/components/ui/forms";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { audienceHint } from "./audience";
 import type { Locale } from "@/i18n/locales";
 import { AuthError, mask, normalizePhone } from "@/services/auth";
 import { useSession } from "./session";
@@ -91,7 +92,7 @@ export function Login({
     store.draft = { phone, challenge, retryAt };
     setBusy("switch");
     locked.current = true;
-    router.replace("/" + next + "/login");
+    router.replace("/" + next + "/login" + audienceHint());
   }
   async function submit(action: "send" | "verify") {
     if (locked.current || (action === "send" && seconds > 0)) return;

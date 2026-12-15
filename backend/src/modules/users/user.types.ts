@@ -10,7 +10,7 @@ export const roles = [
 ] as const;
 export type Role = (typeof roles)[number];
 
-// Eligibility for a future flow only. No role is granted at account creation.
+// Only an explicit onboarding choice can grant an initial public role.
 export const publicRegistrationRoles = [
   "FARMER",
   "RETAILER",

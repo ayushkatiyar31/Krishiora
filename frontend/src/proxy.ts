@@ -35,6 +35,7 @@ export function proxy(request: NextRequest) {
       "/" + segment,
       "/" + segment + "/login",
       "/" + segment + "/account",
+      "/" + segment + "/onboarding/role",
     ].includes(url.pathname) &&
     saved !== segment &&
     request.method === "GET" &&

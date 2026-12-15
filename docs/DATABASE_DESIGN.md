@@ -55,7 +55,7 @@ Concurrent probes share work. Each caller waits at most two seconds for a probe.
 | lastLoginAt | Date or null, initially null |
 | createdAt, updatedAt | Mongoose timestamps |
 
-One identity may hold multiple roles. Only FARMER and RETAILER are eligible for future public role selection. ADMIN, EXPERT, BUYER and FPO require explicit authorized workflows. No role can be supplied to the pending-account service. Creation never verifies the phone or activates access. Later flows must check verification and onboarding requirements before activation and require authorized review for suspension or reinstatement. No state transitions are implemented here.
+The schema supports multiple roles. [Initial selection](ONBOARDING.md) conditionally replaces an empty roles array with exactly one FARMER or RETAILER role using the existing _id index. ADMIN, EXPERT, BUYER and FPO require explicit authorized workflows. No role can be supplied to the pending-account service. Creation never verifies the phone or activates access. Later flows must check verification and onboarding requirements before activation and require authorized review for suspension or reinstatement.
 
 Future farmer and retailer profiles should reference users._id through a userId field. Keep land records, shop information and business data in those separate collections. No Aadhaar, banking information, identity documents, passwords, OTPs, sessions or tokens belong in this schema.
 

@@ -2,6 +2,8 @@
 
 ## Pages and responsibilities
 
+After verification, a live onboarding:select-role:self grant directs the user to /{locale}/onboarding/role. Everyone else with a valid identity continues to account. The [role picker](ONBOARDING.md) uses RequireAccess. Continue sends a single credentialed POST. Successful selection invalidates earlier identity reads and triggers /me locally and across tabs via BroadcastChannel or a timestamp-only storage signal. A 401, 403 or 409 triggers revalidation without replaying the write. Recoverable network errors preserve the choice.
+
 Use /hi/login or /en/login for the same two-stage flow for new and returning accounts. The header and both audience sections link to this flow. Audience links never assign roles. Authenticated visitors see account links. /hi/account and /en/account are temporary destinations. Fixed, locale-prefixed redirects ignore user-supplied destinations. The browser checks identity before displaying a profile.
 
 The App Router pages delegate to features/auth/page.tsx for the brand, layout, metadata and next-intl messages. Login uses one labeled telephone field followed by one text input with numeric keyboard, one-time-code autocomplete and support for paste and leading zeros. A short-lived in-memory draft carries the number, challenge and retry time across an explicit login language change. The code is never included. Changing the number discards the challenge. Reloading the document starts the form over.
@@ -30,7 +32,7 @@ features/auth/access.tsx provides RequireAccess, AuthenticationRequired, AccessD
 
 ## Account boundaries
 
-Only backend-provided account fields are shown. The number is masked. A verified PENDING account remains limited to onboarding scope. No role, activation, profile or business verification is granted. All mixed roles and privileged roles remain blocked by the API. FARMER plus RETAILER needs a product and security decision before role-based routing. Future protected operations must enforce authorization on the server.
+Only backend-provided account fields are shown. The number is masked. A verified PENDING account remains limited to onboarding scope after initial role selection. Activation, profile completion and business verification are separate. All mixed roles and privileged roles remain blocked by the API. FARMER plus RETAILER needs a product and security decision before role-based routing. Future protected operations must enforce authorization on the server.
 
 ## Local verification
 

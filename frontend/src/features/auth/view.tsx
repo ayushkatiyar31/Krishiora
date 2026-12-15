@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CircleCheck, LogOut } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { audienceHint } from "./audience";
 import { ConfirmationDialog } from "@/components/ui/interactive";
 import type { Locale } from "@/i18n/locales";
 import { AuthError, mask, type Identity } from "@/services/auth";
@@ -22,10 +23,22 @@ export function AuthView(props: Props) {
   const { locale, page, labels, language } = props;
   const { state, store } = useSession(true);
   const t = useTranslations("auth");
-  const target = state.user && page === "login" ? "account" : null;
+  const target =
+    state.user && page === "login"
+      ? hasPermission(state.user, "onboarding:select-role:self")
+        ? "onboarding/role"
+        : "account"
+      : null;
   useEffect(() => {
     document.documentElement.lang = locale;
-    if (target) window.location.replace("/" + locale + "/" + target);
+    if (target)
+      window.location.replace(
+        "/" +
+          locale +
+          "/" +
+          target +
+          (target === "account" ? "" : audienceHint()),
+      );
   }, [target, locale]);
   const switcher = (
     <LanguageSwitcher value={locale} labels={labels} label={language} />
@@ -91,8 +104,22 @@ function Profile({ user, locale, labels }: Props & { user: Identity }) {
       {user.requiresOnboarding && (
         <p className="flex gap-2 rounded-control bg-secondary p-4 text-primary">
           <CircleCheck aria-hidden className="shrink-0" />
-          {t("pending")}
+          {t(
+            user.roles[0] === "FARMER"
+              ? "farmerNext"
+              : user.roles[0] === "RETAILER"
+                ? "retailerNext"
+                : "pending",
+          )}
         </p>
+      )}
+      {hasPermission(user, "onboarding:select-role:self") && (
+        <a
+          href={"/" + locale + "/onboarding/role"}
+          className={buttonVariants()}
+        >
+          {t("chooseRole")}
+        </a>
       )}
       <dl className="divide-y divide-border">
         {rows.map(([name, value]) => (

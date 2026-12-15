@@ -37,6 +37,7 @@ import { disposableMongo } from "./mongo.ts";
 
 test("SMS grants are explicit and unknown, privileged and mixed roles fail closed", () => {
   const base = {
+    onboardingCompleted: false,
     accountStatus: "ACTIVE" as const,
     phoneVerifiedAt: new Date(),
   };

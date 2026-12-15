@@ -42,6 +42,10 @@ Under modules/auth, routes adapt HTTP and cookies, validation delegates phone no
 
 modules/authorization/policy.ts defines the static registry, SMS eligibility and role grants. middleware/authorization.ts composes verified account, lifecycle, role, permission and resource checks after requireAuth. The API returns effective self permissions to the frontend guard without disclosing internal policies. See [authorization](AUTHORIZATION.md) for the integration sequence and trust boundaries.
 
+## Initial onboarding
+
+The onboarding router reuses the auth browser transport, database readiness gate and session middleware. The authorization registry supplies the temporary selection grant. The service delegates the conditional write to the existing users repository. The localized role picker consumes the shared session store. See [onboarding](ONBOARDING.md) for the transition and API.
+
 ## Future boundaries
 
 The [Step 5.5 review](SECURITY_AUDIT.md) covers transport, session coordination and release checks. Next.js and Express both set framing, content-type and referrer policies. Next.js restricts frame ancestors, base URLs and object content without changing script loading. The JSON API disallows resource loading. Configure HTTPS, HSTS and trusted forwarding at the production ingress and verify final headers there.

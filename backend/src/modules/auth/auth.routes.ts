@@ -66,29 +66,21 @@ export function requireAuth(c: AuthConfig): RequestHandler {
     next();
   };
 }
-export function authRoutes(
+export function browserRouter(
   origin: string,
-  c: AuthConfig,
-  injected?: SmsProvider,
+  posts: string[],
+  reads: string[] = [],
 ) {
-  const sms = selectProvider(c, injected);
   const router = Router();
-  const postPaths = new Set([
-    "/request-otp",
-    "/verify-otp",
-    "/refresh",
-    "/logout",
-    "/logout-all",
-  ]);
+  const postPaths = new Set(posts);
   router.use((req, res, next) => {
     res.set("Cache-Control", "no-store");
     const path = req.path.toLowerCase().replace(/\/$/, "");
-    const allowed =
-      path === "/me"
-        ? ["GET", "HEAD"]
-        : postPaths.has(path)
-          ? ["POST"]
-          : undefined;
+    const allowed = reads.includes(path)
+      ? ["GET", "HEAD"]
+      : postPaths.has(path)
+        ? ["POST"]
+        : undefined;
     if (allowed && !allowed.includes(req.method)) {
       res.set("Allow", allowed.join(", "));
       throw new AppError("METHOD_NOT_ALLOWED");
@@ -109,14 +101,27 @@ export function authRoutes(
     next();
   });
   router.use(express.json({ limit: "4kb", inflate: false }));
-  const noFields: RequestHandler = (req, _res, next) => {
-    fields(req.body === undefined ? {} : req.body, []);
-    next();
-  };
   router.use(async (_req, _res, next) => {
     await requireDatabase();
     next();
   });
+  return router;
+}
+export function authRoutes(
+  origin: string,
+  c: AuthConfig,
+  injected?: SmsProvider,
+) {
+  const sms = selectProvider(c, injected);
+  const router = browserRouter(
+    origin,
+    ["/request-otp", "/verify-otp", "/refresh", "/logout", "/logout-all"],
+    ["/me"],
+  );
+  const noFields: RequestHandler = (req, _res, next) => {
+    fields(req.body === undefined ? {} : req.body, []);
+    next();
+  };
   const throttle =
     (kind: string, max: number): RequestHandler =>
     async (req, _res, next) => {

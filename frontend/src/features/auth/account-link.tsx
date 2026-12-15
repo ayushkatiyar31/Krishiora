@@ -10,7 +10,9 @@ import en from "../../../messages/auth/en.json";
 export function AccountLink({
   locale,
   header = false,
+  audience,
 }: {
+  audience?: "farmer" | "retailer";
   locale: Locale;
   header?: boolean;
 }) {
@@ -19,7 +21,11 @@ export function AccountLink({
   const active = !!state.user;
   return (
     <a
-      href={localizedPath(locale, active ? "/account" : "/login")}
+      href={localizedPath(
+        locale,
+        active ? "/account" : "/login",
+        !active && audience ? "audience=" + audience : "",
+      )}
       className={buttonVariants({
         size: header ? "sm" : "md",
         className: header ? "hover:bg-hover" : "mt-6 me-2 hover:bg-hover",

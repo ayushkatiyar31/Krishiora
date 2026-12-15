@@ -5,6 +5,7 @@ import {
 } from "../users/user.types.ts";
 
 export const permissions = {
+  selectRole: "onboarding:select-role:self",
   readAccount: "account:read:self",
   revokeSessions: "sessions:revoke:self",
 } as const;
@@ -32,7 +33,10 @@ export function smsEligible(user: Pick<User, "accountStatus" | "roles">) {
 }
 
 export function effectivePermissions(
-  user: Pick<User, "roles" | "accountStatus" | "phoneVerifiedAt">,
+  user: Pick<
+    User,
+    "roles" | "accountStatus" | "phoneVerifiedAt" | "onboardingCompleted"
+  >,
 ): Permission[] {
   if (
     !smsEligible(user) ||
@@ -41,6 +45,12 @@ export function effectivePermissions(
   )
     return [];
   const role = user.roles[0];
+  if (
+    user.roles.length === 0 &&
+    user.accountStatus === "PENDING" &&
+    user.onboardingCompleted === false
+  )
+    return [...self, permissions.selectRole];
   return [...(role === undefined ? self : grants[role])];
 }
 
