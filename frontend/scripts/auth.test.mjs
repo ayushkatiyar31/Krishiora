@@ -21,6 +21,8 @@ import { UserModel } from "../../backend/src/modules/users/user.model.ts";
 import { normalizePhone, mask } from "../src/services/auth.ts";
 import hi from "../messages/auth/hi.json" with { type: "json" };
 import en from "../messages/auth/en.json" with { type: "json" };
+import farmsEn from "../messages/farms/en.json" with { type: "json" };
+import farmsHi from "../messages/farms/hi.json" with { type: "json" };
 
 test("mobile validation and masking", () => {
   for (const value of ["9876543210", "+91 98765-43210", " 98765 43210 "])
@@ -341,6 +343,8 @@ test(
     assert.equal(await deniedShop.locator("#ownerName").count(), 0);
     await deniedShop.goto("/hi/farmer/dashboard");
     await text(hi.ACCESS_DENIED, deniedShop);
+    await deniedShop.goto("/hi/farmer/farms");
+    await text(hi.ACCESS_DENIED, deniedShop);
     await deniedShop.goto("/en/retailer/dashboard");
     await text(en.ACCESS_DENIED, deniedShop);
     await deniedShop.close();
@@ -394,6 +398,107 @@ test(
     await text("Sardhana");
     await text(hi.CROPS);
     await layout(page);
+    // Real farm/parcel journey uses the existing OTP-created owner and MongoDB.
+    await button(farmsHi.reauthenticate).click();
+    await phone.waitFor();
+    // Allow one additional real OTP exchange in this isolated test configuration.
+    config.requests = 4;
+    await phone.fill(number);
+    await button(hi.send).click();
+    await otp.waitFor();
+    await otp.fill(latest.otp);
+    await button(hi.verify).click();
+    await text(hi.profileSaved);
+    config.requests = 3;
+    await page.getByRole("link", { name: farmsHi.manage, exact: true }).click();
+    await text(farmsHi.empty);
+    await page.locator("header a[lang=en]").click();
+    await text(farmsEn.empty);
+    await page.getByRole("link", { name: farmsEn.create, exact: true }).click();
+    await page.getByLabel(farmsEn.name, { exact: false }).fill("River farm");
+    await page
+      .getByLabel(farmsEn.state, { exact: false })
+      .fill("Uttar Pradesh");
+    await page.getByLabel(farmsEn.district, { exact: false }).fill("Meerut");
+    await page.getByLabel(farmsEn.village, { exact: false }).fill("Sardhana");
+    await layout(page);
+    await page.route(
+      "**/api/v1/farms",
+      (route) =>
+        route.request().method() === "POST" ? route.abort() : route.continue(),
+      { times: 1 },
+    );
+    await button(farmsEn.save).click();
+    await text(farmsEn.error);
+    await button(farmsEn.save).click();
+    await text(farmsEn.noParcels);
+    const farmUrl = page.url();
+    await button(farmsEn.addParcel).click();
+    await page
+      .getByLabel(farmsEn.parcelName, { exact: false })
+      .fill("East parcel");
+    await page.getByLabel(farmsEn.area, { exact: false }).fill("2");
+    await layout(page);
+    await button(farmsEn.save).click();
+    await text("East parcel");
+    await text("2 " + farmsEn.ACRE);
+    await page
+      .getByRole("article")
+      .filter({ hasText: "East parcel" })
+      .getByRole("button", { name: /^Edit/ })
+      .click();
+    await page.getByLabel(farmsEn.area, { exact: false }).fill("3");
+    await button(farmsEn.save).click();
+    await text("3 " + farmsEn.ACRE);
+    await page.getByRole("link", { name: farmsEn.edit, exact: true }).click();
+    await page
+      .getByLabel(farmsEn.name, { exact: false })
+      .fill("River farm updated");
+    await button(farmsEn.save).click();
+    await text("River farm updated");
+    await page.locator("header a[lang=hi]").click();
+    await text(farmsHi.total);
+    await layout(page);
+    await page.screenshot({ path: "../.local-checks/step71-farm-desktop.png", fullPage: true });
+    await page.setViewportSize({ width: 320, height: 850 });
+    await page.screenshot({ path: "../.local-checks/step71-farm-mobile.png", fullPage: true });
+    // Search/filter state and archive confirmation work without deleting data.
+    const record = page.getByRole("article").filter({ hasText: "East parcel" });
+    await record
+      .getByRole("button", { name: farmsHi.archive, exact: true })
+      .click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: farmsHi.cancel, exact: true })
+      .click();
+    await record
+      .getByRole("button", { name: farmsHi.archive, exact: true })
+      .click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: farmsHi.archive, exact: true })
+      .click();
+    await text(farmsHi.noParcels);
+    await page
+      .getByLabel(farmsHi.filter, { exact: true })
+      .selectOption("ARCHIVED");
+    await button(farmsHi.apply).click();
+    await text("East parcel");
+    await page.goto(farmUrl);
+    await button(farmsEn.archive).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: farmsEn.archive, exact: true })
+      .click();
+    await text(farmsEn.archivedHint);
+    assert.equal(
+      await page
+        .getByRole("button", { name: farmsEn.addParcel, exact: true })
+        .count(),
+      0,
+    );
+    await page.goto("/hi/farmer/dashboard");
+    await text(hi.profileSaved);
     await page.setViewportSize({ width: 320, height: 800 });
     await page.locator('nav a[href="#services"]').click();
     assert.equal(await page.locator("details").count(), 9);
@@ -742,6 +847,8 @@ test(
       await text(en.unverified);
       const denied = await context.newPage();
       await denied.goto("/en/farmer/dashboard?edit=1");
+      await text(en.ACCESS_DENIED, denied);
+      await denied.goto("/en/farmer/farms/new");
       await text(en.ACCESS_DENIED, denied);
       assert.equal(await denied.locator("form").count(), 0);
       assert.equal(

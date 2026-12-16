@@ -216,4 +216,12 @@ Moved all five public pages under the App Router (public) group without changing
 
 ## Pending steps
 
-Step 7.1 has not started. Privileged authentication and authorization, Retailer verification, multiple-role eligibility, business permissions, live data feeds, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Voice controls remain presentation examples.
+Step 7.1 implementation is described below. Privileged authentication, retailer verification, multiple-role eligibility, unrelated business permissions, live data feeds, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Voice controls remain presentation examples.
+
+## Step 7.1 — Farm and land parcel management · 17 December 2026
+
+Implemented separate Farm and LandParcel collections; owner-isolated APIs; strict inputs; optional coordinate pairs; literal search, status filters and pagination; versioned transactional updates; request-ID creation deduplication; and non-destructive archival. Parcel transactions compare the parent version to prevent races with farm edits and archival. Only live verified ACTIVE onboarded sole FARMER identities receive farms:manage:self. Other grants and session scope remain unchanged.
+
+Localized farm list/new/detail/edit routes reuse the dashboard shell, language and logout controls, forms and confirmation dialogs. They include loading, empty and recovery states. The farmer dashboard links to management and shows the actual active farm count. Area totals derive from ACTIVE parcels; regional bigha is shown separately without a guessed conversion. No unrelated agriculture modules, mapping, new dependencies or exposed credentials were introduced. Contracts and limitations are documented in FARMS_API.md, DATABASE_DESIGN.md, AUTHORIZATION.md and ARCHITECTURE.md.
+
+Verification in progress: backend lint/types/build passed; 49/49 backend tests passed with disposable local replica sets; compiled server smoke passed 1/1. Frontend lint/types/build passed and translation checks passed 6/6. The first extended browser run reached farm and parcel creation, then failed on an overly exact accessible-name locator; this was corrected. A filter button missing its explicit submit type was also fixed during review. Final browser/regression results will be recorded after completion.

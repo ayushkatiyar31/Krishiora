@@ -7,6 +7,8 @@ Krishiora is a Hindi-first agricultural platform for India. The public homepage 
 
 ## Local setup
 
+Step 7.1 adds [farm and land parcel management](docs/FARMS_API.md) at `/hi/farmer/farms` and `/en/farmer/farms` for ACTIVE, onboarded farmers. Create farms and parcels, edit with version protection, search/filter and archive records. Farm totals use parcel records; bigha stays separate until a verified regional conversion is available. Farm writes and snapshot detail reads require the same replica-set MongoDB infrastructure as onboarding. No new environment variables or dependencies are required.
+
 Step 6.2 adds [farmer profile onboarding](docs/ONBOARDING.md). Profile writes require a MongoDB replica set for atomic activation. Follow the [local replica set instructions](docs/DATABASE_DESIGN.md#farmer-profiles--step-62) when configuring the database. Automated onboarding tests manage their own disposable replica sets.
 
 Use Node.js 24.11+ on the 24.x line and npm 11. Run commands from the repository root. On Windows with PowerShell script restrictions, use `npm.cmd` in place of `npm`.

@@ -1,5 +1,6 @@
 "use client";
 import { useProfile } from "./use-profile";
+import { FarmSummary } from "@/features/farms/summary";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -91,7 +92,7 @@ function Dashboard({
   );
   const links = [
     { href: "#overview", label: t("overview"), icon: House },
-    { href: "#farm", label: t("myFarm"), icon: Wheat },
+    { href: "/" + locale + "/farmer/farms", label: t("myFarm"), icon: Wheat },
     { href: "#services", label: t("servicesTitle"), icon: LayoutGrid },
     { href: "#profile", label: t("myProfile"), icon: UserRound },
   ];
@@ -102,7 +103,10 @@ function Dashboard({
       language={language}
       links={
         edit
-          ? links.map((link) => ({ ...link, href: root + link.href }))
+          ? links.map((link) => ({
+              ...link,
+              href: link.href.startsWith("#") ? root + link.href : link.href,
+            }))
           : links
       }
     >
@@ -110,6 +114,7 @@ function Dashboard({
         <FarmerForm profile={profile} user={user} locale={locale} />
       ) : (
         <>
+          <FarmSummary locale={locale} />
           <section
             id="overview"
             className="relative overflow-hidden rounded-panel bg-secondary"

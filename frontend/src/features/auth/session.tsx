@@ -203,6 +203,17 @@ function session(origin: string) {
   }
   return {
     listen,
+    async farms<T>(path = "", body?: object, method?: string): Promise<T> {
+      if (!body)
+        return readProfile(() => api.farms<T>(path), "farms:manage:self");
+      try {
+        return await api.farms<T>(path, body, method);
+      } catch (error) {
+        if (error instanceof AuthError && [401, 403].includes(error.status))
+          await check();
+        throw error;
+      }
+    },
     send: api.send,
     check,
     draft: undefined as Draft | undefined,
@@ -265,7 +276,7 @@ function session(origin: string) {
   };
   async function readProfile<T>(
     read: () => Promise<T>,
-    permission: "farmer-profile:read:self" | "retailer-profile:read:self",
+    permission: Identity["permissions"][number],
   ) {
     const owner = state.user?.id;
     try {

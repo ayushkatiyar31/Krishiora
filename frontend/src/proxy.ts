@@ -41,7 +41,7 @@ export function proxy(request: NextRequest) {
   const response = NextResponse.next({ request: { headers } });
   if (
     isLocale(segment) &&
-    [
+    ([
       ...Object.values(paths).map((path) => "/" + segment + path),
       "/" + segment + "/login",
       "/" + segment + "/account",
@@ -50,7 +50,12 @@ export function proxy(request: NextRequest) {
       "/" + segment + "/onboarding/role",
       "/" + segment + "/onboarding/farmer",
       "/" + segment + "/onboarding/retailer",
-    ].includes(url.pathname) &&
+    ].includes(url.pathname) ||
+      new RegExp(
+        "^/" +
+          segment +
+          "/farmer/farms(?:/(?:new|[a-fA-F0-9]{24}(?:/edit)?))?$",
+      ).test(url.pathname)) &&
     saved !== segment &&
     request.method === "GET" &&
     !request.headers.has("next-router-prefetch") &&

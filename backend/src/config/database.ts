@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { Farm, LandParcel } from "../modules/farms/farm.model.ts";
 import { RetailerProfile } from "../modules/onboarding/retailer.model.ts";
 import { FarmerProfile } from "../modules/onboarding/farmer.model.ts";
 import { createAuthIndexes } from "../modules/auth/models.ts";
@@ -52,6 +53,8 @@ async function open(uri: string) {
     await createAuthIndexes();
     await FarmerProfile.createIndexes();
     await RetailerProfile.createIndexes();
+    await Farm.createIndexes();
+    await LandParcel.createIndexes();
     initialized = true;
   } catch {
     throw new AppError("DATABASE_INDEX_ERROR");

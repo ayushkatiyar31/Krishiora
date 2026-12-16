@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 
 const statuses = {
+  FARM_NOT_FOUND: 404,
+  FARM_CONFLICT: 409,
   INVALID_RETAILER_PROFILE: 400,
   INVALID_FARMER_PROFILE: 400,
   PROFILE_CONFLICT: 409,

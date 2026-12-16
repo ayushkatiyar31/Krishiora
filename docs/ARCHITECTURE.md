@@ -1,5 +1,11 @@
 # Architecture
 
+## Farm and land parcels · Step 7.1
+
+The farms module separates Mongoose models, strict request parsing, transactional persistence/area calculation, and thin browser API routes. User → Farm → LandParcel uses immutable references and owner-scoped queries. Collections share the managed connection; startup creates additive indexes before readiness. Replica-set transactions serialize account eligibility, versioned parent changes and parcel writes. Reads of farm details use a snapshot so the parent version, parcel list and totals agree. Archival preserves records and prevents edits. No regional area conversion is guessed.
+
+Frontend `features/farms` holds list/detail workflows, reusable farm/parcel forms, types and the live dashboard summary. Localized App Router pages reuse DashboardLayout and RequireAccess. The existing authenticated HTTP client/session coordinator owns credentialed requests; no token storage or new dependencies are introduced. Search/status/page are URL-backed. Data stays in memory, keyed by the current identity. The permission registry grants only self farm management to ACTIVE, verified, onboarded sole FARMER accounts, including their existing onboarding sessions after activation; other business capabilities and regular-session role guards remain unchanged. See [Farm API contracts](FARMS_API.md).
+
 ## Admin dashboard foundation
 
 The localized /hi/admin/dashboard and /en/admin/dashboard pages call notFound() on the server. Neither imports the admin view. There is no administrator API or privileged session in this step. See [authorization](AUTHORIZATION.md).

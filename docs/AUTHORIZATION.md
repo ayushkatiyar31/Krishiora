@@ -2,6 +2,8 @@
 
 ## Trust boundary
 
+Step 7.1 adds `farms:manage:self` exclusively for phone-verified ACTIVE, onboarded sole FARMER accounts. It is a live self-management grant usable by an existing onboarding session after account activation, without upgrading that session's scope or relaxing other regular-session role guards. Farm APIs enforce owner predicates independently and transactionally recheck account eligibility on every write. Retailers, pending users, mixed-role and privileged accounts get no farm grant. See [Farm API](FARMS_API.md).
+
 Authentication verifies the signed access cookie and resolves the live session and user. Authorization checks whether that identity may perform a specific action on a specific record. The Express API makes the decision. Neither a JWT role claim nor browser state is a source of privileges. See [authentication](AUTHENTICATION.md) and [OpenAPI](auth.openapi.json).
 
 ## Administrative routes - Step 6.6

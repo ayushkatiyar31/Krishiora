@@ -1,4 +1,5 @@
 import cors from "cors";
+import { farmRoutes } from "./modules/farms/farm.routes.ts";
 import { onboardingRoutes } from "./modules/onboarding/onboarding.routes.ts";
 import express from "express";
 import type { AuthConfig } from "./config/auth.ts";
@@ -39,6 +40,7 @@ export function createApp(
   );
   if (auth) app.use("/api/v1/auth", authRoutes(origin, auth, sms));
   if (auth) app.use("/api/v1/onboarding", onboardingRoutes(origin, auth));
+  if (auth) app.use("/api/v1/farms", farmRoutes(origin, auth));
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/v1/health", health);
   app.get("/api/v1/ready", readiness(checkReady));

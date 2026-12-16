@@ -1,5 +1,13 @@
 # MongoDB and user data · Step 5.1
 
+## Farm and land parcel collections · Step 7.1
+
+`farms`: immutable userId reference, immutable creation requestId (UUID v4), name, state, district, village, ownershipType (OWNED/LEASED/SHARED), optional paired latitude/longitude, ACTIVE/ARCHIVED status, positive version, createdAt/updatedAt. Indexes: `(userId, requestId)` unique for retry deduplication; `(userId, status, _id descending)` for owner listings. Multiple farms belong to one user; names need not be unique.
+
+`landparcels`: immutable farmId reference, name, area, ACRE/HECTARE/BIGHA unit, optional description, ACTIVE/ARCHIVED status, version and timestamps. Index `(farmId, status, _id descending)` supports owner-validated parent retrieval and parcel listings. All writes require a transaction, recheck the ACTIVE/onboarded FARMER account, and compare parent/record versions. MongoDB references alone do not enforce ownership; repository predicates and transactions do. No collection or index is dropped.
+
+Totals are computed from ACTIVE parcel records, not stored independently or copied from the onboarding land estimate. Acre/hectare conversions use standard units; bigha remains separate until a reviewed, region-specific factor exists. Archival retains data and is irreversible through the current API. A farm archive freezes its children without a destructive cascade. Read snapshot and write transactions require a replica set (the existing disposable test harness supplies one). Details, schemas, errors and exact area conversion source: [Farm API](FARMS_API.md).
+
 The API has one process-wide Mongoose connection and a private users module. Step 5.2 adds [authentication](AUTHENTICATION.md) using this same connection. Configure the required signing and HMAC secrets before starting the API.
 
 ## Configuration
