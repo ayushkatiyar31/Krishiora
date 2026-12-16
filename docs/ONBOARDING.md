@@ -25,11 +25,11 @@ GET and PUT require an ACTIVE completed sole retailer. A stale version or concur
 
 ## Farmer profile · Step 6.2
 
-After OTP login or role selection, a verified PENDING user with exactly FARMER and incomplete onboarding receives `farmer-profile:create:self`. The browser opens /hi/onboarding/farmer or /en/onboarding/farmer and offers a resume link on the account page. Signed-out visitors return to localized login. Retailers, unassigned and privileged identities cannot submit the form. Completed farmers go to account.
+After OTP login or role selection, a verified PENDING user with exactly FARMER and incomplete onboarding receives `farmer-profile:create:self`. The browser opens /hi/onboarding/farmer or /en/onboarding/farmer and offers a resume link on the account page. Signed-out visitors return to localized login. Retailers, unassigned and privileged identities cannot submit the form. Completed farmers go to /hi/farmer/dashboard or /en/farmer/dashboard.
 
 1. Enter full name, state or union territory, district, village and preferred language. Place names are self-reported. The language preference starts from the account and is independent of the current display language.
 2. Optionally choose activities, enter up to ten distinct comma-separated crops and supply a positive approximate land size with its unit. Leave both land fields empty to omit them. Skip clears this optional step. Local units have no assumed conversion.
-3. Review the values. Back allows corrections. Save and activate submits once, then refreshes the live identity across tabs. The account page confirms completion. No business permissions or retailer verification are granted.
+3. Review the values. Back allows corrections. Save and activate submits once, then refreshes the live identity across tabs. The farmer dashboard confirms completion and links to the account page. Editing reuses the same form with the current profile version. Edits stay in memory and require review before saving. Leaving the page discards unsaved edits. No business permissions or retailer verification are granted.
 
 The browser keeps one account-bound draft in sessionStorage for recovery in the same tab after reload or language changes. Recovery expires after 30 minutes without edits or navigation between steps. Logout and confirmed completion clear the draft. It contains personal details, never credentials. If storage is blocked the form works in memory. Network failures allow retry. After an uncertain result, reload to check the account before retrying.
 

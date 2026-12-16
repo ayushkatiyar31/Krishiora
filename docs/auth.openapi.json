@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Krishiora browser authentication",
-    "version": "6.3.0",
+    "version": "6.4.0",
     "description": "Nonempty POST and PUT bodies require application/json (415 UNSUPPORTED_MEDIA_TYPE otherwise). Unsupported methods on known paths return 405 METHOD_NOT_ALLOWED and Allow. GET and HEAD identity requests must have no body."
   },
   "servers": [
@@ -260,7 +260,7 @@
       },
       "get": {
         "summary": "read own farmer profile",
-        "description": "Requires farmer-profile:read:self. Returns the current version.",
+        "description": "Farmer dashboard. Requires farmer-profile:read:self on an active, verified, onboarded FARMER identity. Owner comes from the session. Returns self-reported details and the version required for editing. Missing profiles return 404.",
         "security": [
           {
             "access": []
@@ -296,7 +296,7 @@
       },
       "put": {
         "summary": "update own farmer profile",
-        "description": "Requires farmer-profile:update:self. 30 writes per account per fixed hour. Full replacement with current version. Omitted optional data is cleared.",
+        "description": "Dashboard edit requires farmer-profile:update:self. 30 writes per account per fixed hour. Full replacement with current version. Omitted optional data is cleared. On 409 reload the latest profile and review changes before resubmitting. Do not automatically replay a write.",
         "security": [
           {
             "access": []

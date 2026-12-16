@@ -1,4 +1,4 @@
-import type { Identity, FarmerInput } from "@/services/auth";
+import type { Identity, FarmerProfile, FarmerInput } from "@/services/auth";
 import { farmerDraftKey } from "@/features/auth/session";
 
 export const fields = ["fullName", "state", "district", "village"] as const;
@@ -23,6 +23,20 @@ export type Errors = Partial<
   Record<keyof Values, "invalidText" | "invalidCrops" | "invalidLand">
 >;
 
+export function fromProfile(profile: FarmerProfile): Values {
+  const { fullName, state, district, village, preferredLanguage } = profile;
+  return {
+    fullName,
+    state,
+    district,
+    village,
+    preferredLanguage,
+    activities: activities.filter((item) => profile.activities.includes(item)),
+    majorCrops: profile.majorCrops.join(", "),
+    landSize: profile.landSize?.toString() ?? "",
+    landUnit: profile.landUnit ?? "",
+  };
+}
 export function restore(user: Identity) {
   const blank: Values = {
     ...optional,

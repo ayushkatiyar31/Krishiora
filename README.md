@@ -3,7 +3,7 @@
 Intelligence for Every Acre.  
 सही फसल। सही फैसला। बेहतर कमाई।
 
-Krishiora is a Hindi-first agricultural platform for India. The public homepage includes a bilingual guide to planned services, topic filters and FAQs. Open [Hindi](http://localhost:3000/hi) or [English](http://localhost:3000/en) after starting the frontend. The root remembers your choice and defaults to Hindi. The API exposes probes and [browser authentication](docs/AUTHENTICATION.md). [Login and account pages](docs/FRONTEND_AUTHENTICATION.md) are available in both languages. Live SMS is pending. See [product context](docs/PROJECT_CONTEXT.md), [architecture](docs/ARCHITECTURE.md), [database design](docs/DATABASE_DESIGN.md), [internationalization](docs/INTERNATIONALIZATION.md) and [progress](docs/DEVELOPMENT_PROGRESS.md).
+Krishiora is a Hindi-first agricultural platform for India. The public homepage includes a bilingual guide to planned services, topic filters and FAQs. Open [Hindi](http://localhost:3000/hi) or [English](http://localhost:3000/en) after starting the frontend. The root remembers your choice and defaults to Hindi. The API exposes probes and [browser authentication](docs/AUTHENTICATION.md). [Login and account pages](docs/FRONTEND_AUTHENTICATION.md) are available in both languages. Active onboarded farmers can view and edit their own profile at /hi/farmer/dashboard or /en/farmer/dashboard. Live SMS is pending. See [product context](docs/PROJECT_CONTEXT.md), [architecture](docs/ARCHITECTURE.md), [database design](docs/DATABASE_DESIGN.md), [internationalization](docs/INTERNATIONALIZATION.md) and [progress](docs/DEVELOPMENT_PROGRESS.md).
 
 ## Local setup
 

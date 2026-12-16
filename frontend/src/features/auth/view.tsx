@@ -124,10 +124,18 @@ function Profile({ user, locale, labels }: Props & { user: Identity }) {
         </p>
       )}
       {hasPermission(user, "farmer-profile:read:self") && (
-        <p className="flex gap-2 rounded-control bg-secondary p-4 text-primary">
-          <CircleCheck aria-hidden className="shrink-0" />
-          {t("profileSaved")}
-        </p>
+        <>
+          <p className="flex gap-2 rounded-control bg-secondary p-4 text-primary">
+            <CircleCheck aria-hidden className="shrink-0" />
+            {t("profileSaved")}
+          </p>
+          <a
+            className="font-semibold underline"
+            href={"/" + locale + "/farmer/dashboard"}
+          >
+            {t("dashboard")}
+          </a>
+        </>
       )}
       {user.requiresOnboarding && (
         <p className="flex gap-2 rounded-control bg-secondary p-4 text-primary">

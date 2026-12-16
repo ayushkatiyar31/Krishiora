@@ -47,7 +47,11 @@ export function normalizePhone(value: string) {
 export const mask = (phone: string) => "+91 •••••• " + phone.slice(-4);
 
 export function authApi(origin: string) {
-  async function request<T = void>(path: string, body?: object): Promise<T> {
+  async function request<T = void>(
+    path: string,
+    body?: object,
+    method = body ? "POST" : "GET",
+  ): Promise<T> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
@@ -56,7 +60,7 @@ export function authApi(origin: string) {
           ? "/api/v1/onboarding/"
           : "/api/v1/auth/";
       const response = await fetch(origin + prefix + path, {
-        method: body ? "POST" : "GET",
+        method,
         credentials: "include",
         cache: "no-store",
         redirect: "error",
@@ -86,14 +90,26 @@ export function authApi(origin: string) {
             !/^[-_a-zA-Z0-9]{43}$/.test(data?.challengeId) ||
             !Number.isFinite(Date.parse(data?.resendAt)) ||
             !Number.isFinite(Date.parse(data?.expiresAt))
-          : path === "me"
+          : path === "farmer" && method === "GET"
             ? response.status !== 200 ||
-              !data?.id ||
-              !Array.isArray(data?.roles) ||
-              !Array.isArray(data?.permissions) ||
-              typeof data.phoneNumber !== "string" ||
-              typeof data.requiresOnboarding !== "boolean"
-            : response.status !== 204
+              !Number.isSafeInteger(data?.version) ||
+              data.version < 1 ||
+              ![data.fullName, data.state, data.village, data.district].every(
+                (v) => typeof v === "string" && v.trim(),
+              ) ||
+              !["hi", "en"].includes(data.preferredLanguage) ||
+              ![data.majorCrops, data.activities].every(
+                (a) =>
+                  Array.isArray(a) && a.every((v) => typeof v === "string"),
+              )
+            : path === "me"
+              ? response.status !== 200 ||
+                !data?.id ||
+                !Array.isArray(data?.roles) ||
+                !Array.isArray(data?.permissions) ||
+                typeof data.phoneNumber !== "string" ||
+                typeof data.requiresOnboarding !== "boolean"
+              : response.status !== 204
       )
         throw new AuthError("UNAVAILABLE");
       return data as T;
@@ -110,6 +126,8 @@ export function authApi(origin: string) {
     verify: (phoneNumber: string, challengeId: string, otp: string) =>
       request("verify-otp", { phoneNumber, challengeId, otp }),
     me: () => request<Identity>("me"),
+    farmer: () => request<FarmerProfile>("farmer"),
+    updateFarmer: (data: FarmerProfile) => request("farmer", data, "PUT"),
     createFarmer: (data: FarmerInput) => request("farmer", data),
     createRetailer: (data: RetailerInput) => request("retailer", data),
     selectRole: (role: Identity["roles"][number]) =>
@@ -133,6 +151,7 @@ export type RetailerInput = {
   registrationNumber?: string;
   licenceNumber?: string;
 };
+export type FarmerProfile = FarmerInput & { version: number };
 export type FarmerInput = {
   fullName: string;
   preferredLanguage: Locale;

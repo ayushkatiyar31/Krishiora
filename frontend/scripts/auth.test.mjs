@@ -42,7 +42,7 @@ async function layout(page) {
       await page.evaluate(
         () =>
           document.documentElement.scrollWidth <= innerWidth &&
-          [...document.querySelectorAll("input,button,a[href]")].every(
+          [...document.querySelectorAll("input,button,a[href],summary")].every(
             (el) => !el.offsetWidth || el.getBoundingClientRect().height >= 44,
           ),
       ),
@@ -338,6 +338,8 @@ test(
     await deniedShop.goto("/en/onboarding/retailer");
     await text(en.ACCESS_DENIED, deniedShop);
     assert.equal(await deniedShop.locator("#ownerName").count(), 0);
+    await deniedShop.goto("/hi/farmer/dashboard");
+    await text(hi.ACCESS_DENIED, deniedShop);
     await deniedShop.close();
     assert.equal(page.url(), origin + "/en/onboarding/farmer");
     await text(hi.personal, mirror);
@@ -385,7 +387,17 @@ test(
     await page.unroute("**/onboarding/farmer");
     await button(hi.saveProfile).click();
     await text(hi.profileSaved);
-    assert.equal(page.url(), origin + "/hi/account");
+    assert.equal(page.url(), origin + "/hi/farmer/dashboard");
+    await text("Sardhana");
+    await text(hi.CROPS);
+    await layout(page);
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.locator('nav a[href="#services"]').click();
+    assert.equal(await page.locator("details").count(), 9);
+    await page.locator("summary").first().press("Enter");
+    await page.locator("details[open] p").waitFor();
+    await page.locator("header a[lang=en]").click();
+    await text(en.profileSaved);
     assert.equal(
       await page.evaluate(() =>
         sessionStorage.getItem("krishiora.farmer.draft"),
@@ -395,11 +407,29 @@ test(
     await text(hi.profileSaved, mirror);
     await mirror.goto("/en/onboarding/farmer");
     await text(en.profileSaved, mirror);
-    assert.equal(mirror.url(), origin + "/en/account");
+    assert.equal(mirror.url(), origin + "/en/farmer/dashboard");
     await mirror.close();
     await page.goto("/en/onboarding/role");
     await text(en.profileSaved);
-    assert.equal(page.url(), origin + "/en/account");
+    assert.equal(page.url(), origin + "/en/farmer/dashboard");
+    await page.route("**/api/v1/onboarding/farmer", (route) => route.abort(), {
+      times: 1,
+    });
+    await page.reload();
+    await text(en.UNAVAILABLE);
+    await button(en.retry).click();
+    await text("Sardhana");
+    await page.locator('nav a[href="#profile"]').click();
+    await page.locator("#profile a").click();
+    await layout(page);
+    await page.locator("#village").fill("Daurala");
+    await button(en.continueRole).click();
+    await button(en.continueRole).click();
+    await button(en.saveChanges).click();
+    await text(en.profileSaved);
+    await text("Daurala");
+    await text("2.5 " + en.ACRE);
+    await text(en.CROPS);
     await layout(page);
     assert.ok(!(await page.locator("body").innerText()).includes(number));
     const user = await UserModel.findOne({ phoneNumber: number }).orFail();
@@ -494,7 +524,7 @@ test(
     const other = await context.newPage();
     await other.goto("/en/login?next=//example.invalid");
     await text(en.profileSaved, other);
-    assert.equal(other.url(), origin + "/en/account");
+    assert.equal(other.url(), origin + "/en/farmer/dashboard");
     // Several restoration notifications in the same task share one /me read.
     let reads = 0;
     const countRead = (req) => {
@@ -564,7 +594,8 @@ test(
     }
     config.accessSeconds = 3;
     await returningLogin();
-    await text(en.FARMER);
+    assert.equal(page.url(), origin + "/en/farmer/dashboard");
+    await text(en.missingProfile);
     config.accessSeconds = 900;
     await delay(3500);
     const prior = refreshes;
@@ -574,6 +605,7 @@ test(
     const synced = await context.newPage();
     await synced.goto("/hi/account");
     await text("Test Farmer", synced);
+    await page.goto("/en/account");
     await button(en.all).click();
     const dialog = page.getByRole("alertdialog");
     await dialog.waitFor();
@@ -594,6 +626,8 @@ test(
     await page.reload();
     await phone.waitFor();
     await text(en.expired);
+    await page.goto("/hi/farmer/dashboard");
+    await phone.waitFor();
     await disconnectDatabase();
     await page.goto("/hi/account");
     await text(hi.UNAVAILABLE);
@@ -691,6 +725,11 @@ test(
       await text(en.NETWORK);
       await button(en.saveProfile).click();
       await text(en.unverified);
+      const denied = await context.newPage();
+      await denied.goto("/en/farmer/dashboard?edit=1");
+      await text(en.ACCESS_DENIED, denied);
+      assert.equal(await denied.locator("form").count(), 0);
+      await denied.close();
       await text(en.ACTIVE);
       assert.equal(page.url(), origin + "/en/account");
       assert.equal(

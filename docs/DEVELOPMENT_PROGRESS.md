@@ -159,10 +159,18 @@ Replaced the live credentials in the backend environment template with the loopb
 - Browser authentication passed 2/2 with simulated SMS, including both profile journeys, cross-role denial, Hindi and English navigation, draft recovery, validation, retry after a network failure and the ACTIVE account with an UNVERIFIED shop. Layout checks covered 320, 360, 390, 768, 1024 and 1440 px. Automated axe checks passed on the tested screens. Translation consistency passed 4/4. Production Playwright passed 10 applicable tests with five development-only skips.
 - See [onboarding](ONBOARDING.md), [database design](DATABASE_DESIGN.md) and [OpenAPI](auth.openapi.json). Business information is self-reported. No licence review or business verification was performed. Production Atlas, historical credential rotation, commercial SMS, telecom compliance, deployment security, physical devices and manual screen reader testing remain outstanding.
 
-## Pending steps
-
-Step 6.4 has not started. Retailer verification, independent eligibility rules for multiple roles, business permissions, dashboards, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Voice controls remain presentation examples.
-
 ## Local login availability recovery · 15 December 2026
 
 Resolved a local login outage caused by backend startup configuration in the ignored `backend/.env` file. The duplicate MongoDB URI key was removed, the application database name was restored, and separate local JWT and OTP HMAC secrets were generated. The backend now listens on port 4000 and `/api/v1/health` returns HTTP 200. A login OTP request reaches Express and returns the existing `SMS_PROVIDER_UNAVAILABLE` response while `SMS_PROVIDER=disabled`; this prevents live login until a commercial SMS adapter is configured. No local environment file was added to Git.
+
+## Step 6.4 · Farmer dashboard · 16 December 2026
+
+Completed /hi/farmer/dashboard and /en/farmer/dashboard with protected login and onboarding redirects, responsive navigation, language switching, logout, self-reported crop and activity summaries, location, completion status and reviewed profile edits. The dashboard uses existing permission, session and versioned profile APIs. All nine service descriptions, weather, mandi prices and notifications are explicitly upcoming.
+
+- Both applications passed lint, strict type checks and production builds. Backend tests passed 41/41 and compiled smoke passed 1/1. Translation checks passed 4/4. Public Playwright passed 15/15 in development and 10/10 applicable in production with five development-only skips.
+- Production authentication tests passed 2/2 with isolated replica-set MongoDB and simulated SMS. Covered both onboarding journeys, unauthorized access, login, edit persistence, missing profile, retry, refresh and logout. An initial account confirmation assertion failed after adding the dashboard link. Separating the link from the message fixed the regression and the full rerun passed.
+- Layout and touch-target checks passed at 320, 360, 390, 768, 1024 and 1440 px. Automated axe checks passed on the tested screens. Physical devices, manual screen readers, live SMS and production infrastructure were not tested.
+
+## Pending steps
+
+Step 6.5 has not started. Retailer dashboard and verification, multiple-role eligibility, business permissions, live data feeds, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Voice controls remain presentation examples.

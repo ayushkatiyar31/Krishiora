@@ -12,6 +12,7 @@ import {
   AuthError,
   type Identity,
   type FarmerInput,
+  type FarmerProfile,
   type RetailerInput,
   type Challenge,
 } from "@/services/auth";
@@ -241,6 +242,26 @@ function session(origin: string) {
     },
     selectRole: (role: Identity["roles"][number]) =>
       changeAccount(() => api.selectRole(role)),
+    async readFarmer() {
+      const owner = state.user?.id;
+      try {
+        return await api.farmer();
+      } catch (error) {
+        if (error instanceof AuthError && [401, 403].includes(error.status)) {
+          await check();
+          if (
+            error.status === 401 &&
+            owner &&
+            state.user?.id === owner &&
+            state.user.permissions.includes("farmer-profile:read:self")
+          )
+            return api.farmer();
+        }
+        throw error;
+      }
+    },
+    updateFarmer: (data: FarmerProfile) =>
+      changeAccount(() => api.updateFarmer(data)),
     createFarmer: (data: FarmerInput) =>
       changeAccount(() => api.createFarmer(data)),
     createRetailer: (data: RetailerInput) =>

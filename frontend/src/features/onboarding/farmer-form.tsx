@@ -6,11 +6,12 @@ import { ProfileSteps } from "./profile-steps";
 import { TextInput, Select } from "@/components/ui/forms";
 import { languageLabels } from "@/config/messages";
 import type { Locale } from "@/i18n/locales";
-import { AuthError, type Identity } from "@/services/auth";
+import { AuthError, type FarmerProfile, type Identity } from "@/services/auth";
 import { RequireAccess } from "@/features/auth/access";
 import { useSession, farmerDraftKey } from "@/features/auth/session";
 import {
   activities,
+  fromProfile,
   fields,
   optional,
   restore,
@@ -25,7 +26,7 @@ export function FarmerOnboarding({ locale }: { locale: Locale }) {
   const t = useTranslations("auth");
   const complete = state.user?.permissions.includes("farmer-profile:read:self");
   useEffect(() => {
-    if (complete) window.location.replace("/" + locale + "/account");
+    if (complete) window.location.replace("/" + locale + "/farmer/dashboard");
   }, [complete, locale]);
   if (complete) return <p role="status">{t("loading")}</p>;
   return (
@@ -35,10 +36,22 @@ export function FarmerOnboarding({ locale }: { locale: Locale }) {
   );
 }
 
-function FarmerForm({ user, locale }: { user: Identity; locale: Locale }) {
+export function FarmerForm({
+  user,
+  locale,
+  profile,
+}: {
+  profile?: FarmerProfile;
+  user: Identity;
+  locale: Locale;
+}) {
   const { store } = useSession();
   const t = useTranslations("auth");
-  const [initial] = useState(() => restore(user));
+  const [initial] = useState(() =>
+    profile
+      ? { values: fromProfile(profile), step: 0, recovered: false }
+      : restore(user),
+  );
   const [values, setValues] = useState(initial.values);
   const [step, setStep] = useState(initial.step);
   const [errors, setErrors] = useState<Errors>({});
@@ -55,15 +68,16 @@ function FarmerForm({ user, locale }: { user: Identity; locale: Locale }) {
     setErrors({});
     setFailure("");
     try {
-      sessionStorage.setItem(
-        farmerDraftKey,
-        JSON.stringify({
-          id: user.id,
-          values: next,
-          step: nextStep,
-          until: Date.now() + 1800000,
-        }),
-      );
+      if (!profile)
+        sessionStorage.setItem(
+          farmerDraftKey,
+          JSON.stringify({
+            id: user.id,
+            values: next,
+            step: nextStep,
+            until: Date.now() + 1800000,
+          }),
+        );
     } catch {
       setStorage(false);
     }
@@ -101,18 +115,24 @@ function FarmerForm({ user, locale }: { user: Identity; locale: Locale }) {
     setBusy(true);
     setFailure("");
     try {
-      await store.createFarmer(data);
+      if (profile) {
+        await store.updateFarmer({ ...data, version: profile.version });
+        window.location.replace("/" + locale + "/farmer/dashboard#profile");
+      } else await store.createFarmer(data);
     } catch (e) {
       const code = e instanceof AuthError ? e.message : "";
-      const message = (
-        [
-          "NETWORK",
-          "TIMEOUT",
-          "RATE_LIMIT_EXCEEDED",
-          "AUTHENTICATION_REQUIRED",
-          "ACCESS_DENIED",
-        ] as const
-      ).find((k) => k === code);
+      const message =
+        profile && e instanceof AuthError && e.status === 409
+          ? "profileConflict"
+          : (
+              [
+                "NETWORK",
+                "TIMEOUT",
+                "RATE_LIMIT_EXCEEDED",
+                "AUTHENTICATION_REQUIRED",
+                "ACCESS_DENIED",
+              ] as const
+            ).find((k) => k === code);
       setFailure(
         t(
           message ??
@@ -140,6 +160,7 @@ function FarmerForm({ user, locale }: { user: Identity; locale: Locale }) {
   ];
   return (
     <ProfileSteps
+      editing={!!profile}
       locale={locale}
       step={step}
       headings={headings.map((key) => t(key))}
@@ -150,7 +171,9 @@ function FarmerForm({ user, locale }: { user: Identity; locale: Locale }) {
           ? "requiredNote"
           : step === 1
             ? "optionalNote"
-            : "profileConfirm",
+            : profile
+              ? "confirmEdit"
+              : "profileConfirm",
       )}
       recovered={initial.recovered}
       storage={storage}
@@ -158,7 +181,11 @@ function FarmerForm({ user, locale }: { user: Identity; locale: Locale }) {
       failure={failure}
       submit={submit}
       back={() => save(values, step - 1)}
-      skip={step === 1 ? () => save({ ...values, ...optional }, 2) : undefined}
+      skip={
+        !profile && step === 1
+          ? () => save({ ...values, ...optional }, 2)
+          : undefined
+      }
       rows={rows}
     >
       {step === 0 && (

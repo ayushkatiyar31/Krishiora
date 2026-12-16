@@ -1,5 +1,15 @@
 # Architecture
 
+## Farmer dashboard · Step 6.4
+
+The localized Next.js page at `/{locale}/farmer/dashboard` supplies public labels and module descriptions. The private view mounts after the session store restores `GET /api/v1/auth/me`. The login and role flows share the destination resolver. Farmer activation rechecks the identity before redirecting. The account page remains available for session management.
+
+The dashboard requires a verified ACTIVE identity with completed onboarding, FARMER as its only role and the self-read permission. A newly activated farmer may still hold an onboarding session. The API's live self-profile grants apply without expanding that session's business permissions. Express checks ownership and permissions independently of page navigation.
+
+- `GET /api/v1/onboarding/farmer` supplies the current farmer's profile, optional farm summary and edit version. The UI shows retry or missing-profile feedback when the read fails. Profile data stays in component memory keyed by user ID.
+- `?edit=1` reuses the farmer review form and requires the self-update permission. `PUT /api/v1/onboarding/farmer` sends a full versioned replacement with the existing CSRF header. Conflicts require reloading and reviewing the latest profile. Writes are never silently retried. See [OpenAPI](auth.openapi.json).
+- The shared dashboard layout places section links in a desktop sidebar or mobile bottom bar. The existing public service registry feeds nine informational disclosures. Weather, market prices and notifications have no data feeds yet.
+
 The responsive Next.js client and Express REST service have separate npm lockfiles and build independently. Keep business logic in a modular monolith within the API. Introduce modules as their development steps arrive. Public homepage content remains available independently of optional account checks.
 
 ## Frontend

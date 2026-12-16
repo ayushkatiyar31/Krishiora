@@ -13,6 +13,7 @@ export function ProfileSteps({
   Icon,
   title,
   description,
+  editing = false,
   retailer = false,
   recovered,
   storage,
@@ -30,6 +31,7 @@ export function ProfileSteps({
   Icon: LucideIcon;
   title: RefObject<HTMLHeadingElement | null>;
   description: string;
+  editing?: boolean;
   retailer?: boolean;
   recovered: boolean;
   storage: boolean;
@@ -47,7 +49,13 @@ export function ProfileSteps({
     <section className="w-full min-w-0 max-w-xl text-left">
       <div className="mb-5 flex items-center justify-between gap-3">
         <h1 className="section-title">
-          {t(retailer ? "retailerTitle" : "farmerTitle")}
+          {t(
+            editing
+              ? "editProfile"
+              : retailer
+                ? "retailerTitle"
+                : "farmerTitle",
+          )}
         </h1>
         <span
           role="status"
@@ -104,7 +112,9 @@ export function ProfileSteps({
             ))}
           </dl>
         )}
-        <p className="caption">{t(storage ? "draftNote" : "noStorage")}</p>
+        <p className="caption">
+          {t(editing ? "editNote" : storage ? "draftNote" : "noStorage")}
+        </p>
         {failure && <FieldError id="profile-error">{failure}</FieldError>}
         <div className="flex flex-wrap gap-3">
           {step > 0 && (
@@ -122,16 +132,26 @@ export function ProfileSteps({
             type="submit"
             loading={busy}
           >
-            {t(busy ? "profileBusy" : review ? "saveProfile" : "continueRole")}
+            {t(
+              busy
+                ? "profileBusy"
+                : review
+                  ? editing
+                    ? "saveChanges"
+                    : "saveProfile"
+                  : "continueRole",
+            )}
           </Button>
         </div>
       </form>
       <div className="mt-3 text-center">
         <a
           className="font-semibold text-primary underline"
-          href={"/" + locale + "/account"}
+          href={
+            "/" + locale + (editing ? "/farmer/dashboard#profile" : "/account")
+          }
         >
-          {t("account")}
+          {t(editing ? "cancel" : "account")}
         </a>
       </div>
     </section>

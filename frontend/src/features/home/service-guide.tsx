@@ -1,37 +1,13 @@
 import Link from "next/link";
 import { localizedPath } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/locales";
-import {
-  Sprout,
-  MessagesSquare,
-  Handshake,
-  ChartNoAxesCombined,
-  BookOpenCheck,
-  Store,
-  Wallet,
-  ShieldCheck,
-  Truck,
-  type LucideIcon,
-} from "lucide-react";
+import { services } from "./services";
 import { buttonVariants } from "@/components/ui/button";
 import { FeatureCard } from "@/components/shared";
 import { Badge } from "@/components/ui/display";
 import type { HomeContent } from "./content";
 
 type Topic = keyof HomeContent["filters"];
-type Service = keyof HomeContent["modules"];
-const services: [Service, Exclude<Topic, "all">, LucideIcon][] = [
-  ["saathi", "care", MessagesSquare],
-  ["bazaar", "trade", Store],
-  ["profit", "manage", Wallet],
-  ["twin", "plan", Sprout],
-  ["demand", "plan", ChartNoAxesCombined],
-  ["connect", "trade", Handshake],
-  ["rescue", "trade", Truck],
-  ["shield", "manage", ShieldCheck],
-  ["brain", "care", BookOpenCheck],
-];
-
 export function ServiceGuide({
   locale,
   initialTopic,

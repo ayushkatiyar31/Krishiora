@@ -1,5 +1,7 @@
 # Krishiora internationalization
 
+The farmer dashboard at /hi/farmer/dashboard and /en/farmer/dashboard uses the auth catalog and reuses the homepage's localized module descriptions. The language switch keeps the current path and query. Profile names, locations and crops display as entered. Changing the interface language does not update the stored profile preference. Confirm edits before switching languages.
+
 ## Request flow
 
 - Supported public locales are Hindi (`hi`) and English (`en`). The default is Hindi, even when the browser prefers English.
