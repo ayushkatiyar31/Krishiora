@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowUp } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -9,19 +10,18 @@ import type { Locale } from "@/i18n/locales";
 import { MobileMenu } from "./mobile-menu";
 import { AccountLink } from "@/features/auth/account-link";
 
-import { paths, type PublicPage } from "./routes";
+import { PublicLink } from "./public-link";
+import { paths } from "./routes";
 import { localizedPath } from "@/i18n/navigation";
-type SiteProps = { page: PublicPage; locale: Locale; content: HomeContent };
+type SiteProps = { locale: Locale; content: HomeContent };
 const links = ["top", "services", "farmers", "retailers", "about"] as const;
 
 function Navigation({
   content: t,
   locale,
-  page,
   footer = false,
 }: {
   locale: Locale;
-  page: PublicPage;
   content: HomeContent;
   footer?: boolean;
 }) {
@@ -29,24 +29,27 @@ function Navigation({
     <nav
       aria-label={footer ? t.footerNav : t.nav}
       className={
-        footer ? "flex flex-wrap gap-x-6" : "grid lg:flex lg:gap-4 xl:gap-7"
+        footer
+          ? "mt-4 flex flex-wrap gap-x-6"
+          : "grid lg:flex lg:gap-4 xl:gap-7"
       }
     >
       {(footer ? [...links, "faq" as const] : links).map((id) => (
-        <a
+        <PublicLink
           key={id}
-          href={id === "faq" ? "#faq" : localizedPath(locale, paths[id])}
-          aria-current={page === id ? "page" : undefined}
-          className="site-link justify-start font-semibold"
-        >
-          {t[id]}
-        </a>
+          label={t[id]}
+          href={
+            id === "faq"
+              ? localizedPath(locale, paths.about) + "#faq"
+              : localizedPath(locale, paths[id])
+          }
+        />
       ))}
     </nav>
   );
 }
 
-export function SiteHeader({ locale, content: t, page }: SiteProps) {
+export function SiteHeader({ locale, content: t }: SiteProps) {
   return (
     <header id="top" className="relative z-10 border-b border-border bg-card">
       <div className="site-width flex flex-wrap items-center justify-between gap-1 py-3 lg:py-4">
@@ -57,7 +60,7 @@ export function SiteHeader({ locale, content: t, page }: SiteProps) {
           <KrishioraLogo locale={locale} className="w-8 sm:w-11" />
         </a>
         <div className="hidden lg:block">
-          <Navigation locale={locale} page={page} content={t} />
+          <Navigation locale={locale} content={t} />
         </div>
         <div className="flex items-center gap-1 sm:gap-3">
           <div className="hidden sm:block">
@@ -69,7 +72,7 @@ export function SiteHeader({ locale, content: t, page }: SiteProps) {
             labels={languageLabels}
           />
           <MobileMenu label={t.menu}>
-            <Navigation locale={locale} page={page} content={t} />
+            <Navigation locale={locale} content={t} />
             <div className="sm:hidden">
               <AccountLink locale={locale} header />
             </div>
@@ -80,7 +83,7 @@ export function SiteHeader({ locale, content: t, page }: SiteProps) {
   );
 }
 
-export async function SiteFooter({ locale, content: t, page }: SiteProps) {
+export async function SiteFooter({ locale, content: t }: SiteProps) {
   const footer = await getTranslations("footer");
   return (
     <footer className="border-t border-border">
@@ -93,19 +96,19 @@ export async function SiteFooter({ locale, content: t, page }: SiteProps) {
             labels={languageLabels}
           />
         </div>
-        <p className="secondary-copy my-4 max-w-2xl">{t.description}</p>
-        <Navigation locale={locale} page={page} content={t} footer />
+        <Navigation locale={locale} content={t} footer />
         <div className="cluster mt-5 justify-between border-t border-border pt-4">
           <small className="caption">
             {footer("copyright", { year: String(new Date().getFullYear()) })}
           </small>
-          <a
+          <Link
+            prefetch={false}
             href="#top"
             className="gap-2 font-semibold text-primary hover:underline"
           >
             {t.back}
             <ArrowUp aria-hidden size={18} />
-          </a>
+          </Link>
         </div>
       </PageContainer>
     </footer>

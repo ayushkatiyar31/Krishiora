@@ -10,7 +10,6 @@ import {
   regionalLocales,
 } from "@/i18n/locales";
 import { localizedPath } from "@/i18n/navigation";
-import { Homepage } from "@/features/home/homepage";
 
 export async function publicMetadata(page: PublicPage): Promise<Metadata> {
   const locale = await getLocale();
@@ -26,7 +25,7 @@ export async function publicMetadata(page: PublicPage): Promise<Metadata> {
       : page === "retailers"
         ? landing.retailerIntro
         : page === "services"
-          ? landing.status
+          ? landing.serviceSeo
           : landing.description;
   const origin =
     process.env.SITE_ORIGIN ||
@@ -69,28 +68,8 @@ export async function publicMetadata(page: PublicPage): Promise<Metadata> {
   };
 }
 
-export async function PublicView({
-  page,
-  topic,
-}: {
-  page: PublicPage;
-  topic?: string | string[];
-}) {
+export async function publicContent() {
   const locale = await getLocale();
   if (!isLocale(locale)) notFound();
-  const initialTopic =
-    topic === "plan" ||
-    topic === "care" ||
-    topic === "trade" ||
-    topic === "manage"
-      ? topic
-      : "all";
-  return (
-    <Homepage
-      locale={locale}
-      page={page}
-      content={(await getMessages()).landing}
-      initialTopic={initialTopic}
-    />
-  );
+  return { locale, content: (await getMessages()).landing };
 }

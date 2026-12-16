@@ -50,12 +50,12 @@
     line-height: 1.35;
   }
   @media (hover: hover) {
-    .service-card:hover .panel,
+    .service-card:is(:hover, :focus-within) .panel,
     .action-control:not(:disabled):hover {
       box-shadow: 0 8px 22px
         color-mix(in srgb, var(--color-ink) 10%, transparent);
     }
-    .service-card:hover .panel {
+    .service-card:is(:hover, :focus-within) .panel {
       border-color: var(--color-pressed);
     }
     .service-card:hover .panel > svg {
@@ -70,7 +70,7 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     .site-enter {
-      animation: site-arrive 350ms ease-out;
+      animation: site-arrive 240ms ease-out;
     }
     .site-link::after,
     .service-card .panel,
@@ -106,8 +106,8 @@
   }
   @keyframes site-arrive {
     from {
-      opacity: 0.5;
-      translate: 0 7px;
+      opacity: 0.72;
+      translate: 0 4px;
     }
     to {
       opacity: 1;

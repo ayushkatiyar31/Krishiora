@@ -652,6 +652,7 @@ test(
     await returningLoginInHindi();
     async function returningLoginInHindi() {
       await page.goto("/hi");
+      await page.locator('main a[href="/hi/retailers"]').click();
       await page
         .locator('#retailers a[href="/hi/login?audience=retailer"]')
         .click();

@@ -1,7 +1,0 @@
-import { publicMetadata, PublicView } from "@/features/home/public-page";
-export function generateMetadata() {
-  return publicMetadata("farmers");
-}
-export default async function Page() {
-  return <PublicView page="farmers" />;
-}

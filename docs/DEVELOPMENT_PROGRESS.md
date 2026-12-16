@@ -205,6 +205,15 @@ The wider fluid container aligns header, hero and page sections. Typography, act
 
 - The public header now passes the active locale to the logo. Frontend lint, types and build passed. The combined browser run was interrupted. The targeted 320 px keyboard test passed on rerun, including Hindi to English and back, with the correct brand name.
 
+## Multi-page public website - 16 December 2026
+
+Moved all five public pages under the App Router (public) group without changing their URLs. The shared layout owns the localized header, footer, skip link and current-page indication. The template applies a short transition unless reduced motion is preferred. Hindi and English homepages now show the illustrated hero, two audience actions and three linked highlights. No full catalog, checklists or FAQ appear on Home.
+
+- /services owns topic filters and the nine planned modules. Locale-root topic bookmarks redirect there. /farmers and /retailers own their respective benefits, profile checklists and login actions. /about owns the proposed workflow, principles and FAQ. The footer links to the FAQ there.
+- Both apps passed lint, type checks and production builds after an unused import was removed. Backend tests passed 41/41, compiled smoke 1/1 and translation checks 5/5. Browser authentication passed 2/2 with isolated MongoDB and simulated SMS, including the retailer journey via its dedicated page. Physical devices and manual screen readers were not tested.
+
+- Initial tests exposed a language-switch timing race and an incorrect Back destination after keyboard skip navigation. The tests now confirm Home has loaded before switching languages. Skip moves focus without creating another history entry. All 22 development Playwright tests passed across runs, including the three corrected cases. Final production Playwright passed 17/17 applicable tests with five development-only skips. Verified reduced motion, automated accessibility, metadata, filters, locale persistence and keyboard history. Reviewed screenshots at 320, 768 and 1440 px.
+
 ## Pending steps
 
 Step 7.1 has not started. Privileged authentication and authorization, Retailer verification, multiple-role eligibility, business permissions, live data feeds, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Voice controls remain presentation examples.

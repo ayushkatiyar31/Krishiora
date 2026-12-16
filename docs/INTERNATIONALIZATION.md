@@ -7,7 +7,7 @@ The farmer dashboard at /hi/farmer/dashboard and /en/farmer/dashboard uses the a
 ## Request flow
 
 - Supported public locales are Hindi (`hi`) and English (`en`). The default is Hindi, even when the browser prefers English.
-- A request for `/` receives a temporary, uncached redirect to the saved language or `/hi`. Old links such as `/?lang=en&topic=trade` redirect to `/en?topic=trade`. Explicit URL prefixes always win.
+- A request for `/` receives a temporary, uncached redirect to the saved language or `/hi`. Old links such as `/?lang=en&topic=trade` resolve to `/en/services?topic=trade` via the locale root. Bookmarked topic queries on the locale root redirect to the service guide. Explicit URL prefixes always win.
 - Next.js runs `src/proxy.ts` before routing. It derives the locale from the path and supplies an internal request header to `src/i18n/request.ts`. The next-intl request config validates the locale, selects the catalog and sets the Indian time zone. The root layout renders the correct HTML language on the server.
 - The `krishiora_locale` preference cookie lasts one year, has path `/`, uses HttpOnly and SameSite=Lax, and uses Secure over HTTPS. All five public pages, login, role selection, farmer onboarding, retailer onboarding and account document visits save the selected locale. Login also accepts a client-side locale navigation so the in-memory challenge survives. Prefetches are excluded. Clearing site data removes the preference.
 - Unknown locales and unimplemented paths return 404. The bilingual development preview remains at `/design-system` and returns 404 in production.
@@ -29,7 +29,7 @@ The UTF-8 catalogs in `frontend/messages` are assembled in `src/config/messages.
 | Namespace | Responsibility |
 | --- | --- |
 | brand, common | Identity, taglines and common actions |
-| landing | Homepage text in home/hi.json and home/en.json, including modules, filters, audience benefits, workflow, trust and questions |
+| landing | Public page text in home/hi.json and home/en.json, including modules, filters, audience benefits, workflow, trust and questions |
 | ui | Reusable labels, validation, actions, statuses, accessibility text and bilingual preview samples |
 | errors, seo, footer | Missing pages, page titles and copyright |
 

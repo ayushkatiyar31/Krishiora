@@ -33,7 +33,7 @@ test("root defaults to Hindi, honors legacy links and rejects unknown routes", a
   expect(first.headers().location).toMatch(/\/hi\?topic=trade$/);
   expect((await request.get("/favicon.ico")).status()).toBe(200);
   expect((await request.get("/?lang=en&topic=care")).url()).toMatch(
-    /\/en\?topic=care$/,
+    /\/en\/services\?topic=care$/,
   );
   expect((await request.get("/")).url()).toMatch(/\/en$/);
   for (const path of ["/hi/login", "/hi/account", "/en/login", "/en/account"]) {
@@ -84,17 +84,12 @@ test("locale documents, metadata and translated content", async ({
     const main = await page.locator("main").textContent();
     for (const text of [
       t.intro,
-      t.status,
-      t.farmerIntro,
-      ...t.farmerBenefits,
-      t.retailerIntro,
-      ...t.retailerBenefits,
-      t.work,
-      ...t.steps.flat(),
-      ...t.principleList.flat(),
-      ...t.questions.flat(),
-      ...Object.values(t.modules).flat(),
-      ...Object.values(t.filters),
+      t.highlights,
+      t.planSummary,
+      t.careSummary,
+      t.tradeSummary,
+      t.farmerCta,
+      t.retailerCta,
     ]) {
       expect(main).toContain(text);
     }
@@ -114,7 +109,7 @@ test("mobile keyboard switch preserves the page, query, anchor and history", asy
   page.on("console", (msg) => {
     if (["warning", "error"].includes(msg.type())) errors.push(msg.text());
   });
-  const suffix = "?topic=trade&ref=a&ref=b#services";
+  const suffix = "/services?topic=trade&ref=a&ref=b#services";
   const logo = page.getByRole("banner").locator("a").first();
   await page.goto("/hi" + suffix);
   await expect(logo).toHaveAccessibleName(messages.hi.brand.name);

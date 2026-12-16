@@ -10,6 +10,7 @@ for (const [locale, content] of [
   test(`homepage navigation, filters and disclosures in ${locale}`, async ({
     page,
   }) => {
+    test.setTimeout(120000);
     const errors: string[] = [];
     page.on("console", (message) => {
       if (message.type() === "error" || message.type() === "warning")
@@ -24,32 +25,13 @@ for (const [locale, content] of [
       content.headline.join(" "),
     );
     const entries = page.locator("#services article");
-    await expect(entries).toHaveCount(9);
-    for (const [key, [title, description]] of Object.entries(content.modules)) {
-      const card = entries.filter({ hasText: title });
-      await expect(card.getByText(description, { exact: true })).toBeVisible();
-      await expect(card.getByText(content.upcoming)).toBeVisible();
-      await expect(
-        card.getByText("Krishiora " + key[0].toUpperCase() + key.slice(1)),
-      ).toBeVisible();
-    }
-    const bazaar = entries.filter({ hasText: "Krishiora Bazaar" });
-    await bazaar.hover();
-    await expect
-      .poll(() =>
-        bazaar.locator("svg").evaluate((icon) => {
-          const style = getComputedStyle(icon);
-          const tint = document.createElement("span");
-          tint.style.backgroundColor = "var(--color-tint)";
-          document.body.append(tint);
-          const expected = getComputedStyle(tint).backgroundColor;
-          tint.remove();
-          return (
-            style.backgroundColor === expected && style.stroke !== expected
-          );
-        }),
-      )
-      .toBe(true);
+    await expect(page.locator("main .service-card")).toHaveCount(3);
+    await expect(
+      page.locator(
+        "main #faq,main #services,main #about,main #farmers,main #retailers",
+      ),
+    ).toHaveCount(0);
+    await expect(page.getByText(content.highlights)).toBeVisible();
     const header = page.getByRole("banner");
     const menu = header.locator("summary");
     for (const width of [320, 360, 390, 768, 1024, 1440]) {
@@ -123,6 +105,32 @@ for (const [locale, content] of [
     await header
       .getByRole("link", { name: content.services, exact: true })
       .click();
+    await expect(entries).toHaveCount(9);
+    for (const [key, [title, description]] of Object.entries(content.modules)) {
+      const card = entries.filter({ hasText: title });
+      await expect(card.getByText(description, { exact: true })).toBeVisible();
+      await expect(card.getByText(content.upcoming)).toBeVisible();
+      await expect(
+        card.getByText("Krishiora " + key[0].toUpperCase() + key.slice(1)),
+      ).toBeVisible();
+    }
+    const bazaar = entries.filter({ hasText: "Krishiora Bazaar" });
+    await bazaar.hover();
+    await expect
+      .poll(() =>
+        bazaar.locator("svg").evaluate((icon) => {
+          const style = getComputedStyle(icon);
+          const tint = document.createElement("span");
+          tint.style.backgroundColor = "var(--color-tint)";
+          document.body.append(tint);
+          const expected = getComputedStyle(tint).backgroundColor;
+          tint.remove();
+          return (
+            style.backgroundColor === expected && style.stroke !== expected
+          );
+        }),
+      )
+      .toBe(true);
     const totals = { plan: 2, care: 2, trade: 3, manage: 2, all: 9 };
     for (const key of ["plan", "care", "trade", "manage", "all"] as const) {
       const filter = page.getByRole("link", {
@@ -138,7 +146,7 @@ for (const [locale, content] of [
     }
     await expect(page.getByText(content.modules.twin[1])).toBeVisible();
     await page.getByRole("link", { name: content.faq }).click();
-    await expect(page).toHaveURL("/" + locale + "/services?topic=all#faq");
+    await expect(page).toHaveURL("/" + locale + "/about#faq");
     await expect(page.locator("#faq details")).toHaveCount(8);
     for (const [question, answer] of content.questions) {
       const summary = page.getByText(question, { exact: true });
@@ -151,7 +159,12 @@ for (const [locale, content] of [
     await page.getByRole("link", { name: content.back }).click();
     await expect(page).toHaveURL(/#top$/);
     await header.getByRole("link", { name: content.top, exact: true }).click();
+    await expect(page).toHaveURL("/" + locale);
+    await expect(page.locator("h1")).toHaveText(content.headline.join(" "));
     const other = locale === "hi" ? en : hi;
+    await expect(
+      header.getByRole("link", { name: other.language }),
+    ).toHaveAttribute("href", locale === "hi" ? "/en" : "/hi");
     await header.getByRole("link", { name: other.language }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       other.headline.join(" "),
@@ -167,6 +180,7 @@ test("homepage works without JavaScript and falls back to Hindi", async ({
   const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
   await page.goto("/?lang=unknown");
   await expect(page.getByText(hi.farmerCta)).toBeVisible();
+  await page.getByRole("link", { name: hi.filters.all, exact: true }).click();
   await expect(page.getByText(hi.modules.twin[1])).toBeVisible();
   await page.getByRole("link", { name: hi.filters.trade }).click();
   await expect(page.locator("#services article")).toHaveCount(3);
@@ -223,6 +237,26 @@ for (const [locale, copy] of [
               page.locator("header nav:visible [aria-current=page]"),
             ).toHaveText(copy[path]);
         }
+        const details = {
+          farmers: [
+            copy.farmerIntro,
+            ...copy.farmerBenefits,
+            copy.farmerChecklist,
+          ],
+          retailers: [
+            copy.retailerIntro,
+            ...copy.retailerBenefits,
+            copy.retailerChecklist,
+          ],
+          about: [
+            ...copy.steps.flat(),
+            ...copy.principleList.flat(),
+            ...copy.questions.flat(),
+          ],
+          services: [copy.status, ...Object.values(copy.modules).flat()],
+        }[path];
+        const main = await page.locator("main").textContent();
+        for (const text of details) expect(main).toContain(text);
         const result = await new AxeBuilder({ page }).analyze();
         expect(
           result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
@@ -231,6 +265,34 @@ for (const [locale, copy] of [
     },
   );
 }
+test("homepage shortcuts open the correct guide without losing the shared header", async ({
+  page,
+}) => {
+  await page.goto("/en");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: en.skip })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  for (const topic of ["plan", "care", "trade"] as const) {
+    const card = page.locator(
+      'main .service-card a[href="/en/services?topic=' + topic + '"]',
+    );
+    await card.press("Enter");
+    await expect(page).toHaveURL("/en/services?topic=" + topic);
+    await expect(page.locator("#services article")).toHaveCount(
+      topic === "trade" ? 3 : 2,
+    );
+    await expect(
+      page.getByRole("link", { name: en.filters[topic], exact: true }),
+    ).toHaveAttribute("aria-current", "true");
+    await page.goBack();
+    await expect(page).toHaveURL("/en");
+    await expect(page.locator("h1")).toHaveText(en.headline.join(" "));
+    await expect(page.locator("main .service-card")).toHaveCount(3);
+  }
+  await page.goto("/hi?topic=plan&ref=saved#services");
+  await expect(page).toHaveURL("/hi/services?topic=plan&ref=saved#services");
+});
 test("services language change preserves filter and history", async ({
   page,
 }) => {

@@ -1,22 +1,19 @@
+import Link from "next/link";
 import {
-  ChevronDown,
   Leaf,
-  Scale,
-  ShieldCheck,
-  UserCheck,
-  Handshake,
   Store,
   Sprout,
+  ArrowRight,
+  CalendarDays,
+  Flower2,
+  Handshake,
 } from "lucide-react";
-import { paths, type PublicPage } from "./routes";
-import { SiteHeader, SiteFooter } from "./navigation";
-import { Audiences } from "./audiences";
+import { paths } from "./routes";
 import { PageContainer, SectionHeading } from "@/components/shared";
 import { buttonVariants } from "@/components/ui/button";
 import type { HomeContent } from "./content";
 import type { Locale } from "@/i18n/locales";
 import { Landscape } from "./landscape";
-import { ServiceGuide } from "./service-guide";
 
 function Hero({
   content: t,
@@ -27,8 +24,8 @@ function Hero({
 }) {
   return (
     <section className="relative isolate overflow-hidden">
-      <div className="site-width flex items-center pt-8 md:min-h-[29rem] md:pt-8 md:pb-16 lg:min-h-[clamp(32rem,38vw,40rem)]">
-        <div className="site-enter max-w-xl md:w-[49%]">
+      <div className="site-width flex items-center pt-8 md:min-h-[27rem] md:pt-9 md:pb-16 lg:min-h-[clamp(30rem,36vw,37rem)]">
+        <div className="max-w-xl md:w-[49%]">
           <p className="mb-4 inline-flex items-center gap-2 font-semibold text-primary">
             <Leaf aria-hidden size={20} />
             {t.welcome}
@@ -51,7 +48,8 @@ function Hero({
             {t.intro}
           </p>
           <div className="flex flex-wrap gap-2 lg:gap-3 md:max-lg:[&_a]:px-3 md:max-lg:[&_a]:text-sm">
-            <a
+            <Link
+              prefetch={false}
               href={"/" + locale + paths.farmers}
               className={buttonVariants({
                 className: "px-5 min-h-12 hover:bg-hover max-[400px]:w-full",
@@ -59,8 +57,9 @@ function Hero({
             >
               <Sprout aria-hidden />
               {t.farmerCta}
-            </a>
-            <a
+            </Link>
+            <Link
+              prefetch={false}
               href={"/" + locale + paths.retailers}
               className={buttonVariants({
                 variant: "outline",
@@ -70,7 +69,7 @@ function Hero({
             >
               <Store aria-hidden />
               {t.retailerCta}
-            </a>
+            </Link>
           </div>
         </div>
       </div>
@@ -84,100 +83,58 @@ function Hero({
   );
 }
 
-const principleIcons = [Scale, UserCheck, ShieldCheck, Handshake];
+const highlights = [
+  ["plan", "planSummary", CalendarDays],
+  ["care", "careSummary", Flower2],
+  ["trade", "tradeSummary", Handshake],
+] as const;
 export function Homepage({
-  locale,
   content: t,
-  page,
-  initialTopic,
+  locale,
 }: {
-  locale: Locale;
   content: HomeContent;
-  page: PublicPage;
-  initialTopic: keyof HomeContent["filters"];
+  locale: Locale;
 }) {
   return (
-    <div lang={locale} className="public-site">
-      <SiteHeader page={page} locale={locale} content={t} />
-      <main>
-        {page === "top" && <Hero content={t} locale={locale} />}
-        {(page === "services" || page === "top") && (
-          <section id="services" tabIndex={-1}>
-            <PageContainer>
-              {page === "services" ? (
-                <div className="site-enter">
-                  <h1 className="font-semibold text-primary">{t.services}</h1>
-                  <h2 className="page-title mt-2">{t.title}</h2>
-                </div>
-              ) : (
-                <SectionHeading>{t.title}</SectionHeading>
-              )}
-              <p className="secondary-copy mt-2">{t.status}</p>
-              <ServiceGuide
-                path={paths[page]}
-                locale={locale}
-                initialTopic={initialTopic}
-                filters={t.filters}
-                filter={t.filter}
-                modules={t.modules}
-                count={t.count}
-                upcoming={t.upcoming}
-              />
-            </PageContainer>
-          </section>
-        )}
-        <Audiences page={page} content={t} locale={locale} />
-        {(page === "top" || page === "about") && (
-          <section id="principles" className="bg-secondary">
-            <PageContainer>
-              <SectionHeading>{t.trust}</SectionHeading>
-              <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                {t.principleList.map(([title, body], i) => {
-                  const Icon = principleIcons[i];
-                  return (
-                    <div key={title}>
-                      <Icon
-                        aria-hidden
-                        className="mb-2 text-primary"
-                        size={28}
-                      />
-                      <h3 className="card-title">{title}</h3>
-                      <p className="mt-1">{body}</p>
-                    </div>
-                  );
-                })}
-              </div>
-            </PageContainer>
-          </section>
-        )}
-        <section id="faq" className="bg-card">
-          <PageContainer>
-            <div className="grid gap-4 md:grid-cols-[1fr_2fr]">
-              <SectionHeading>{t.faq}</SectionHeading>
-              <div className="divide-y divide-border">
-                {t.questions.map(([question, answer], index) => (
-                  <details key={question} className="group">
-                    <summary className="flex min-h-12 hover:text-primary cursor-pointer list-none items-center justify-between gap-4 py-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
-                      {question}
-                      <ChevronDown
-                        aria-hidden
-                        className="shrink-0 text-primary group-open:rotate-180"
-                      />
-                    </summary>
-                    <p
-                      id={index === 4 ? "joining" : undefined}
-                      className="secondary-copy pb-5 scroll-mt-28"
-                    >
-                      {answer}
-                    </p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </PageContainer>
-        </section>
-      </main>
-      <SiteFooter page={page} locale={locale} content={t} />
-    </div>
+    <>
+      <Hero content={t} locale={locale} />
+      <section>
+        <PageContainer>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SectionHeading>{t.highlights}</SectionHeading>
+            <Link
+              prefetch={false}
+              href={"/" + locale + paths.services}
+              className="site-link gap-2 font-semibold text-primary"
+            >
+              {t.filters.all}
+              <ArrowRight size={18} aria-hidden />
+            </Link>
+          </div>
+          <ul className="mt-5 grid gap-4 md:grid-cols-3">
+            {highlights.map(([topic, key, Icon]) => (
+              <li key={topic} className="service-card">
+                <Link
+                  prefetch={false}
+                  href={"/" + locale + paths.services + "?topic=" + topic}
+                  className="panel block h-full text-left"
+                >
+                  <Icon aria-hidden className="mb-4 text-primary" />
+                  <h3 className="card-title flex items-center justify-between gap-2">
+                    {t.filters[topic]}
+                    <ArrowRight
+                      aria-hidden
+                      className="shrink-0 text-primary"
+                      size={20}
+                    />
+                  </h3>
+                  <p className="secondary-copy mt-2">{t[key]}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </PageContainer>
+      </section>
+    </>
   );
 }

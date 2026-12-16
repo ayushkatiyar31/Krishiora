@@ -27,6 +27,15 @@ export function proxy(request: NextRequest) {
     return redirect;
   }
 
+  // Preserve bookmarked filters from the former homepage guide.
+  if (
+    isLocale(segment) &&
+    url.pathname === "/" + segment &&
+    url.searchParams.has("topic")
+  ) {
+    url.pathname += paths.services;
+    return NextResponse.redirect(url);
+  }
   const headers = new Headers(request.headers);
   headers.set(localeHeader, isLocale(segment) ? segment : defaultLocale);
   const response = NextResponse.next({ request: { headers } });
