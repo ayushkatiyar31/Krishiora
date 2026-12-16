@@ -180,6 +180,14 @@ Implemented /hi/retailer/dashboard and /en/retailer/dashboard for verified-phone
 - Production browser authentication passed 2/2 with isolated replica-set MongoDB and simulated SMS. Covered both dashboards, role restrictions, onboarding, saved edits, stale version rejection, preservation of the UNVERIFIED status, language changes and logout. Layout and touch checks covered 320, 360, 390, 768, 1024 and 1440 px. Automated axe checks passed on tested screens.
 - Public production Playwright passed 10 applicable tests with five development-only skips. The combined shell command exited nonzero despite passing counts. A direct development rerun passed 15/15 with exit code 0. Physical devices, manual screen readers, commercial SMS and deployed infrastructure were not tested.
 
+## Step 6.6 - Admin dashboard foundation - 16 December 2026
+
+Completed the Hindi and English layout using the shared dashboard frame. All nine areas are marked upcoming. No records, statistics, administrative operations, login mechanisms or new grants were introduced. The /hi/admin/dashboard and /en/admin/dashboard server pages always return 404 pending stronger administrator authentication. Only Playwright renders the isolated fixture. See [architecture](ARCHITECTURE.md) and [authorization](AUTHORIZATION.md).
+
+- Both applications passed ESLint, TypeScript and production builds. Backend tests passed 41/41, compiled smoke 1/1, translations 5/5 and production browser authentication 2/2 using disposable MongoDB and simulated SMS. Farmer and retailer regressions passed. Signed-out requests, claimed admin roles and both ordinary session types were denied.
+- Production Playwright passed 13 applicable tests with five development-only skips. Development passed 17/18 initially. The unknown-locale routing test timed out during concurrent suites and passed alone in 9.9 seconds with the same timeout.
+- The isolated bilingual layout passed keyboard navigation, touch size and overflow checks at widths from 320 to 1440 px, with axe at 320 and 1440 px. Physical devices and manual screen readers remain unverified. Real admin sign-in is intentionally unavailable.
+
 ## Pending steps
 
-Step 6.6 has not started. Retailer verification, multiple-role eligibility, business permissions, live data feeds, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Voice controls remain presentation examples.
+Step 7 has not started. Privileged authentication and authorization, Retailer verification, multiple-role eligibility, business permissions, live data feeds, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Voice controls remain presentation examples.

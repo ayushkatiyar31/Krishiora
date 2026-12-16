@@ -435,6 +435,10 @@ test(
     await forbiddenShop.goto("/hi/retailer/dashboard?edit=1");
     await text(hi.ACCESS_DENIED, forbiddenShop);
     assert.equal(await forbiddenShop.locator("form").count(), 0);
+    assert.equal(
+      (await context.request.get("/hi/admin/dashboard")).status(),
+      404,
+    );
     await forbiddenShop.close();
     await text("2.5 " + en.ACRE);
     await text(en.CROPS);
@@ -739,6 +743,10 @@ test(
       await denied.goto("/en/farmer/dashboard?edit=1");
       await text(en.ACCESS_DENIED, denied);
       assert.equal(await denied.locator("form").count(), 0);
+      assert.equal(
+        (await context.request.get("/en/admin/dashboard?role=ADMIN")).status(),
+        404,
+      );
       await denied.close();
       await text(en.ACTIVE);
       assert.equal(page.url(), origin + "/en/retailer/dashboard");

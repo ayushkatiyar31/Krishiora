@@ -4,6 +4,12 @@
 
 Authentication verifies the signed access cookie and resolves the live session and user. Authorization checks whether that identity may perform a specific action on a specific record. The Express API makes the decision. Neither a JWT role claim nor browser state is a source of privileges. See [authentication](AUTHENTICATION.md) and [OpenAPI](auth.openapi.json).
 
+## Administrative routes - Step 6.6
+
+Both /hi/admin/dashboard and /en/admin/dashboard return HTTP 404 for every caller, including signed-in users. The server does not consult role hints, query parameters or preview flags. The ADMIN role alone cannot authorize a session. SMS authentication continues to exclude privileged and mixed roles, and public role selection continues to allow only FARMER or RETAILER.
+
+The isolated layout has no account records, audit events, analytics data or management endpoints. Before opening either route, implement stronger administrator authentication and require an active ADMIN identity with a live privileged session and explicit server-side permissions. Enforce authorization independently for any future API. A client-side role check cannot grant access.
+
 ## Current grants
 
 backend/src/modules/authorization/policy.ts derives two baseline grants from the live identity. account:read:self reads the account and sessions:revoke:self terminates its sessions across devices. A temporary third grant, onboarding:select-role:self, permits [initial role selection](ONBOARDING.md). No wildcard or administrative grant is recognized.

@@ -1,5 +1,13 @@
 # Architecture
 
+## Admin dashboard foundation
+
+The localized /hi/admin/dashboard and /en/admin/dashboard pages call notFound() on the server. Neither imports the admin view. There is no administrator API or privileged session in this step. See [authorization](AUTHORIZATION.md).
+
+DashboardFrame holds the branded header, desktop sidebar and mobile navigation. DashboardLayout supplies the existing language and session controls for farmers and retailers. AdminDashboard is an isolated presentation component with its own messages/admin catalogs. It groups nine planned areas under people, services and platform. Section links navigate within the document. Upcoming items have no data, counts or actions.
+
+Run npx playwright test tests/admin.spec.ts in frontend. Playwright renders the component with React static markup and application styles, then serves the fixture only inside the test page. No fixture URL or preview mode is installed in Next.js. The test supplies language links without creating accounts or sessions.
+
 ## Retailer dashboard
 
 The localized /{locale}/retailer/dashboard route uses the shared DashboardLayout, profile loading hook and session store. Public page metadata contains no shop data. Login and completed onboarding lead to the dashboard for a phone-verified ACTIVE account with completed onboarding, RETAILER as its sole role and retailer-profile:read:self. The existing onboarding session may use its live self-profile grants. No session upgrade or commerce grant occurs.
