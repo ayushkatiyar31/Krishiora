@@ -24,17 +24,23 @@ export function hasAnyRole(user: Identity, roles: readonly Role[]) {
 export function hasPermission(user: Identity, permission: Permission) {
   return user.phoneVerified === true && user.permissions.includes(permission);
 }
-export function canViewDashboard(user: Identity) {
+export function canViewDashboard(user: Identity, role: Role = "FARMER") {
   return (
     user.accountStatus === "ACTIVE" &&
     user.onboardingCompleted === true &&
     user.requiresOnboarding === false &&
     user.roles.length === 1 &&
-    user.roles[0] === "FARMER" &&
-    hasPermission(user, "farmer-profile:read:self")
+    user.roles[0] === role &&
+    hasPermission(
+      user,
+      role === "FARMER"
+        ? "farmer-profile:read:self"
+        : "retailer-profile:read:self",
+    )
   );
 }
 export function profileDestination(user: Identity) {
+  if (canViewDashboard(user, "RETAILER")) return "retailer/dashboard";
   if (canViewDashboard(user)) return "farmer/dashboard";
   if (hasPermission(user, "farmer-profile:create:self"))
     return "onboarding/farmer";

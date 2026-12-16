@@ -175,5 +175,19 @@
   "UNAVAILABLE": "We can’t reach the account service right now. Please try again.",
   "logoutFailed": "Couldn’t confirm logout. Check your connection and try again.",
   "resent": "A new code was sent.",
-  "slogan": "Intelligence for Every Acre."
+  "slogan": "Intelligence for Every Acre.",
+  "shopDashboard": "Retailer dashboard",
+  "myShop": "My shop",
+  "shopProducts": "Products",
+  "shopTools": "Business tools",
+  "shopMissing": "We couldn’t find your shop profile. Check your account or try again.",
+  "verificationNote": "Your account is active. Your shop details and any required licences still need review. Verification is not open yet. Marketplace sales and sales of regulated products are unavailable.",
+  "categoryNote": "These are the categories you listed. Stock availability is not tracked yet.",
+  "inventory": "Inventory management",
+  "storefront": "Digital storefront",
+  "enquiries": "Farmer enquiries",
+  "billing": "Billing",
+  "analytics": "Sales analytics",
+  "customers": "Customer management",
+  "demandInsights": "Demand insights"
 }

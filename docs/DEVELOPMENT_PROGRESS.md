@@ -171,6 +171,15 @@ Completed /hi/farmer/dashboard and /en/farmer/dashboard with protected login and
 - Production authentication tests passed 2/2 with isolated replica-set MongoDB and simulated SMS. Covered both onboarding journeys, unauthorized access, login, edit persistence, missing profile, retry, refresh and logout. An initial account confirmation assertion failed after adding the dashboard link. Separating the link from the message fixed the regression and the full rerun passed.
 - Layout and touch-target checks passed at 320, 360, 390, 768, 1024 and 1440 px. Automated axe checks passed on the tested screens. Physical devices, manual screen readers, live SMS and production infrastructure were not tested.
 
+## Step 6.5 - Retailer dashboard - 16 December 2026
+
+Implemented /hi/retailer/dashboard and /en/retailer/dashboard for verified-phone, ACTIVE, onboarded sole retailers. The layout and profile loading logic are shared with the farmer dashboard. Login and onboarding route eligible users to the shop overview. The dashboard shows the owner's shop, location, contact, business category, products and separate business verification status. All seven planned tools are informational. No marketplace or regulated commerce permissions were added.
+
+- The four-step editor uses the existing GET and PUT endpoints. It submits the current version, keeps edits in memory and excludes server-owned fields. Optional registration and licence references are only displayed during editing and review.
+- Backend lint, type checks, build, 41/41 tests and 1/1 compiled smoke passed. Frontend lint, type checks, build and 4/4 translation checks passed.
+- Production browser authentication passed 2/2 with isolated replica-set MongoDB and simulated SMS. Covered both dashboards, role restrictions, onboarding, saved edits, stale version rejection, preservation of the UNVERIFIED status, language changes and logout. Layout and touch checks covered 320, 360, 390, 768, 1024 and 1440 px. Automated axe checks passed on tested screens.
+- Public production Playwright passed 10 applicable tests with five development-only skips. The combined shell command exited nonzero despite passing counts. A direct development rerun passed 15/15 with exit code 0. Physical devices, manual screen readers, commercial SMS and deployed infrastructure were not tested.
+
 ## Pending steps
 
-Step 6.5 has not started. Retailer dashboard and verification, multiple-role eligibility, business permissions, live data feeds, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Voice controls remain presentation examples.
+Step 6.6 has not started. Retailer verification, multiple-role eligibility, business permissions, live data feeds, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Voice controls remain presentation examples.

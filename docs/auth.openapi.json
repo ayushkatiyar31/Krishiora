@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Krishiora browser authentication",
-    "version": "6.4.0",
+    "version": "6.5.0",
     "description": "Nonempty POST and PUT bodies require application/json (415 UNSUPPORTED_MEDIA_TYPE otherwise). Unsupported methods on known paths return 405 METHOD_NOT_ALLOWED and Allow. GET and HEAD identity requests must have no body."
   },
   "servers": [
@@ -85,7 +85,7 @@
       },
       "get": {
         "summary": "read own retailer profile",
-        "description": "Requires retailer-profile:read:self. Returns the current version.",
+        "description": "Retailer dashboard. Requires retailer-profile:read:self on an ACTIVE onboarded sole retailer account. Returns the current owner's shop, version and read-only business verification status. Treat optional references as private.",
         "security": [
           {
             "access": []
@@ -121,7 +121,7 @@
       },
       "put": {
         "summary": "update own retailer profile",
-        "description": "Requires retailer-profile:update:self. 30 writes per account per fixed hour. Full replacement with current version. Omitted optional data is cleared.",
+        "description": "Dashboard editing requires retailer-profile:update:self. Exclude businessVerificationStatus. After 409 reload and review the current profile before submitting again. 30 writes per account per fixed hour. Full replacement with current version. Omitted optional data is cleared.",
         "security": [
           {
             "access": []

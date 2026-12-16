@@ -1,5 +1,11 @@
 # Architecture
 
+## Retailer dashboard
+
+The localized /{locale}/retailer/dashboard route uses the shared DashboardLayout, profile loading hook and session store. Public page metadata contains no shop data. Login and completed onboarding lead to the dashboard for a phone-verified ACTIVE account with completed onboarding, RETAILER as its sole role and retailer-profile:read:self. The existing onboarding session may use its live self-profile grants. No session upgrade or commerce grant occurs.
+
+The browser loads GET /api/v1/onboarding/retailer after checking identity. Express independently authorizes the session and scopes the lookup to its owner. The ?edit=1 view requires retailer-profile:update:self and reuses the onboarding validator. The editor builds an allowlisted replacement from form fields and the original version. PUT uses the existing CSRF protection and transactional version check. Successful writes revalidate identity across tabs. See [onboarding](ONBOARDING.md) and [OpenAPI](auth.openapi.json).
+
 ## Farmer dashboard · Step 6.4
 
 The localized Next.js page at `/{locale}/farmer/dashboard` supplies public labels and module descriptions. The private view mounts after the session store restores `GET /api/v1/auth/me`. The login and role flows share the destination resolver. Farmer activation rechecks the identity before redirecting. The account page remains available for session management.

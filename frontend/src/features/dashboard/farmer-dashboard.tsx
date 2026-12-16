@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useProfile } from "./use-profile";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -33,12 +33,7 @@ import type { HomeContent } from "@/features/home/content";
 import { languageLabels } from "@/config/messages";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/display";
-import {
-  AuthError,
-  mask,
-  type Identity,
-  type FarmerProfile,
-} from "@/services/auth";
+import { mask, type Identity } from "@/services/auth";
 import type { Locale } from "@/i18n/locales";
 import { DashboardLayout } from "./dashboard-layout";
 
@@ -73,33 +68,7 @@ function Dashboard({
   const t = useTranslations("auth");
   const edit = useSearchParams().get("edit") === "1";
   const canEdit = hasPermission(user, "farmer-profile:update:self");
-  const [result, setResult] = useState<
-    FarmerProfile | "missingProfile" | "UNAVAILABLE"
-  >();
-  const [attempt, retry] = useState(0);
-  useEffect(() => {
-    let canceled = false;
-    store.readFarmer().then(
-      (profile) => {
-        if (!canceled) setResult(profile);
-      },
-      (error) => {
-        if (!canceled)
-          setResult(
-            error instanceof AuthError && error.status === 404
-              ? "missingProfile"
-              : "UNAVAILABLE",
-          );
-      },
-    );
-    return () => {
-      canceled = true;
-    };
-  }, [store, attempt]);
-  useEffect(() => {
-    if (typeof result === "object" && !edit)
-      document.getElementById(location.hash.slice(1))?.scrollIntoView();
-  }, [result, edit]);
+  const { result, retry } = useProfile(store.readFarmer, edit);
   const root = "/" + locale + "/farmer/dashboard";
   const account = "/" + locale + "/account";
   if (!result) return <p role="status">{t("loading")}</p>;
@@ -108,14 +77,7 @@ function Dashboard({
       <main className="mx-auto grid max-w-lg gap-4 p-6">
         <h1 className="section-title">{user.fullName || t("dashboard")}</h1>
         <p role="alert">{t(result)}</p>
-        <Button
-          onClick={() => {
-            setResult(undefined);
-            retry((n) => n + 1);
-          }}
-        >
-          {t("retry")}
-        </Button>
+        <Button onClick={retry}>{t("retry")}</Button>
         <a className={buttonVariants({ variant: "outline" })} href={account}>
           {t("account")}
         </a>

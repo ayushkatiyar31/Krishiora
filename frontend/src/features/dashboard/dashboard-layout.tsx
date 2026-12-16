@@ -11,11 +11,13 @@ import { useSession } from "@/features/auth/session";
 export function DashboardLayout({
   locale,
   language,
+  navigationLabel,
   links,
   children,
 }: {
   locale: Locale;
   language: string;
+  navigationLabel?: string;
   links: { href: string; label: string; icon: LucideIcon }[];
   children: ReactNode;
 }) {
@@ -62,7 +64,7 @@ export function DashboardLayout({
       <div className="mt-5 grid items-start gap-6 lg:grid-cols-[12rem_minmax(0,1fr)]">
         {links.length > 0 && (
           <nav
-            aria-label={t("dashboard")}
+            aria-label={navigationLabel ?? t("dashboard")}
             className="fixed inset-x-0 bottom-0 z-20 flex border-t border-border bg-card pb-[env(safe-area-inset-bottom)] shadow-panel lg:sticky lg:top-6 lg:flex-col lg:gap-2 lg:rounded-panel lg:border lg:p-2"
           >
             {links.map(({ href, label, icon: Icon }) => (

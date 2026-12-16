@@ -1,5 +1,7 @@
 # Krishiora internationalization
 
+Retailer dashboard labels at /hi/retailer/dashboard and /en/retailer/dashboard use the auth catalog. The language switch keeps the edit query but discards unsaved edits. Shop details are displayed as entered and product and business category codes use localized labels.
+
 The farmer dashboard at /hi/farmer/dashboard and /en/farmer/dashboard uses the auth catalog and reuses the homepage's localized module descriptions. The language switch keeps the current path and query. Profile names, locations and crops display as entered. Changing the interface language does not update the stored profile preference. Confirm edits before switching languages.
 
 ## Request flow

@@ -16,6 +16,7 @@ import {
 import { readAuthConfig } from "../../backend/src/config/auth.ts";
 import { createApp } from "../../backend/src/app.ts";
 import { Session, Audit } from "../../backend/src/modules/auth/models.ts";
+import { RetailerProfile } from "../../backend/src/modules/onboarding/retailer.model.ts";
 import { UserModel } from "../../backend/src/modules/users/user.model.ts";
 import { normalizePhone, mask } from "../src/services/auth.ts";
 import hi from "../messages/auth/hi.json" with { type: "json" };
@@ -340,6 +341,8 @@ test(
     assert.equal(await deniedShop.locator("#ownerName").count(), 0);
     await deniedShop.goto("/hi/farmer/dashboard");
     await text(hi.ACCESS_DENIED, deniedShop);
+    await deniedShop.goto("/en/retailer/dashboard");
+    await text(en.ACCESS_DENIED, deniedShop);
     await deniedShop.close();
     assert.equal(page.url(), origin + "/en/onboarding/farmer");
     await text(hi.personal, mirror);
@@ -428,6 +431,11 @@ test(
     await button(en.saveChanges).click();
     await text(en.profileSaved);
     await text("Daurala");
+    const forbiddenShop = await context.newPage();
+    await forbiddenShop.goto("/hi/retailer/dashboard?edit=1");
+    await text(hi.ACCESS_DENIED, forbiddenShop);
+    assert.equal(await forbiddenShop.locator("form").count(), 0);
+    await forbiddenShop.close();
     await text("2.5 " + en.ACRE);
     await text(en.CROPS);
     await layout(page);
@@ -672,6 +680,8 @@ test(
       assert.equal(await page.locator("#fullName").count(), 0);
       await page.goto("/hi/account");
       await text(hi.retailerNext);
+      await page.goto("/hi/retailer/dashboard");
+      await text(hi.ACCESS_DENIED);
       await page.goto("/hi/login");
       await text(hi.ownerStep);
       await button(hi.continueRole).click();
@@ -731,7 +741,49 @@ test(
       assert.equal(await denied.locator("form").count(), 0);
       await denied.close();
       await text(en.ACTIVE);
-      assert.equal(page.url(), origin + "/en/account");
+      assert.equal(page.url(), origin + "/en/retailer/dashboard");
+      await text(en.TOOLS);
+      await text("800001");
+      await text(en.MIXED);
+      await layout(page);
+      await page.setViewportSize({ width: 320, height: 780 });
+      await page.locator('nav a[href="#tools"]').click();
+      assert.equal(await page.locator("#tools li").count(), 7);
+      assert.equal(await page.locator("#tools a,#tools button").count(), 0);
+      await page.locator('nav a[href="#profile"]').click();
+      const editShop = async () => {
+        await page.locator("#profile a").first().click();
+        await button(en.continueRole).click();
+        await page.locator("#address").fill("17, Market Road");
+        await button(en.continueRole).click();
+        assert.equal(
+          await page.locator("#registrationNumber").inputValue(),
+          "TEST-42",
+        );
+        await button(en.continueRole).click();
+        await text(en.confirmEdit);
+      };
+      await editShop();
+      const shop = await RetailerProfile.findOne({
+        registrationNumber: "TEST-42",
+      }).orFail();
+      await RetailerProfile.updateOne(
+        { _id: shop._id },
+        { $inc: { version: 1 } },
+      );
+      await button(en.saveChanges).click();
+      await text(en.profileConflict);
+      await page.getByRole("link", { name: en.cancel, exact: true }).click();
+      await text("12, Main Road");
+      await editShop();
+      await layout(page);
+      await button(en.saveChanges).click();
+      await text("17, Market Road");
+      await text(en.unverified);
+      const saved = await RetailerProfile.findById(shop._id).orFail();
+      assert.equal(saved.version, 3);
+      assert.equal(saved.businessVerificationStatus, "UNVERIFIED");
+      assert.equal(saved.registrationNumber, "TEST-42");
       assert.equal(
         await page.evaluate(() =>
           sessionStorage.getItem("krishiora.retailer.draft"),
@@ -739,9 +791,21 @@ test(
         null,
       );
       assert.ok(!(await page.locator("body").innerText()).includes("TEST-42"));
+      await page.locator("header a[lang=hi]").click();
+      await text(hi.TOOLS);
+      await text(hi.unverified);
+      await text("17, Market Road");
       await page.goto("/hi/onboarding/retailer");
       await text(hi.unverified);
+      assert.equal(page.url(), origin + "/hi/retailer/dashboard");
+      await page.goto("/hi/login");
+      await text(hi.verificationNote);
+      assert.equal(page.url(), origin + "/hi/retailer/dashboard");
+      await page.getByRole("link", { name: hi.account, exact: true }).click();
+      await text(hi.unverified);
       assert.equal(page.url(), origin + "/hi/account");
+      await page.getByRole("link", { name: hi.shopDashboard }).click();
+      await text(hi.verificationNote);
       await layout(page);
     }
     await context.clearCookies({ name: "kr_access" });

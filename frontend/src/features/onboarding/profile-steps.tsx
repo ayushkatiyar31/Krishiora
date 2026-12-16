@@ -148,7 +148,13 @@ export function ProfileSteps({
         <a
           className="font-semibold text-primary underline"
           href={
-            "/" + locale + (editing ? "/farmer/dashboard#profile" : "/account")
+            "/" +
+            locale +
+            (editing
+              ? retailer
+                ? "/retailer/dashboard#profile"
+                : "/farmer/dashboard#profile"
+              : "/account")
           }
         >
           {t(editing ? "cancel" : "account")}

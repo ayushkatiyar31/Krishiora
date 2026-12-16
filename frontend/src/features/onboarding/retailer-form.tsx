@@ -10,10 +10,15 @@ import {
 } from "@/components/ui/forms";
 import { RequireAccess } from "@/features/auth/access";
 import { useSession } from "@/features/auth/session";
-import { AuthError, type Identity } from "@/services/auth";
+import {
+  AuthError,
+  type RetailerProfile,
+  type Identity,
+} from "@/services/auth";
 import type { Locale } from "@/i18n/locales";
 import { ProfileSteps } from "./profile-steps";
 import {
+  shopValues,
   categories,
   products,
   places,
@@ -33,7 +38,7 @@ export function RetailerOnboarding({ locale }: { locale: Locale }) {
     "retailer-profile:read:self",
   );
   useEffect(() => {
-    if (complete) window.location.replace("/" + locale + "/account");
+    if (complete) window.location.replace("/" + locale + "/retailer/dashboard");
   }, [complete, locale]);
   if (complete) return <p role="status">{t("loading")}</p>;
   return (
@@ -43,10 +48,22 @@ export function RetailerOnboarding({ locale }: { locale: Locale }) {
   );
 }
 
-function ShopForm({ user, locale }: { user: Identity; locale: Locale }) {
+export function ShopForm({
+  user,
+  locale,
+  profile,
+}: {
+  profile?: RetailerProfile;
+  user: Identity;
+  locale: Locale;
+}) {
   const t = useTranslations("auth");
   const { store } = useSession();
-  const [initial] = useState(() => restore(user));
+  const [initial] = useState(() =>
+    profile
+      ? { values: shopValues(profile), step: 0, recovered: false }
+      : restore(user),
+  );
   const [values, setValues] = useState(initial.values);
   const [step, setStep] = useState(initial.step);
   const [errors, setErrors] = useState<Errors>({});
@@ -61,7 +78,7 @@ function ShopForm({ user, locale }: { user: Identity; locale: Locale }) {
     setErrors({});
     setFailure("");
     try {
-      saveDraft(user.id, next, index);
+      if (!profile) saveDraft(user.id, next, index);
     } catch {
       setStorage(false);
     }
@@ -100,7 +117,10 @@ function ShopForm({ user, locale }: { user: Identity; locale: Locale }) {
     setBusy(true);
     setFailure("");
     try {
-      await store.createRetailer(data);
+      if (profile) {
+        await store.updateRetailer(data, profile.version);
+        window.location.replace("/" + locale + "/retailer/dashboard#profile");
+      } else await store.createRetailer(data);
     } catch (e) {
       const code = e instanceof AuthError ? e.message : "";
       if (code === "INVALID_PHONE_NUMBER") {
@@ -110,15 +130,18 @@ function ShopForm({ user, locale }: { user: Identity; locale: Locale }) {
           document.getElementById("contactNumber")?.focus(),
         );
       } else {
-        const msg = (
-          [
-            "NETWORK",
-            "TIMEOUT",
-            "RATE_LIMIT_EXCEEDED",
-            "AUTHENTICATION_REQUIRED",
-            "ACCESS_DENIED",
-          ] as const
-        ).find((k) => k === code);
+        const msg =
+          profile && e instanceof AuthError && e.status === 409
+            ? "profileConflict"
+            : (
+                [
+                  "NETWORK",
+                  "TIMEOUT",
+                  "RATE_LIMIT_EXCEEDED",
+                  "AUTHENTICATION_REQUIRED",
+                  "ACCESS_DENIED",
+                ] as const
+              ).find((k) => k === code);
         setFailure(
           t(
             msg ??
@@ -146,6 +169,7 @@ function ShopForm({ user, locale }: { user: Identity; locale: Locale }) {
     ]);
   return (
     <ProfileSteps
+      editing={!!profile}
       retailer
       locale={locale}
       step={step}
@@ -159,7 +183,9 @@ function ShopForm({ user, locale }: { user: Identity; locale: Locale }) {
       title={title}
       description={t(
         step === 3
-          ? "shopConfirm"
+          ? profile
+            ? "confirmEdit"
+            : "shopConfirm"
           : step === 2
             ? "productHint"
             : "requiredNote",

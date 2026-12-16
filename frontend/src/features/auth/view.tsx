@@ -119,9 +119,17 @@ function Profile({ user, locale, labels }: Props & { user: Identity }) {
     <>
       <h1 className="section-title">{user.fullName || t("account")}</h1>
       {hasPermission(user, "retailer-profile:read:self") && (
-        <p className="rounded-control bg-secondary p-4 text-primary">
-          {t("shopSaved")}
-        </p>
+        <>
+          <p className="rounded-control bg-secondary p-4 text-primary">
+            {t("shopSaved")}
+          </p>
+          <a
+            className="font-semibold underline"
+            href={"/" + locale + "/retailer/dashboard"}
+          >
+            {t("shopDashboard")}
+          </a>
+        </>
       )}
       {hasPermission(user, "farmer-profile:read:self") && (
         <>

@@ -90,26 +90,50 @@ export function authApi(origin: string) {
             !/^[-_a-zA-Z0-9]{43}$/.test(data?.challengeId) ||
             !Number.isFinite(Date.parse(data?.resendAt)) ||
             !Number.isFinite(Date.parse(data?.expiresAt))
-          : path === "farmer" && method === "GET"
+          : path === "retailer" && method === "GET"
             ? response.status !== 200 ||
               !Number.isSafeInteger(data?.version) ||
               data.version < 1 ||
-              ![data.fullName, data.state, data.village, data.district].every(
-                (v) => typeof v === "string" && v.trim(),
+              data.businessVerificationStatus !== "UNVERIFIED" ||
+              ![
+                data.ownerName,
+                data.shopName,
+                data.businessCategory,
+                data.contactNumber,
+                data.state,
+                data.district,
+                data.villageCity,
+                data.address,
+                data.pinCode,
+              ].every((v) => typeof v === "string" && v.trim()) ||
+              ![data.registrationNumber, data.licenceNumber].every(
+                (v) => v === undefined || typeof v === "string",
               ) ||
-              !["hi", "en"].includes(data.preferredLanguage) ||
-              ![data.majorCrops, data.activities].every(
-                (a) =>
-                  Array.isArray(a) && a.every((v) => typeof v === "string"),
+              !Array.isArray(data.productCategories) ||
+              !data.productCategories.length ||
+              !data.productCategories.every(
+                (v: unknown) => typeof v === "string",
               )
-            : path === "me"
+            : path === "farmer" && method === "GET"
               ? response.status !== 200 ||
-                !data?.id ||
-                !Array.isArray(data?.roles) ||
-                !Array.isArray(data?.permissions) ||
-                typeof data.phoneNumber !== "string" ||
-                typeof data.requiresOnboarding !== "boolean"
-              : response.status !== 204
+                !Number.isSafeInteger(data?.version) ||
+                data.version < 1 ||
+                ![data.fullName, data.state, data.village, data.district].every(
+                  (v) => typeof v === "string" && v.trim(),
+                ) ||
+                !["hi", "en"].includes(data.preferredLanguage) ||
+                ![data.majorCrops, data.activities].every(
+                  (a) =>
+                    Array.isArray(a) && a.every((v) => typeof v === "string"),
+                )
+              : path === "me"
+                ? response.status !== 200 ||
+                  !data?.id ||
+                  !Array.isArray(data?.roles) ||
+                  !Array.isArray(data?.permissions) ||
+                  typeof data.phoneNumber !== "string" ||
+                  typeof data.requiresOnboarding !== "boolean"
+                : response.status !== 204
       )
         throw new AuthError("UNAVAILABLE");
       return data as T;
@@ -129,6 +153,9 @@ export function authApi(origin: string) {
     farmer: () => request<FarmerProfile>("farmer"),
     updateFarmer: (data: FarmerProfile) => request("farmer", data, "PUT"),
     createFarmer: (data: FarmerInput) => request("farmer", data),
+    retailer: () => request<RetailerProfile>("retailer"),
+    updateRetailer: (data: RetailerInput, version: number) =>
+      request("retailer", { ...data, version }, "PUT"),
     createRetailer: (data: RetailerInput) => request("retailer", data),
     selectRole: (role: Identity["roles"][number]) =>
       request("select-role", { role }),
@@ -137,6 +164,10 @@ export function authApi(origin: string) {
   };
 }
 
+export type RetailerProfile = RetailerInput & {
+  version: number;
+  businessVerificationStatus: "UNVERIFIED";
+};
 export type RetailerInput = {
   ownerName: string;
   shopName: string;

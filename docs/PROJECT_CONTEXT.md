@@ -7,7 +7,7 @@ Krishiora aims to be an AI-powered agricultural ecosystem for India. Help farmer
 
 ## Users and access
 
-The MVP prioritizes Farmer, Shopkeeper and Administrator. Future roles include Agricultural Expert, Buyer and Farmer Producer Organisation (FPO) Representative. Introduce expert review before enabling safety-sensitive advice. Identity, permissions and dashboards are future work.
+The MVP prioritizes Farmer, Shopkeeper and Administrator. Future roles include Agricultural Expert, Buyer and Farmer Producer Organisation (FPO) Representative. Introduce expert review before enabling safety-sensitive advice. Farmers and shopkeepers have separate dashboards for their own profiles. Business operations and privileged dashboards remain future work.
 
 Start in Hindi with English support. Allow additional Indian languages through message catalogs. Design for limited digital literacy, budget smartphones, low bandwidth, tablets, laptops and desktops. Start at 320px without horizontal scrolling. Keep workflows short, pair icons with understandable labels and plan for voice input. Use clear Hindi and English typography, semantic HTML, labelled controls, large touch targets, visible keyboard focus and accessible contrast. Minimize JavaScript.
 

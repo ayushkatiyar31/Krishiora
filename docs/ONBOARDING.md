@@ -7,9 +7,15 @@ After OTP login or initial selection, a verified PENDING account with RETAILER a
 1. Enter the owner's name and Indian shop mobile number. The login number is suggested. Changing the shop number leaves the verified login number untouched. The shop contact is self-reported.
 2. Enter the shop name, business category, state, district, village or city, six-digit PIN and address. The PIN must start with a nonzero digit. Devanagari digits are accepted in the browser.
 3. Choose one or more product categories. Registration and licence reference numbers are optional. Do not enter identity documents. The form accepts no attachments.
-4. Review the details, correct them with Back and confirm activation. After a successful commit, the browser rechecks /me and opens the account page. Other tabs revalidate. An ACTIVE account with a completed profile still shows UNVERIFIED business status. No sale, inventory or marketplace permissions are issued.
+4. Review the details, correct them with Back and confirm activation. After a successful commit, the browser rechecks /me and opens the localized retailer dashboard. The account page remains available for session management. Other tabs revalidate. An ACTIVE account with a completed profile still shows UNVERIFIED business status. No sale, inventory or marketplace permissions are issued.
 
 Draft recovery uses a tab-scoped sessionStorage entry matched to the user, with a 30-minute recovery window after the last change. It excludes both optional reference numbers. A reload or language switch from review returns to the product step to allow re-entry. Completion and logout clear drafts. The form remains usable when storage is blocked. A failed submission allows retry. Reload the account to resolve an uncertain response.
+
+### Retailer dashboard
+
+At /hi/retailer/dashboard and /en/retailer/dashboard the owner sees their shop contact, location, category, selected product categories and current business verification status. The seven upcoming business tools are informational only. Registration and licence numbers stay off the overview.
+
+Edit profile opens the four-step shop form with the saved values. Changes remain in memory until confirmed. Cancel, reload and language changes discard unsaved edits. A conflicting write requires reloading the saved values and reviewing changes again. Shop details and applicable licences still require a separate review, which is not available yet.
 
 ### Retailer API
 

@@ -54,6 +54,34 @@ export type Errors = Partial<
   >
 >;
 
+export function shopValues(p: RetailerInput): Values {
+  const {
+    ownerName,
+    shopName,
+    businessCategory,
+    state,
+    district,
+    villageCity,
+    pinCode,
+    address,
+  } = p;
+  return {
+    ownerName,
+    shopName,
+    businessCategory,
+    state,
+    district,
+    villageCity,
+    pinCode,
+    address,
+    contactNumber: p.contactNumber.slice(-10),
+    productCategories: products.filter((item) =>
+      p.productCategories.includes(item),
+    ),
+    registrationNumber: p.registrationNumber ?? "",
+    licenceNumber: p.licenceNumber ?? "",
+  };
+}
 export function restore(user: Identity) {
   const values: Values = {
     ownerName: user.fullName ?? "",
