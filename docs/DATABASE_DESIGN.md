@@ -57,7 +57,7 @@ Concurrent probes share work. Each caller waits at most two seconds for a probe.
 
 The schema supports multiple roles. [Initial selection](ONBOARDING.md) conditionally replaces an empty roles array with exactly one FARMER or RETAILER role using the existing _id index. ADMIN, EXPERT, BUYER and FPO require explicit authorized workflows. No role can be supplied to the pending-account service. Creation never verifies the phone or activates access. Later flows must check verification and onboarding requirements before activation and require authorized review for suspension or reinstatement.
 
-Future farmer and retailer profiles should reference users._id through a userId field. Keep land records, shop information and business data in those separate collections. No Aadhaar, banking information, identity documents, passwords, OTPs, sessions or tokens belong in this schema.
+Farmer profiles reference users._id through userId. Future retailer profiles should use the same relationship. Keep land records, shop information and business data separate from User. No Aadhaar, banking information, identity documents, passwords, OTPs, sessions or tokens belong in this schema.
 
 ## Normalization, indexes and privacy
 
@@ -92,6 +92,14 @@ Every TTL index uses expireAfterSeconds zero. Logical expiry is enforced indepen
 ## Authorization · Step 5.4
 
 Role grants are static. The API resolves permissions from live account and session data. No schema or index changes were needed. Existing authcounters also holds keyed five-minute denial markers to bound events in authaudits. No user ID is written to an audit event. See [authorization](AUTHORIZATION.md).
+
+## Farmer profiles · Step 6.2
+
+The farmerprofiles collection has a required immutable unique ObjectId userId referencing User. Startup creates its unique index before accepting requests. The profile stores fullName (120 characters), state, district and village (80 each), preferredLanguage (hi or en), activities, majorCrops, landSize, landUnit, version, createdAt and updatedAt. Optional arrays default to empty. Land size and unit are nullable together. The size is self-reported in the selected unit without conversion. No ownership documents, exact coordinates or financial identifiers are collected.
+
+Profile creation and replacement require a transaction-capable MongoDB replica set or sharded deployment with primary reads and majority writes. The transaction conditionally writes the verified sole FARMER account and creates or replaces its profile. Creation switches PENDING to ACTIVE and sets onboardingCompleted. User name and language are synchronized for account display. Version starts at 1 and increments on a matching PUT. A duplicate profile, stale revision or write failure aborts both writes. Existing accounts are never backfilled or activated during startup.
+
+For local development start a fresh empty data directory with `mongod --dbpath <empty-directory> --bind_ip 127.0.0.1 --port 27018 --replSet krLocal`. In a separate terminal run `mongosh --port 27018 --eval "rs.initiate()"`. Once primary, set the ignored backend .env MONGODB_URI to `mongodb://localhost:27018/krishiora?replicaSet=krLocal`. Keep separate fresh signing keys. The onboarding tests start their own ephemeral single-node replica set and require no manual setup. Standalone databases remain usable for authentication and role selection.
 
 ## Tests
 

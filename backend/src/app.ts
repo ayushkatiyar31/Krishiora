@@ -32,7 +32,7 @@ export function createApp(
     cors({
       origin: [origin],
       credentials: true,
-      methods: ["GET", "HEAD", "POST", "OPTIONS"],
+      methods: ["GET", "HEAD", "POST", "PUT", "OPTIONS"],
       allowedHeaders: ["Content-Type", "X-Krishiora-CSRF"],
       exposedHeaders: ["Retry-After"],
     }),

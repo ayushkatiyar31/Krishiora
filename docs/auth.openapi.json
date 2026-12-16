@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Krishiora browser authentication",
-    "version": "6.1.0",
+    "version": "6.2.0",
     "description": "Nonempty POST bodies require application/json (415 UNSUPPORTED_MEDIA_TYPE otherwise). Unsupported methods on known paths return 405 METHOD_NOT_ALLOWED and Allow. GET and HEAD identity requests must have no body."
   },
   "servers": [
@@ -11,6 +11,181 @@
     }
   ],
   "paths": {
+    "/farmer": {
+      "servers": [
+        {
+          "url": "/api/v1/onboarding"
+        }
+      ],
+      "post": {
+        "summary": "create own farmer profile",
+        "description": "Requires farmer-profile:create:self. 30 writes per account per fixed hour. Creates the profile and activates a pending farmer atomically.",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Krishiora-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FarmerInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Committed. Recheck /me and GET the profile for current version."
+          },
+          "400": {
+            "description": "INVALID_FARMER_PROFILE or invalid JSON"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Account, permission or CSRF denied"
+          },
+          "409": {
+            "description": "PROFILE_CONFLICT"
+          },
+          "429": {
+            "description": "RATE_LIMIT_EXCEEDED"
+          },
+          "500": {
+            "description": "Storage operation failed"
+          },
+          "503": {
+            "description": "Database or transactions unavailable"
+          }
+        }
+      },
+      "get": {
+        "summary": "read own farmer profile",
+        "description": "Requires farmer-profile:read:self. Returns the current version.",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FarmerProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Account, permission or CSRF denied"
+          },
+          "404": {
+            "description": "PROFILE_NOT_FOUND"
+          },
+          "500": {
+            "description": "Storage operation failed"
+          },
+          "503": {
+            "description": "Database or transactions unavailable"
+          }
+        }
+      },
+      "put": {
+        "summary": "update own farmer profile",
+        "description": "Requires farmer-profile:update:self. 30 writes per account per fixed hour. Full replacement with current version. Omitted optional data is cleared.",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Krishiora-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FarmerProfile"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Committed. Recheck /me and GET the profile for current version."
+          },
+          "400": {
+            "description": "INVALID_FARMER_PROFILE or invalid JSON"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Account, permission or CSRF denied"
+          },
+          "409": {
+            "description": "PROFILE_CONFLICT"
+          },
+          "429": {
+            "description": "RATE_LIMIT_EXCEEDED"
+          },
+          "500": {
+            "description": "Storage operation failed"
+          },
+          "503": {
+            "description": "Database or transactions unavailable"
+          }
+        }
+      }
+    },
     "/select-role": {
       "servers": [{ "url": "/api/v1/onboarding" }],
       "post": {
@@ -739,6 +914,177 @@
       }
     },
     "schemas": {
+      "FarmerInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Include landSize and landUnit together or omit both. Names must contain a letter. Crop names must be distinct ignoring case.",
+        "required": [
+          "fullName",
+          "state",
+          "district",
+          "village",
+          "preferredLanguage"
+        ],
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "district": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "village": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "preferredLanguage": {
+            "type": "string",
+            "enum": [
+              "hi",
+              "en"
+            ]
+          },
+          "activities": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 6,
+            "items": {
+              "type": "string",
+              "enum": [
+                "CROPS",
+                "HORTICULTURE",
+                "DAIRY",
+                "LIVESTOCK",
+                "FISHERIES",
+                "OTHER"
+              ]
+            }
+          },
+          "majorCrops": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "landSize": {
+            "type": "number",
+            "minimum": 0.0001,
+            "maximum": 1000000,
+            "multipleOf": 0.0001
+          },
+          "landUnit": {
+            "type": "string",
+            "enum": [
+              "ACRE",
+              "HECTARE",
+              "BIGHA",
+              "GUNTHA",
+              "CENT"
+            ]
+          }
+        }
+      },
+      "FarmerProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Include landSize and landUnit together or omit both. Names must contain a letter. Crop names must be distinct ignoring case.",
+        "required": [
+          "fullName",
+          "state",
+          "district",
+          "village",
+          "preferredLanguage",
+          "version"
+        ],
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "district": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "village": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "preferredLanguage": {
+            "type": "string",
+            "enum": [
+              "hi",
+              "en"
+            ]
+          },
+          "activities": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 6,
+            "items": {
+              "type": "string",
+              "enum": [
+                "CROPS",
+                "HORTICULTURE",
+                "DAIRY",
+                "LIVESTOCK",
+                "FISHERIES",
+                "OTHER"
+              ]
+            }
+          },
+          "majorCrops": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "landSize": {
+            "type": "number",
+            "minimum": 0.0001,
+            "maximum": 1000000,
+            "multipleOf": 0.0001
+          },
+          "landUnit": {
+            "type": "string",
+            "enum": [
+              "ACRE",
+              "HECTARE",
+              "BIGHA",
+              "GUNTHA",
+              "CENT"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
       "Request": {
         "type": "object",
         "additionalProperties": false,
@@ -892,7 +1238,7 @@
             "uniqueItems": true,
             "items": {
               "type": "string",
-              "enum": ["account:read:self", "sessions:revoke:self", "onboarding:select-role:self"]
+              "enum": ["account:read:self", "sessions:revoke:self", "onboarding:select-role:self", "farmer-profile:create:self", "farmer-profile:read:self", "farmer-profile:update:self"]
             }
           },
           "scope": {

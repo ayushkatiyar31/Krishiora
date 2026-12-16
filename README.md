@@ -7,6 +7,8 @@ Krishiora is a Hindi-first agricultural platform for India. The public homepage 
 
 ## Local setup
 
+Step 6.2 adds [farmer profile onboarding](docs/ONBOARDING.md). Profile writes require a MongoDB replica set for atomic activation. Follow the [local replica set instructions](docs/DATABASE_DESIGN.md#farmer-profiles--step-62) when configuring the database. Automated onboarding tests manage their own disposable replica sets.
+
 Use Node.js 24.11+ on the 24.x line and npm 11. Run commands from the repository root. On Windows with PowerShell script restrictions, use `npm.cmd` in place of `npm`.
 
 ```sh
@@ -51,7 +53,7 @@ With SMS_PROVIDER=disabled the normal site displays the delivery-unavailable mes
 
 Read the [local security audit](docs/SECURITY_AUDIT.md) and [production authentication checklist](docs/PRODUCTION_AUTH_CHECKLIST.md). With mongod on PATH, run `npm run build --prefix backend` and then `npm run test:smoke --prefix backend` to test compiled startup and restart with generated test keys and isolated storage. Check for skips when mongod is unavailable.
 
-See [authorization and protected routes](docs/AUTHORIZATION.md) and [initial role selection](docs/ONBOARDING.md). Eligible verified accounts may choose Farmer or Retailer once. Both stay pending. Profile setup and business dashboards remain future work.
+See [authorization and protected routes](docs/AUTHORIZATION.md) and [onboarding](docs/ONBOARDING.md). Eligible verified accounts may choose Farmer or Retailer once. Both stay pending at selection. Completing the farmer profile activates the farmer account. Retailer setup and dashboards remain future work.
 
 Put `mongod` on PATH for the backend integration test. The suite starts its own temporary database on loopback, independent of MONGODB_URI. Without the executable it reports that test as skipped.
 

@@ -13,12 +13,13 @@ import { login } from "../src/modules/auth/session.service.ts";
 import { Session, Audit } from "../src/modules/auth/models.ts";
 import { UserModel } from "../src/modules/users/user.model.ts";
 import { disposableMongo } from "./mongo.ts";
+import { FarmerProfile } from "../src/modules/onboarding/farmer.model.ts";
 
 test(
-  "initial role selection with isolated MongoDB",
+  "role selection and farmer profiles with isolated MongoDB",
   { timeout: 90000 },
   async (t) => {
-    const db = await disposableMongo(t);
+    const db = await disposableMongo(t, true);
     if (!db) return;
     t.after(disconnectDatabase);
     await connectDatabase(db.uri);
@@ -60,7 +61,7 @@ test(
         });
       const me = async () =>
         (await fetch(base + "/auth/me", { headers: { cookie } })).json();
-      return { post, user, me };
+      return { post, user, me, cookie };
     }
     await t.test("strict authenticated request and origin", async () => {
       const { post, user } = await account("+919876543210");
@@ -153,7 +154,11 @@ test(
           assert.deepEqual(await me(), {
             ...before,
             roles: [choice.role],
-            permissions: ["account:read:self", "sessions:revoke:self"],
+            permissions: [
+              "account:read:self",
+              "sessions:revoke:self",
+              ...(choice === farmer ? ["farmer-profile:create:self"] : []),
+            ],
             accountStatus: "PENDING",
             scope: "onboarding",
             requiresOnboarding: true,
@@ -184,8 +189,187 @@ test(
       assert.equal(await Audit.countDocuments({ event: "ROLE_SELECTED" }), 3);
       assert.ok(await Audit.exists({ event: "ROLE_SELECTION_DENIED" }));
     });
+    const a = await account("+919876543217");
+    const b = await account("+919876543218");
+    const profile = {
+      fullName: "सीमा देवी",
+      state: "उत्तर प्रदेश",
+      district: "मेरठ",
+      village: "सरधना",
+      preferredLanguage: "hi" as const,
+    };
+    function call(cookie: string, method = "GET", body?: unknown, csrf = "1") {
+      return fetch(base + "/onboarding/farmer", {
+        method,
+        headers: {
+          cookie,
+          origin,
+          "Content-Type": "application/json",
+          "X-Krishiora-CSRF": csrf,
+        },
+        body: JSON.stringify(body),
+      });
+    }
+    await t.test(
+      "farmer profile ownership, strict input and CSRF",
+      async () => {
+        assert.equal((await call("", "POST", profile)).status, 401);
+        assert.equal((await call(a.cookie, "POST", profile)).status, 403);
+        await b.post(retailer);
+        for (const method of ["GET", "POST", "PUT"])
+          assert.equal(
+            (
+              await call(
+                b.cookie,
+                method,
+                method === "GET" ? undefined : profile,
+              )
+            ).status,
+            403,
+          );
+        assert.equal((await a.post(farmer)).status, 204);
+        assert.equal((await call(a.cookie, "POST", profile, "")).status, 403);
+        for (const change of [
+          { fullName: " " },
+          { state: 123 },
+          { preferredLanguage: "fr" },
+          { userId: b.user.id },
+          { accountStatus: "ACTIVE" },
+          { version: 1 },
+          { activities: ["ADMIN"] },
+          { majorCrops: [{}] },
+          { landSize: -3, landUnit: "ACRE" },
+          { landUnit: "ACRE" },
+          { landSize: 1 },
+        ])
+          assert.equal(
+            (await call(a.cookie, "POST", { ...profile, ...change })).status,
+            400,
+          );
+        assert.equal((await a.me()).accountStatus, "PENDING");
+      },
+    );
+    await t.test(
+      "unique profile index failure rolls back account activation",
+      async () => {
+        const existing = await FarmerProfile.create({
+          ...profile,
+          userId: a.user._id,
+          version: 1,
+        });
+        assert.equal((await call(a.cookie, "POST", profile)).status, 409);
+        const before = await a.me();
+        assert.equal(before.accountStatus, "PENDING");
+        assert.equal(before.onboardingCompleted, false);
+        assert.equal(before.preferredLanguage, "en");
+        await existing.deleteOne();
+      },
+    );
+    await t.test(
+      "concurrent completion and versioned replacement stay consistent",
+      async () => {
+        const race = await Promise.all(
+          [1, 2].map(() => call(a.cookie, "POST", profile)),
+        );
+        assert.equal(race.filter((r) => r.status === 204).length, 1);
+        assert.ok(race.every((r) => [204, 403, 409].includes(r.status)));
+        assert.equal((await call(a.cookie, "POST", profile)).status, 403);
+        assert.equal(
+          await FarmerProfile.countDocuments({ userId: a.user._id }),
+          1,
+        );
+        const me = await a.me();
+        assert.equal(me.accountStatus, "ACTIVE");
+        assert.equal(me.onboardingCompleted, true);
+        assert.equal(me.requiresOnboarding, false);
+        assert.equal(me.scope, "onboarding");
+        assert.equal(me.preferredLanguage, "hi");
+        assert.deepEqual(await (await call(a.cookie)).json(), {
+          ...profile,
+          activities: [],
+          majorCrops: [],
+          version: 1,
+        });
+        const updated = {
+          ...profile,
+          version: 1,
+          activities: ["CROPS"],
+          majorCrops: ["धान"],
+          landSize: 2.5,
+          landUnit: "ACRE",
+        };
+        assert.equal((await call(a.cookie, "PUT", updated, "0")).status, 403);
+        const writes = await Promise.all(
+          ["Asha", "Deepa"].map((fullName) =>
+            call(a.cookie, "PUT", { ...updated, fullName }),
+          ),
+        );
+        assert.deepEqual(writes.map((r) => r.status).sort(), [204, 409]);
+        const saved = await (await call(a.cookie)).json();
+        assert.deepEqual(saved, {
+          ...updated,
+          version: 2,
+          fullName: (await a.me()).fullName,
+        });
+        assert.equal(
+          (await call(a.cookie, "PUT", { ...profile, version: 2 })).status,
+          204,
+        );
+        assert.deepEqual(await (await call(a.cookie)).json(), {
+          ...profile,
+          activities: [],
+          majorCrops: [],
+          version: 3,
+        });
+        const other = await account("+919876543219");
+        await other.post(farmer);
+        assert.equal(
+          (await call(other.cookie, "POST", { ...profile, fullName: "Other" }))
+            .status,
+          204,
+        );
+        assert.equal(
+          (await (await call(other.cookie)).json()).fullName,
+          "Other",
+        );
+        assert.equal(
+          (await call(other.cookie, "PUT", { ...updated, userId: a.user.id }))
+            .status,
+          400,
+        );
+        await UserModel.updateOne(
+          { _id: a.user._id },
+          { $set: { accountStatus: "SUSPENDED" } },
+        );
+        assert.equal((await call(a.cookie)).status, 403);
+        await Session.updateMany(
+          { userId: other.user._id },
+          { $set: { revokedAt: new Date() } },
+        );
+        assert.equal((await call(other.cookie, "PUT", updated)).status, 401);
+      },
+    );
     const { post } = await account("+919876543216");
     await disconnectDatabase();
+    assert.equal((await call(a.cookie, "POST", profile)).status, 503);
     assert.equal((await post(farmer)).status, 503);
+    await t.test(
+      "standalone MongoDB never falls back to partial activation",
+      async (sub) => {
+        const standalone = await disposableMongo(sub);
+        if (!standalone) return;
+        sub.after(disconnectDatabase);
+        await connectDatabase(standalone.uri);
+        const pending = await account("+919876543210");
+        assert.equal((await pending.post(farmer)).status, 204);
+        const response = await call(pending.cookie, "POST", profile);
+        assert.equal(response.status, 503);
+        assert.deepEqual(await response.json(), {
+          code: "TRANSACTIONS_UNAVAILABLE",
+        });
+        assert.equal((await pending.me()).accountStatus, "PENDING");
+        assert.equal(await FarmerProfile.countDocuments(), 0);
+      },
+    );
   },
 );

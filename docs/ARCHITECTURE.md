@@ -42,9 +42,11 @@ Under modules/auth, routes adapt HTTP and cookies, validation delegates phone no
 
 modules/authorization/policy.ts defines the static registry, SMS eligibility and role grants. middleware/authorization.ts composes verified account, lifecycle, role, permission and resource checks after requireAuth. The API returns effective self permissions to the frontend guard without disclosing internal policies. See [authorization](AUTHORIZATION.md) for the integration sequence and trust boundaries.
 
-## Initial onboarding
+## Onboarding
 
-The onboarding router reuses the auth browser transport, database readiness gate and session middleware. The authorization registry supplies the temporary selection grant. The service delegates the conditional write to the existing users repository. The localized role picker consumes the shared session store. See [onboarding](ONBOARDING.md) for the transition and API.
+The onboarding router reuses the auth browser transport, database readiness gate and session middleware. The authorization registry supplies the temporary selection grant. The service delegates the conditional role write to the existing users repository. The localized role picker consumes the shared session store. See [onboarding](ONBOARDING.md) for the transition and API.
+
+The farmer repository coordinates the User and FarmerProfile writes in one MongoDB transaction. Each profile has a unique owner and a version for concurrent updates. The localized picker and profile form share a layout, identity refresh and cross-tab notifications. Profile completion updates account state without widening the current session scope.
 
 ## Future boundaries
 

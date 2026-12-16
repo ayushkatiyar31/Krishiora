@@ -2,7 +2,7 @@
 
 ## Pages and responsibilities
 
-After verification, a live onboarding:select-role:self grant directs the user to /{locale}/onboarding/role. Everyone else with a valid identity continues to account. The [role picker](ONBOARDING.md) uses RequireAccess. Continue sends a single credentialed POST. Successful selection invalidates earlier identity reads and triggers /me locally and across tabs via BroadcastChannel or a timestamp-only storage signal. A 401, 403 or 409 triggers revalidation without replaying the write. Recoverable network errors preserve the choice.
+After verification, onboarding:select-role:self directs the user to /{locale}/onboarding/role and farmer-profile:create:self directs a pending farmer to /{locale}/onboarding/farmer. Other valid identities continue to account. Both [onboarding pages](ONBOARDING.md) use RequireAccess. Successful submissions invalidate earlier identity reads and trigger /me locally and across tabs via BroadcastChannel or a timestamp-only storage signal. A 401, 403 or 409 triggers revalidation without replaying the write. Recoverable network errors preserve the form.
 
 Use /hi/login or /en/login for the same two-stage flow for new and returning accounts. The header and both audience sections link to this flow. Audience links never assign roles. Authenticated visitors see account links. /hi/account and /en/account are temporary destinations. Fixed, locale-prefixed redirects ignore user-supplied destinations. The browser checks identity before displaying a profile.
 

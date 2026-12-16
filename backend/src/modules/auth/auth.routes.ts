@@ -70,23 +70,25 @@ export function browserRouter(
   origin: string,
   posts: string[],
   reads: string[] = [],
+  puts: string[] = [],
 ) {
   const router = Router();
   const postPaths = new Set(posts);
   router.use((req, res, next) => {
     res.set("Cache-Control", "no-store");
     const path = req.path.toLowerCase().replace(/\/$/, "");
-    const allowed = reads.includes(path)
-      ? ["GET", "HEAD"]
-      : postPaths.has(path)
-        ? ["POST"]
-        : undefined;
-    if (allowed && !allowed.includes(req.method)) {
+    const allowed = [
+      ...(reads.includes(path) ? ["GET", "HEAD"] : []),
+      ...(postPaths.has(path) ? ["POST"] : []),
+      ...(puts.includes(path) ? ["PUT"] : []),
+    ];
+    if (allowed.length && !allowed.includes(req.method)) {
       res.set("Allow", allowed.join(", "));
       throw new AppError("METHOD_NOT_ALLOWED");
     }
+    const write = req.method === "POST" || req.method === "PUT";
     if (
-      req.method === "POST" &&
+      write &&
       (req.get("origin") !== origin || req.get("X-Krishiora-CSRF") !== "1")
     )
       throw new AppError("CSRF_REJECTED");
@@ -97,7 +99,7 @@ export function browserRouter(
       Number(req.headers["content-length"]) > 0;
     if (body && !req.is("application/json"))
       throw new AppError("UNSUPPORTED_MEDIA_TYPE");
-    if (body && req.method !== "POST") throw new AppError("VALIDATION_FAILED");
+    if (body && !write) throw new AppError("VALIDATION_FAILED");
     next();
   });
   router.use(express.json({ limit: "4kb", inflate: false }));

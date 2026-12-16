@@ -27,7 +27,9 @@ export function AuthView(props: Props) {
     state.user && page === "login"
       ? hasPermission(state.user, "onboarding:select-role:self")
         ? "onboarding/role"
-        : "account"
+        : hasPermission(state.user, "farmer-profile:create:self")
+          ? "onboarding/farmer"
+          : "account"
       : null;
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -37,7 +39,7 @@ export function AuthView(props: Props) {
           locale +
           "/" +
           target +
-          (target === "account" ? "" : audienceHint()),
+          (target === "onboarding/role" ? audienceHint() : ""),
       );
   }, [target, locale]);
   const switcher = (
@@ -101,6 +103,12 @@ function Profile({ user, locale, labels }: Props & { user: Identity }) {
   return (
     <>
       <h1 className="section-title">{user.fullName || t("account")}</h1>
+      {hasPermission(user, "farmer-profile:read:self") && (
+        <p className="flex gap-2 rounded-control bg-secondary p-4 text-primary">
+          <CircleCheck aria-hidden className="shrink-0" />
+          {t("profileSaved")}
+        </p>
+      )}
       {user.requiresOnboarding && (
         <p className="flex gap-2 rounded-control bg-secondary p-4 text-primary">
           <CircleCheck aria-hidden className="shrink-0" />
@@ -112,6 +120,14 @@ function Profile({ user, locale, labels }: Props & { user: Identity }) {
                 : "pending",
           )}
         </p>
+      )}
+      {hasPermission(user, "farmer-profile:create:self") && (
+        <a
+          href={"/" + locale + "/onboarding/farmer"}
+          className={buttonVariants()}
+        >
+          {t("farmerTitle")}
+        </a>
       )}
       {hasPermission(user, "onboarding:select-role:self") && (
         <a

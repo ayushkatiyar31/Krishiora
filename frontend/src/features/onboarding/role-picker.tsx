@@ -27,11 +27,16 @@ const errors = [
 export function RolePicker({ locale }: { locale: Locale }) {
   const { state } = useSession(true);
   const t = useTranslations("auth");
-  const redirect =
-    state.user &&
-    (state.user.roles.length > 0 || state.user.accountStatus === "ACTIVE");
+  const redirect = state.user?.permissions.includes(
+    "farmer-profile:create:self",
+  )
+    ? "onboarding/farmer"
+    : state.user &&
+        (state.user.roles.length > 0 || state.user.accountStatus === "ACTIVE")
+      ? "account"
+      : null;
   useEffect(() => {
-    if (redirect) window.location.replace("/" + locale + "/account");
+    if (redirect) window.location.replace("/" + locale + "/" + redirect);
   }, [locale, redirect]);
   if (redirect) return <p role="status">{t("loading")}</p>;
   return (

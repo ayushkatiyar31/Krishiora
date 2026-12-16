@@ -11,6 +11,7 @@ import {
   authApi,
   AuthError,
   type Identity,
+  type FarmerInput,
   type Challenge,
 } from "@/services/auth";
 
@@ -74,6 +75,7 @@ function session(origin: string) {
     listeners.forEach((fn) => fn());
   }
   function accept(user: Identity) {
+    if (user.onboardingCompleted) clearFarmerDraft();
     lastCheck = Date.now();
     mark("active");
     publish({
@@ -136,6 +138,7 @@ function session(origin: string) {
     return checking;
   }
   function reset() {
+    clearFarmerDraft();
     version++;
     checking = undefined;
     publish({ kind: "unauthenticated" });
@@ -235,31 +238,10 @@ function session(origin: string) {
         }
       });
     },
-    async selectRole(role: Identity["roles"][number]) {
-      try {
-        await api.selectRole(role);
-      } catch (error) {
-        if (
-          error instanceof AuthError &&
-          [401, 403, 409].includes(error.status)
-        ) {
-          checking = undefined;
-          await check();
-        }
-        throw error;
-      }
-      notify("in");
-      if (!channel) {
-        try {
-          localStorage.setItem(key + ".updated", String(Date.now()));
-        } catch {
-          /* visibility checks still apply */
-        }
-      }
-      // Discard any /me read started before the mutation.
-      checking = undefined;
-      await check(true);
-    },
+    selectRole: (role: Identity["roles"][number]) =>
+      changeAccount(() => api.selectRole(role)),
+    createFarmer: (data: FarmerInput) =>
+      changeAccount(() => api.createFarmer(data)),
     async logout(all: boolean) {
       version++;
       checking = undefined;
@@ -271,6 +253,39 @@ function session(origin: string) {
       });
     },
   };
+  async function changeAccount(write: () => Promise<void>) {
+    try {
+      await write();
+    } catch (error) {
+      if (
+        error instanceof AuthError &&
+        [401, 403, 409].includes(error.status)
+      ) {
+        checking = undefined;
+        await check();
+      }
+      throw error;
+    }
+    notify("in");
+    if (!channel) {
+      try {
+        localStorage.setItem(key + ".updated", String(Date.now()));
+      } catch {
+        /* visibility checks still apply */
+      }
+    }
+    // Discard any /me read started before the mutation.
+    checking = undefined;
+    await check(true);
+  }
+}
+export const farmerDraftKey = "krishiora.farmer.draft";
+function clearFarmerDraft() {
+  try {
+    sessionStorage.removeItem(farmerDraftKey);
+  } catch {
+    /* Storage is optional. */
+  }
 }
 const Context = createContext<ReturnType<typeof session> | null>(null);
 export function SessionProvider({

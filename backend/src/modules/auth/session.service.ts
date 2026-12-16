@@ -101,7 +101,7 @@ export async function authenticate(c: AuthConfig, access?: string) {
     accountStatus: user.accountStatus,
     phoneVerified: true,
     onboardingCompleted: user.onboardingCompleted,
-    requiresOnboarding: level === "onboarding",
+    requiresOnboarding: scope(user) === "onboarding",
     scope: level,
   };
 }

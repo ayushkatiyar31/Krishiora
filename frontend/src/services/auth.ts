@@ -11,7 +11,12 @@ export type Identity = {
   phoneNumber: string;
   roles: ("FARMER" | "RETAILER")[];
   permissions: (
-    "account:read:self" | "sessions:revoke:self" | "onboarding:select-role:self"
+    | "account:read:self"
+    | "sessions:revoke:self"
+    | "onboarding:select-role:self"
+    | "farmer-profile:create:self"
+    | "farmer-profile:read:self"
+    | "farmer-profile:update:self"
   )[];
   preferredLanguage: Locale;
   accountStatus: "PENDING" | "ACTIVE";
@@ -43,7 +48,9 @@ export function authApi(origin: string) {
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
       const prefix =
-        path === "select-role" ? "/api/v1/onboarding/" : "/api/v1/auth/";
+        path === "select-role" || path === "farmer"
+          ? "/api/v1/onboarding/"
+          : "/api/v1/auth/";
       const response = await fetch(origin + prefix + path, {
         method: body ? "POST" : "GET",
         credentials: "include",
@@ -99,9 +106,22 @@ export function authApi(origin: string) {
     verify: (phoneNumber: string, challengeId: string, otp: string) =>
       request("verify-otp", { phoneNumber, challengeId, otp }),
     me: () => request<Identity>("me"),
+    createFarmer: (data: FarmerInput) => request("farmer", data),
     selectRole: (role: Identity["roles"][number]) =>
       request("select-role", { role }),
     refresh: () => request("refresh", {}),
     logout: (all: boolean) => request(all ? "logout-all" : "logout", {}),
   };
 }
+
+export type FarmerInput = {
+  fullName: string;
+  preferredLanguage: Locale;
+  state: string;
+  district: string;
+  village: string;
+  activities: string[];
+  majorCrops: string[];
+  landSize?: number;
+  landUnit?: string;
+};

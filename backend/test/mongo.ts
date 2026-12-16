@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { mongo } from "mongoose";
+import { setTimeout as delay } from "node:timers/promises";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, realpath, rm } from "node:fs/promises";
@@ -7,7 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { type TestContext } from "node:test";
 // This test never reads MONGODB_URI and never connects to a shared server.
-export async function disposableMongo(t: TestContext) {
+export async function disposableMongo(t: TestContext, replica = false) {
   const tempRoot = await realpath(tmpdir());
   const dir = await mkdtemp(join(tempRoot, "krishiora-mongo-"));
   const cleanup = async () => {
@@ -36,6 +38,7 @@ export async function disposableMongo(t: TestContext) {
       "127.0.0.1",
       "--wiredTigerCacheSizeGB",
       "0.25",
+      ...(replica ? ["--replSet", "krTest"] : []),
     ],
     { windowsHide: true, stdio: ["ignore", "pipe", "ignore"] },
   );
@@ -78,5 +81,27 @@ export async function disposableMongo(t: TestContext) {
     t.skip("Install mongod on PATH for the isolated real-database test");
     return;
   }
-  return { uri: `mongodb://127.0.0.1:${port}/krishiora_test`, stop };
+  const uri = `mongodb://127.0.0.1:${port}/krishiora_test`;
+  if (!replica) return { uri, stop };
+  const client = new mongo.MongoClient(uri, {
+    directConnection: true,
+    serverSelectionTimeoutMS: 5000,
+  });
+  try {
+    const admin = client.db("admin");
+    await admin.command({
+      replSetInitiate: {
+        _id: "krTest",
+        members: [{ _id: 0, host: "127.0.0.1:" + port }],
+      },
+    });
+    const deadline = Date.now() + 30000;
+    while (!(await admin.command({ hello: 1 })).isWritablePrimary) {
+      assert.ok(Date.now() < deadline, "Test primary election timed out");
+      await delay(150);
+    }
+  } finally {
+    await client.close();
+  }
+  return { uri: uri + "?replicaSet=krTest", stop };
 }

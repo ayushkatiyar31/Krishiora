@@ -58,11 +58,11 @@ async function layout(page) {
 
 test(
   "production Next pages with isolated Express, MongoDB and in-process test SMS",
-  { timeout: 240000 },
+  { timeout: 360000 },
   async (t) => {
     if (process.env.NODE_ENV === "production")
       throw Error("Run the harness in a test process");
-    const mongo = await disposableMongo(t);
+    const mongo = await disposableMongo(t, true);
     if (!mongo) return;
     t.after(disconnectDatabase);
     await connectDatabase(mongo.uri);
@@ -197,6 +197,9 @@ test(
     await button(en.send).click();
     await text(en.NETWORK);
     assert.equal(await otp.count(), 0);
+    await page.goto("/hi/onboarding/farmer");
+    await phone.waitFor();
+    assert.equal(page.url(), origin + "/hi/login");
     await page.goto("/en/onboarding/role?role=ADMIN");
     await phone.waitFor();
     assert.equal(page.url(), origin + "/en/login");
@@ -326,13 +329,68 @@ test(
     await button(en.savingRole).waitFor();
     assert.ok(await button(en.savingRole).isDisabled());
     proceed();
-    await text(en.farmerNext);
+    await text(en.personal);
     assert.equal(posts, 1);
-    await text(hi.farmerNext, mirror);
-    await mirror.goto("/en/onboarding/role");
-    await text(en.farmerNext, mirror);
+    assert.equal(page.url(), origin + "/en/onboarding/farmer");
+    await text(hi.personal, mirror);
+    await layout(mirror);
+    await mirror.goto("/hi/login");
+    await text(hi.personal, mirror);
+    await layout(page);
+    await button(en.continueRole).click();
+    await text(en.invalidText);
+    for (const [id, value] of Object.entries({
+      fullName: "सीमा देवी",
+      state: "Uttar Pradesh",
+      district: "Meerut",
+      village: "Sardhana",
+    }))
+      await page.locator("#" + id).fill(value);
+    await page.locator("#preferredLanguage").selectOption("hi");
+    await button(en.continueRole).click();
+    await text(en.farming);
+    await layout(page);
+    await button(en.skipStep).click();
+    await text(en.review);
+    await button(en.backStep).click();
+    await page.locator("#landSize").fill("२.५");
+    await button(en.continueRole).click();
+    await text(en.invalidLand);
+    await page.locator("#landUnit").selectOption("ACRE");
+    await page.locator("#majorCrops").fill("गेहूँ, धान");
+    await page.getByRole("checkbox", { name: en.CROPS }).check();
+    await page.reload();
+    await text(en.draftRecovered);
+    assert.equal(await page.locator("#majorCrops").inputValue(), "गेहूँ, धान");
+    await page.locator("header a[lang=hi]").click();
+    await text(hi.farming);
+    await layout(page);
+    await button(hi.continueRole).click();
+    await text(hi.review);
+    await text("सीमा देवी");
+    await layout(page);
+    await page.route("**/onboarding/farmer", (route) =>
+      route.request().method() === "POST" ? route.abort() : route.continue(),
+    );
+    await button(hi.saveProfile).click();
+    await text(hi.NETWORK);
+    await page.unroute("**/onboarding/farmer");
+    await button(hi.saveProfile).click();
+    await text(hi.profileSaved);
+    assert.equal(page.url(), origin + "/hi/account");
+    assert.equal(
+      await page.evaluate(() =>
+        sessionStorage.getItem("krishiora.farmer.draft"),
+      ),
+      null,
+    );
+    await text(hi.profileSaved, mirror);
+    await mirror.goto("/en/onboarding/farmer");
+    await text(en.profileSaved, mirror);
     assert.equal(mirror.url(), origin + "/en/account");
     await mirror.close();
+    await page.goto("/en/onboarding/role");
+    await text(en.profileSaved);
     assert.equal(page.url(), origin + "/en/account");
     await layout(page);
     assert.ok(!(await page.locator("body").innerText()).includes(number));
@@ -341,8 +399,9 @@ test(
       user.phoneVerifiedAt &&
         user.roles.length === 1 &&
         user.roles[0] === "FARMER" &&
-        !user.onboardingCompleted &&
-        user.accountStatus === "PENDING",
+        user.onboardingCompleted &&
+        user.preferredLanguage === "hi" &&
+        user.accountStatus === "ACTIVE",
     );
     const cookies = (await context.cookies()).filter((c) =>
       c.name.startsWith("kr_"),
@@ -369,9 +428,9 @@ test(
     await text(en.loading, home);
     assert.equal(await home.locator("dl").count(), 0);
     release();
-    await text(en.farmerNext, home);
+    await text(en.profileSaved, home);
     await home.goto("/hi/account");
-    await text(hi.farmerNext, home);
+    await text(hi.profileSaved, home);
     await layout(home);
     await button(hi.all, home).click();
     await home.getByRole("alertdialog").waitFor();
@@ -419,14 +478,14 @@ test(
     }
     await UserModel.updateOne(
       { _id: user._id },
-      { $set: { accountStatus: "PENDING" } },
+      { $set: { accountStatus: "ACTIVE" } },
     );
     await home.goto("/en");
     await home.locator('header a[href="/en/account"]').first().waitFor();
     await home.close();
     const other = await context.newPage();
     await other.goto("/en/login?next=//example.invalid");
-    await text(en.farmerNext, other);
+    await text(en.profileSaved, other);
     assert.equal(other.url(), origin + "/en/account");
     // Several restoration notifications in the same task share one /me read.
     let reads = 0;
@@ -442,13 +501,13 @@ test(
         );
     });
     await complete;
-    await text(en.farmerNext);
+    await text(en.profileSaved);
     page.off("request", countRead);
     assert.equal(reads, 1);
     await context.clearCookies({ name: "kr_access" });
     const before = refreshes;
     await Promise.all([page.reload(), other.reload()]);
-    await Promise.all([text(en.farmerNext), text(en.farmerNext, other)]);
+    await Promise.all([text(en.profileSaved), text(en.profileSaved, other)]);
     assert.equal(refreshes - before, 1);
     assert.equal(await Audit.countDocuments({ event: "REPLAY" }), 0);
     // Hold another tab's rotation inside its lock until logout has started.
@@ -565,6 +624,11 @@ test(
       await button(hi.continueRole).click();
       await text(hi.retailerNext);
       assert.equal(page.url(), origin + "/hi/account");
+      await page.goto("/hi/onboarding/farmer");
+      await text(hi.ACCESS_DENIED);
+      assert.equal(await page.locator("#fullName").count(), 0);
+      await page.goto("/hi/account");
+      await text(hi.retailerNext);
     }
     await context.clearCookies({ name: "kr_access" });
     const unlocked = await context.newPage();

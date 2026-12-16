@@ -69,7 +69,7 @@ Access JWTs use jose, HS256 only, JWT type, JWT_ISSUER (krishiora), JWT_AUDIENCE
 
 One session represents one login and token family. Each opaque refresh value has 32 random bytes. MongoDB stores SHA-256 digests only. A compare-and-swap updates the current digest, appends its predecessor to history and updates activity without extending AUTH_SESSION_TTL_DAYS (7). Reuse revokes the family, including the winning replacement from simultaneous requests. Other devices remain independent. No grace period applies. At 2048 rotations require login again to bound history. See the rotation rationale in [RFC 9700 section 4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14).
 
-No multi-document transactions or replica set are required. OTP consumption precedes account and session writes. A later failure can leave a pending user or an undelivered session and requires fresh verification. A failed rotation never returns tokens. Database failures can prevent revocation, so a failed logout must be retried. Use durable primary reads and majority writes in deployment, synchronized clocks and monitoring. Test failover before launch.
+Authentication alone works on standalone MongoDB. [Farmer profile writes](ONBOARDING.md) require transactions. OTP consumption precedes account and session writes. A later failure can leave a pending user or an undelivered session and requires fresh verification. A failed rotation never returns tokens. Database failures can prevent revocation, so a failed logout must be retried. Use durable primary reads and majority writes in deployment, synchronized clocks and monitoring. Test failover before launch.
 
 ## Limits and audit
 

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { FarmerProfile } from "../modules/onboarding/farmer.model.ts";
 import { createAuthIndexes } from "../modules/auth/models.ts";
 import { UserModel } from "../modules/users/user.model.ts";
 import { AppError } from "../utils/errors.ts";
@@ -48,6 +49,7 @@ async function open(uri: string) {
     if (!exists || !(await hasPhoneIndex())) await UserModel.createIndexes();
     if (!(await hasPhoneIndex())) throw new AppError("DATABASE_INDEX_ERROR");
     await createAuthIndexes();
+    await FarmerProfile.createIndexes();
     initialized = true;
   } catch {
     throw new AppError("DATABASE_INDEX_ERROR");
