@@ -5,6 +5,9 @@ import {
 } from "../users/user.types.ts";
 
 export const permissions = {
+  createRetailer: "retailer-profile:create:self",
+  readRetailer: "retailer-profile:read:self",
+  updateRetailer: "retailer-profile:update:self",
   createFarmer: "farmer-profile:create:self",
   readFarmer: "farmer-profile:read:self",
   updateFarmer: "farmer-profile:update:self",
@@ -48,6 +51,12 @@ export function effectivePermissions(
   )
     return [];
   const role = user.roles[0];
+  if (role === "RETAILER") {
+    if (user.accountStatus === "PENDING" && user.onboardingCompleted === false)
+      return [...self, permissions.createRetailer];
+    if (user.accountStatus === "ACTIVE" && user.onboardingCompleted === true)
+      return [...self, permissions.readRetailer, permissions.updateRetailer];
+  }
   if (role === "FARMER") {
     if (user.accountStatus === "PENDING" && user.onboardingCompleted === false)
       return [...self, permissions.createFarmer];

@@ -53,7 +53,7 @@ With SMS_PROVIDER=disabled the normal site displays the delivery-unavailable mes
 
 Read the [local security audit](docs/SECURITY_AUDIT.md) and [production authentication checklist](docs/PRODUCTION_AUTH_CHECKLIST.md). With mongod on PATH, run `npm run build --prefix backend` and then `npm run test:smoke --prefix backend` to test compiled startup and restart with generated test keys and isolated storage. Check for skips when mongod is unavailable.
 
-See [authorization and protected routes](docs/AUTHORIZATION.md) and [onboarding](docs/ONBOARDING.md). Eligible verified accounts may choose Farmer or Retailer once. Both stay pending at selection. Completing the farmer profile activates the farmer account. Retailer setup and dashboards remain future work.
+See [authorization and protected routes](docs/AUTHORIZATION.md) and [onboarding](docs/ONBOARDING.md). Eligible verified accounts may choose Farmer or Retailer once. Both stay pending at selection. Completing the corresponding profile activates the account. Shops remain unverified. Both profile flows require a transaction-capable database.
 
 Put `mongod` on PATH for the backend integration test. The suite starts its own temporary database on loopback, independent of MONGODB_URI. Without the executable it reports that test as skipped.
 

@@ -197,6 +197,9 @@ test(
     await button(en.send).click();
     await text(en.NETWORK);
     assert.equal(await otp.count(), 0);
+    await page.goto("/en/onboarding/retailer");
+    await phone.waitFor();
+    assert.equal(page.url(), origin + "/en/login");
     await page.goto("/hi/onboarding/farmer");
     await phone.waitFor();
     assert.equal(page.url(), origin + "/hi/login");
@@ -331,6 +334,11 @@ test(
     proceed();
     await text(en.personal);
     assert.equal(posts, 1);
+    const deniedShop = await context.newPage();
+    await deniedShop.goto("/en/onboarding/retailer");
+    await text(en.ACCESS_DENIED, deniedShop);
+    assert.equal(await deniedShop.locator("#ownerName").count(), 0);
+    await deniedShop.close();
     assert.equal(page.url(), origin + "/en/onboarding/farmer");
     await text(hi.personal, mirror);
     await layout(mirror);
@@ -622,13 +630,80 @@ test(
       );
       await page.getByRole("radio", { name: hi.chooseRetailer }).click();
       await button(hi.continueRole).click();
-      await text(hi.retailerNext);
-      assert.equal(page.url(), origin + "/hi/account");
+      await text(hi.ownerStep);
+      assert.equal(page.url(), origin + "/hi/onboarding/retailer");
+      await layout(page);
       await page.goto("/hi/onboarding/farmer");
       await text(hi.ACCESS_DENIED);
       assert.equal(await page.locator("#fullName").count(), 0);
       await page.goto("/hi/account");
       await text(hi.retailerNext);
+      await page.goto("/hi/login");
+      await text(hi.ownerStep);
+      await button(hi.continueRole).click();
+      await text(hi.invalidText);
+      await page.locator("#ownerName").fill("सीमा सिंह");
+      await page.locator("#contactNumber").fill("9876543210");
+      await button(hi.continueRole).click();
+      await text(hi.shopStepTitle);
+      await layout(page);
+      for (const [key, value] of Object.entries({
+        shopName: "कृषि सेवा केंद्र",
+        state: "बिहार",
+        district: "पटना",
+        villageCity: "पटना",
+        pinCode: "012345",
+        address: "12, Main Road",
+      }))
+        await page.locator("#" + key).fill(value);
+      await page.locator("#businessCategory").selectOption("MIXED");
+      await button(hi.continueRole).click();
+      await text(hi.badPin);
+      await page.locator("#pinCode").fill("८००००१");
+      await button(hi.continueRole).click();
+      await text(hi.productStep);
+      await button(hi.continueRole).click();
+      await text(hi.badProducts);
+      await page.getByRole("checkbox", { name: hi.TOOLS }).check();
+      await page.locator("#licenceNumber").fill("DRAFT-ONLY-123");
+      await page.reload();
+      await text(hi.draftRecovered);
+      assert.equal(await page.locator("#licenceNumber").inputValue(), "");
+      assert.ok(
+        await page.getByRole("checkbox", { name: hi.TOOLS }).isChecked(),
+      );
+      await page.locator("header a[lang=en]").click();
+      await text(en.productStep);
+      await layout(page);
+      await button(en.backStep).click();
+      assert.equal(await page.locator("#shopName").inputValue(), "कृषि सेवा केंद्र");
+      await button(en.continueRole).click();
+      await page.locator("#registrationNumber").fill("TEST-42");
+      await button(en.continueRole).click();
+      await text(en.shopConfirm);
+      await layout(page);
+      await page.route(
+        "**/api/v1/onboarding/retailer",
+        (route) => route.abort(),
+        { times: 1 },
+      );
+      await button(en.saveProfile).click();
+      await text(en.NETWORK);
+      await button(en.saveProfile).click();
+      await text(en.unverified);
+      await text(en.ACTIVE);
+      assert.equal(page.url(), origin + "/en/account");
+      assert.equal(
+        await page.evaluate(() =>
+          sessionStorage.getItem("krishiora.retailer.draft"),
+        ),
+        null,
+      );
+      assert.ok(!(await page.locator("body").innerText()).includes("TEST-42"));
+      await page.goto("/hi/onboarding/retailer");
+      await text(hi.unverified);
+      assert.equal(page.url(), origin + "/hi/account");
+      await layout(page);
     }
     await context.clearCookies({ name: "kr_access" });
     const unlocked = await context.newPage();

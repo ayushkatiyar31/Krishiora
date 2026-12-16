@@ -17,9 +17,13 @@ export type Identity = {
     | "farmer-profile:create:self"
     | "farmer-profile:read:self"
     | "farmer-profile:update:self"
+    | "retailer-profile:create:self"
+    | "retailer-profile:read:self"
+    | "retailer-profile:update:self"
   )[];
   preferredLanguage: Locale;
   accountStatus: "PENDING" | "ACTIVE";
+  businessVerificationStatus?: "UNVERIFIED";
   phoneVerified: boolean;
   onboardingCompleted: boolean;
   requiresOnboarding: boolean;
@@ -48,7 +52,7 @@ export function authApi(origin: string) {
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
       const prefix =
-        path === "select-role" || path === "farmer"
+        path === "select-role" || path === "farmer" || path === "retailer"
           ? "/api/v1/onboarding/"
           : "/api/v1/auth/";
       const response = await fetch(origin + prefix + path, {
@@ -107,6 +111,7 @@ export function authApi(origin: string) {
       request("verify-otp", { phoneNumber, challengeId, otp }),
     me: () => request<Identity>("me"),
     createFarmer: (data: FarmerInput) => request("farmer", data),
+    createRetailer: (data: RetailerInput) => request("retailer", data),
     selectRole: (role: Identity["roles"][number]) =>
       request("select-role", { role }),
     refresh: () => request("refresh", {}),
@@ -114,6 +119,20 @@ export function authApi(origin: string) {
   };
 }
 
+export type RetailerInput = {
+  ownerName: string;
+  shopName: string;
+  contactNumber: string;
+  businessCategory: string;
+  state: string;
+  district: string;
+  villageCity: string;
+  pinCode: string;
+  address: string;
+  productCategories: string[];
+  registrationNumber?: string;
+  licenceNumber?: string;
+};
 export type FarmerInput = {
   fullName: string;
   preferredLanguage: Locale;

@@ -12,11 +12,11 @@ backend/src/modules/authorization/policy.ts derives two baseline grants from the
 | --- | --- | --- |
 | Empty | Yes, onboarding scope | Baseline plus selection only when PENDING and incomplete |
 | FARMER alone | Yes | Baseline plus farmer-profile:create:self when pending and incomplete, or farmer-profile:read:self and farmer-profile:update:self when active and complete |
-| RETAILER alone | Yes | Baseline |
+| RETAILER alone | Yes | Baseline plus retailer-profile:create:self when pending and incomplete, or retailer-profile:read:self and retailer-profile:update:self when active and complete |
 | ADMIN, EXPERT, BUYER or FPO | No | None |
 | Multiple roles, duplicates or unknown values | No | None |
 
-All grants require a valid SMS session, verified phone and PENDING or ACTIVE account. An ACTIVE account requires completed onboarding and one eligible role for regular scope. An onboarding session stays limited after activation until a fresh login. The requiresOnboarding field describes account progress independently of that session ceiling. Farmer profile actions are self-service only and grant no business capabilities. Current status or role changes take effect at the next API check. Suspension blocks protected reads, refresh and logout-all. Current-session logout remains usable to end the session. Revocation is checked on every protected request.
+All grants require a valid SMS session, verified phone and PENDING or ACTIVE account. An ACTIVE account requires completed onboarding and one eligible role for regular scope. An onboarding session stays limited after activation until a fresh login. The requiresOnboarding field describes account progress independently of that session ceiling. Farmer and retailer profile actions are self-service only and grant no business capabilities. Current status or role changes take effect at the next API check. Suspension blocks protected reads, refresh and logout-all. Current-session logout remains usable to end the session. Revocation is checked on every protected request.
 
 ## Route policy
 

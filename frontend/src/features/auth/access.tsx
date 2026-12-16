@@ -24,6 +24,13 @@ export function hasAnyRole(user: Identity, roles: readonly Role[]) {
 export function hasPermission(user: Identity, permission: Permission) {
   return user.phoneVerified === true && user.permissions.includes(permission);
 }
+export function profileDestination(user: Identity) {
+  if (hasPermission(user, "farmer-profile:create:self"))
+    return "onboarding/farmer";
+  if (hasPermission(user, "retailer-profile:create:self"))
+    return "onboarding/retailer";
+  return "account";
+}
 export function AuthenticationRequired({
   locale,
   expired,

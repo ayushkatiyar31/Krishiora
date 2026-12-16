@@ -12,6 +12,7 @@ import {
   AuthError,
   type Identity,
   type FarmerInput,
+  type RetailerInput,
   type Challenge,
 } from "@/services/auth";
 
@@ -75,7 +76,7 @@ function session(origin: string) {
     listeners.forEach((fn) => fn());
   }
   function accept(user: Identity) {
-    if (user.onboardingCompleted) clearFarmerDraft();
+    if (user.onboardingCompleted) clearProfileDrafts();
     lastCheck = Date.now();
     mark("active");
     publish({
@@ -138,7 +139,7 @@ function session(origin: string) {
     return checking;
   }
   function reset() {
-    clearFarmerDraft();
+    clearProfileDrafts();
     version++;
     checking = undefined;
     publish({ kind: "unauthenticated" });
@@ -242,6 +243,8 @@ function session(origin: string) {
       changeAccount(() => api.selectRole(role)),
     createFarmer: (data: FarmerInput) =>
       changeAccount(() => api.createFarmer(data)),
+    createRetailer: (data: RetailerInput) =>
+      changeAccount(() => api.createRetailer(data)),
     async logout(all: boolean) {
       version++;
       checking = undefined;
@@ -280,9 +283,11 @@ function session(origin: string) {
   }
 }
 export const farmerDraftKey = "krishiora.farmer.draft";
-function clearFarmerDraft() {
+export const retailerDraftKey = "krishiora.retailer.draft";
+function clearProfileDrafts() {
   try {
     sessionStorage.removeItem(farmerDraftKey);
+    sessionStorage.removeItem(retailerDraftKey);
   } catch {
     /* Storage is optional. */
   }

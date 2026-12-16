@@ -11,7 +11,12 @@ import type { Locale } from "@/i18n/locales";
 import { AuthError, mask, type Identity } from "@/services/auth";
 import { useSession } from "./session";
 import { Login } from "./login";
-import { RequireAccess, AccessDenied, hasPermission } from "./access";
+import {
+  RequireAccess,
+  AccessDenied,
+  hasPermission,
+  profileDestination,
+} from "./access";
 
 type Props = {
   page: "login" | "account";
@@ -27,9 +32,7 @@ export function AuthView(props: Props) {
     state.user && page === "login"
       ? hasPermission(state.user, "onboarding:select-role:self")
         ? "onboarding/role"
-        : hasPermission(state.user, "farmer-profile:create:self")
-          ? "onboarding/farmer"
-          : "account"
+        : profileDestination(state.user)
       : null;
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -97,12 +100,29 @@ function Profile({ user, locale, labels }: Props & { user: Identity }) {
     [t("language"), labels[user.preferredLanguage]],
     [t("verified"), t(user.phoneVerified ? "yes" : "no")],
     [t("status"), t(user.accountStatus)],
+    ...(hasPermission(user, "retailer-profile:read:self")
+      ? [
+          [
+            t("businessStatus"),
+            t(
+              user.businessVerificationStatus === "UNVERIFIED"
+                ? "unverified"
+                : "statusUnknown",
+            ),
+          ],
+        ]
+      : []),
     ...user.roles.map((role) => [t("role"), t(role)]),
     [t("setup"), t(user.onboardingCompleted ? "yes" : "no")],
   ];
   return (
     <>
       <h1 className="section-title">{user.fullName || t("account")}</h1>
+      {hasPermission(user, "retailer-profile:read:self") && (
+        <p className="rounded-control bg-secondary p-4 text-primary">
+          {t("shopSaved")}
+        </p>
+      )}
       {hasPermission(user, "farmer-profile:read:self") && (
         <p className="flex gap-2 rounded-control bg-secondary p-4 text-primary">
           <CircleCheck aria-hidden className="shrink-0" />
@@ -127,6 +147,14 @@ function Profile({ user, locale, labels }: Props & { user: Identity }) {
           className={buttonVariants()}
         >
           {t("farmerTitle")}
+        </a>
+      )}
+      {hasPermission(user, "retailer-profile:create:self") && (
+        <a
+          href={"/" + locale + "/onboarding/retailer"}
+          className={buttonVariants()}
+        >
+          {t("retailerTitle")}
         </a>
       )}
       {hasPermission(user, "onboarding:select-role:self") && (

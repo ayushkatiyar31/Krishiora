@@ -8,6 +8,7 @@ import express, {
 import { parse } from "cookie";
 import { requirePermission } from "../../middleware/authorization.ts";
 import { permissions } from "../authorization/policy.ts";
+import { retailerStatus } from "../onboarding/retailer.repository.ts";
 import type { AuthConfig } from "../../config/auth.ts";
 import { requireDatabase } from "../../config/database.ts";
 import { AppError } from "../../utils/errors.ts";
@@ -164,8 +165,14 @@ export function authRoutes(
     "/me",
     requireAuth(c),
     requirePermission(permissions.readAccount),
-    (req, res) => {
-      res.json(req.identity);
+    async (req, res) => {
+      const user = req.identity!;
+      const businessVerificationStatus = user.permissions.includes(
+        permissions.readRetailer,
+      )
+        ? await retailerStatus(user.id)
+        : undefined;
+      res.json({ ...user, businessVerificationStatus });
     },
   );
   router.post("/logout", noFields, async (req, res) => {

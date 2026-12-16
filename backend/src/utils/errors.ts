@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
 const statuses = {
+  INVALID_RETAILER_PROFILE: 400,
   INVALID_FARMER_PROFILE: 400,
   PROFILE_CONFLICT: 409,
   PROFILE_NOT_FOUND: 404,

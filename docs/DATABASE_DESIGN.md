@@ -57,7 +57,7 @@ Concurrent probes share work. Each caller waits at most two seconds for a probe.
 
 The schema supports multiple roles. [Initial selection](ONBOARDING.md) conditionally replaces an empty roles array with exactly one FARMER or RETAILER role using the existing _id index. ADMIN, EXPERT, BUYER and FPO require explicit authorized workflows. No role can be supplied to the pending-account service. Creation never verifies the phone or activates access. Later flows must check verification and onboarding requirements before activation and require authorized review for suspension or reinstatement.
 
-Farmer profiles reference users._id through userId. Future retailer profiles should use the same relationship. Keep land records, shop information and business data separate from User. No Aadhaar, banking information, identity documents, passwords, OTPs, sessions or tokens belong in this schema.
+Farmer and retailer profiles reference users._id through userId. Keep land records, shop information and business data separate from User. No Aadhaar, banking information, identity documents, passwords, OTPs, sessions or tokens belong in this schema.
 
 ## Normalization, indexes and privacy
 
@@ -100,6 +100,14 @@ The farmerprofiles collection has a required immutable unique ObjectId userId re
 Profile creation and replacement require a transaction-capable MongoDB replica set or sharded deployment with primary reads and majority writes. The transaction conditionally writes the verified sole FARMER account and creates or replaces its profile. Creation switches PENDING to ACTIVE and sets onboardingCompleted. User name and language are synchronized for account display. Version starts at 1 and increments on a matching PUT. A duplicate profile, stale revision or write failure aborts both writes. Existing accounts are never backfilled or activated during startup.
 
 For local development start a fresh empty data directory with `mongod --dbpath <empty-directory> --bind_ip 127.0.0.1 --port 27018 --replSet krLocal`. In a separate terminal run `mongosh --port 27018 --eval "rs.initiate()"`. Once primary, set the ignored backend .env MONGODB_URI to `mongodb://localhost:27018/krishiora?replicaSet=krLocal`. Keep separate fresh signing keys. The onboarding tests start their own ephemeral single-node replica set and require no manual setup. Standalone databases remain usable for authentication and role selection.
+
+## Retailer profiles · Step 6.3
+
+The retailerprofiles collection has a unique immutable userId referencing User. Startup creates the owner index before serving requests. Required fields include ownerName, shopName, businessCategory, contactNumber (Indian E.164 mobile), state, district, villageCity, pinCode (six-character string), address and a nonempty set of productCategories. Optional registrationNumber and licenceNumber are self-reported business references. They are only available through the owner's profile endpoint. No documents are stored. Timestamps track creation and edits.
+
+The shared profile transaction requires the same MongoDB replica-set configuration as farmer onboarding. It rechecks owner, sole role, verified phone and lifecycle, synchronizes User.fullName to ownerName and commits the profile with ACTIVE and onboardingCompleted true. Phone verification, login number and language are preserved. Duplicate insertion aborts activation. Updates match owner and current version, incrementing from 1. A stale update rolls back the user write. The shop contact is independent of the login number and need not be unique.
+
+The server creates businessVerificationStatus as UNVERIFIED. This field is immutable in Step 6.3. Updates are limited to unverified records. Any future verification workflow will require independent authorization and rules for edits. See [retailer onboarding](ONBOARDING.md).
 
 ## Tests
 

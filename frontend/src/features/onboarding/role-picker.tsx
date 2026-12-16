@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { BadgeCheck, Check, ArrowRight, Store, Wheat } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Landscape } from "@/features/home/landscape";
-import { RequireAccess } from "@/features/auth/access";
+import { RequireAccess, profileDestination } from "@/features/auth/access";
 import { useSession } from "@/features/auth/session";
 import { AuthError, type Identity } from "@/services/auth";
 import type { Locale } from "@/i18n/locales";
@@ -27,13 +27,10 @@ const errors = [
 export function RolePicker({ locale }: { locale: Locale }) {
   const { state } = useSession(true);
   const t = useTranslations("auth");
-  const redirect = state.user?.permissions.includes(
-    "farmer-profile:create:self",
-  )
-    ? "onboarding/farmer"
-    : state.user &&
-        (state.user.roles.length > 0 || state.user.accountStatus === "ACTIVE")
-      ? "account"
+  const redirect =
+    state.user &&
+    (state.user.roles.length > 0 || state.user.accountStatus === "ACTIVE")
+      ? profileDestination(state.user)
       : null;
   useEffect(() => {
     if (redirect) window.location.replace("/" + locale + "/" + redirect);

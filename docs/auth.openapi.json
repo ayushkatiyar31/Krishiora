@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Krishiora browser authentication",
-    "version": "6.2.0",
-    "description": "Nonempty POST bodies require application/json (415 UNSUPPORTED_MEDIA_TYPE otherwise). Unsupported methods on known paths return 405 METHOD_NOT_ALLOWED and Allow. GET and HEAD identity requests must have no body."
+    "version": "6.3.0",
+    "description": "Nonempty POST and PUT bodies require application/json (415 UNSUPPORTED_MEDIA_TYPE otherwise). Unsupported methods on known paths return 405 METHOD_NOT_ALLOWED and Allow. GET and HEAD identity requests must have no body."
   },
   "servers": [
     {
@@ -11,6 +11,181 @@
     }
   ],
   "paths": {
+    "/retailer": {
+      "servers": [
+        {
+          "url": "/api/v1/onboarding"
+        }
+      ],
+      "post": {
+        "summary": "create own retailer profile",
+        "description": "Requires retailer-profile:create:self. 30 writes per account per fixed hour. Creates the profile and activates a pending retailer atomically.",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Krishiora-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetailerInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Committed. Recheck /me and GET the profile for current version."
+          },
+          "400": {
+            "description": "INVALID_RETAILER_PROFILE, INVALID_PHONE_NUMBER or invalid JSON"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Account, permission or CSRF denied"
+          },
+          "409": {
+            "description": "PROFILE_CONFLICT"
+          },
+          "429": {
+            "description": "RATE_LIMIT_EXCEEDED"
+          },
+          "500": {
+            "description": "Storage operation failed"
+          },
+          "503": {
+            "description": "Database or transactions unavailable"
+          }
+        }
+      },
+      "get": {
+        "summary": "read own retailer profile",
+        "description": "Requires retailer-profile:read:self. Returns the current version.",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetailerProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Account, permission or CSRF denied"
+          },
+          "404": {
+            "description": "PROFILE_NOT_FOUND"
+          },
+          "500": {
+            "description": "Storage operation failed"
+          },
+          "503": {
+            "description": "Database or transactions unavailable"
+          }
+        }
+      },
+      "put": {
+        "summary": "update own retailer profile",
+        "description": "Requires retailer-profile:update:self. 30 writes per account per fixed hour. Full replacement with current version. Omitted optional data is cleared.",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Krishiora-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetailerUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Committed. Recheck /me and GET the profile for current version."
+          },
+          "400": {
+            "description": "INVALID_RETAILER_PROFILE, INVALID_PHONE_NUMBER or invalid JSON"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Account, permission or CSRF denied"
+          },
+          "409": {
+            "description": "PROFILE_CONFLICT"
+          },
+          "429": {
+            "description": "RATE_LIMIT_EXCEEDED"
+          },
+          "500": {
+            "description": "Storage operation failed"
+          },
+          "503": {
+            "description": "Database or transactions unavailable"
+          }
+        }
+      }
+    },
     "/farmer": {
       "servers": [
         {
@@ -914,6 +1089,319 @@
       }
     },
     "schemas": {
+      "RetailerInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ownerName",
+          "shopName",
+          "businessCategory",
+          "contactNumber",
+          "state",
+          "district",
+          "villageCity",
+          "pinCode",
+          "address",
+          "productCategories"
+        ],
+        "properties": {
+          "ownerName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "shopName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "businessCategory": {
+            "type": "string",
+            "enum": [
+              "AGRI_INPUTS",
+              "EQUIPMENT",
+              "NURSERY",
+              "MIXED",
+              "OTHER"
+            ]
+          },
+          "contactNumber": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Indian mobile number returned in E.164. Separate from the login number."
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "district": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "villageCity": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "pinCode": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{5}$"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 250
+          },
+          "productCategories": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "SEEDS",
+                "FERTILISERS",
+                "CROP_PROTECTION",
+                "TOOLS",
+                "IRRIGATION",
+                "PLANTS",
+                "ANIMAL_FEED",
+                "OTHER"
+              ]
+            }
+          },
+          "licenceNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 ./_-]{0,63}$"
+          },
+          "registrationNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 ./_-]{0,63}$"
+          }
+        }
+      },
+      "RetailerUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ownerName",
+          "shopName",
+          "businessCategory",
+          "contactNumber",
+          "state",
+          "district",
+          "villageCity",
+          "pinCode",
+          "address",
+          "productCategories",
+          "version"
+        ],
+        "properties": {
+          "ownerName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "shopName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "businessCategory": {
+            "type": "string",
+            "enum": [
+              "AGRI_INPUTS",
+              "EQUIPMENT",
+              "NURSERY",
+              "MIXED",
+              "OTHER"
+            ]
+          },
+          "contactNumber": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Indian mobile number returned in E.164. Separate from the login number."
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "district": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "villageCity": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "pinCode": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{5}$"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 250
+          },
+          "productCategories": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "SEEDS",
+                "FERTILISERS",
+                "CROP_PROTECTION",
+                "TOOLS",
+                "IRRIGATION",
+                "PLANTS",
+                "ANIMAL_FEED",
+                "OTHER"
+              ]
+            }
+          },
+          "licenceNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 ./_-]{0,63}$"
+          },
+          "registrationNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 ./_-]{0,63}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "RetailerProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ownerName",
+          "shopName",
+          "businessCategory",
+          "contactNumber",
+          "state",
+          "district",
+          "villageCity",
+          "pinCode",
+          "address",
+          "productCategories",
+          "version",
+          "businessVerificationStatus"
+        ],
+        "properties": {
+          "ownerName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "shopName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "businessCategory": {
+            "type": "string",
+            "enum": [
+              "AGRI_INPUTS",
+              "EQUIPMENT",
+              "NURSERY",
+              "MIXED",
+              "OTHER"
+            ]
+          },
+          "contactNumber": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Indian mobile number returned in E.164. Separate from the login number."
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "district": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "villageCity": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "pinCode": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{5}$"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 250
+          },
+          "productCategories": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "SEEDS",
+                "FERTILISERS",
+                "CROP_PROTECTION",
+                "TOOLS",
+                "IRRIGATION",
+                "PLANTS",
+                "ANIMAL_FEED",
+                "OTHER"
+              ]
+            }
+          },
+          "licenceNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 ./_-]{0,63}$"
+          },
+          "registrationNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 ./_-]{0,63}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "businessVerificationStatus": {
+            "type": "string",
+            "enum": [
+              "UNVERIFIED"
+            ],
+            "readOnly": true,
+            "description": "Separate from account activation. No business privileges."
+          }
+        }
+      },
       "FarmerInput": {
         "type": "object",
         "additionalProperties": false,
@@ -1230,6 +1718,14 @@
           "onboardingCompleted": {
             "type": "boolean"
           },
+          "businessVerificationStatus": {
+            "type": "string",
+            "enum": [
+              "UNVERIFIED"
+            ],
+            "readOnly": true,
+            "description": "Separate from account activation. No business privileges."
+          },
           "requiresOnboarding": {
             "type": "boolean"
           },
@@ -1238,7 +1734,7 @@
             "uniqueItems": true,
             "items": {
               "type": "string",
-              "enum": ["account:read:self", "sessions:revoke:self", "onboarding:select-role:self", "farmer-profile:create:self", "farmer-profile:read:self", "farmer-profile:update:self"]
+              "enum": ["account:read:self", "sessions:revoke:self", "onboarding:select-role:self", "farmer-profile:create:self", "farmer-profile:read:self", "farmer-profile:update:self", "retailer-profile:create:self", "retailer-profile:read:self", "retailer-profile:update:self"]
             }
           },
           "scope": {

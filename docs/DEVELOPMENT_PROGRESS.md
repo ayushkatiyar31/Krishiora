@@ -150,9 +150,18 @@ Replaced the live credentials in the backend environment template with the loopb
 - Frontend lint, strict TypeScript, production build and all four translation checks passed. Browser authentication passed 2/2 with simulated SMS, including switching languages, draft recovery, optional fields, failed submission and retry, retailer denial and completed-user redirects. Layout checks covered 320, 360, 390, 768, 1024 and 1440 px with automated axe checks. Development Playwright passed 15/15. Production passed all ten applicable cases and skipped five development-only cases.
 - The [onboarding guide](ONBOARDING.md), [API contract](auth.openapi.json) and [database setup](DATABASE_DESIGN.md) describe the transition and replica-set requirement. Location and farm details are self-reported. Live provider delivery, production Atlas, credential rotation, deployment security and manual device and accessibility checks remain unverified.
 
+## Step 6.3 · Retailer profile onboarding · 16 December 2026
+
+- Complete for local development. Development Playwright passed all 15 cases, including the component showcase and public-site regressions. Step 6.4 can proceed with isolated test infrastructure.
+- Added owner-only POST, GET and versioned PUT at /api/v1/onboarding/retailer. The unique RetailerProfile owner index and the same transaction helper used by farmers protect account and profile consistency. The server takes identity from the session. Shop contact changes leave the login number unchanged. Business status remains UNVERIFIED after account activation and profile edits. No inventory, marketplace or regulated commerce access was added.
+- The Hindi and English four-step form collects owner details, shop details, product categories and optional registration and licence references, then asks for confirmation. The account page displays activation and business verification separately. Account-bound drafts support reloads and language changes for 30 minutes in the same tab. Both reference numbers are excluded from drafts and must be re-entered after a reload or language change.
+- Both projects passed lint, strict TypeScript checks and production builds. Backend passed 41/41 plus the compiled restart smoke test. Fresh keys and a disposable MongoDB replica set covered role and ownership checks, CSRF, strict validation, duplicate rollback, concurrent creation and versioned updates, revocation, suspension and rejection of verification changes.
+- Browser authentication passed 2/2 with simulated SMS, including both profile journeys, cross-role denial, Hindi and English navigation, draft recovery, validation, retry after a network failure and the ACTIVE account with an UNVERIFIED shop. Layout checks covered 320, 360, 390, 768, 1024 and 1440 px. Automated axe checks passed on the tested screens. Translation consistency passed 4/4. Production Playwright passed 10 applicable tests with five development-only skips.
+- See [onboarding](ONBOARDING.md), [database design](DATABASE_DESIGN.md) and [OpenAPI](auth.openapi.json). Business information is self-reported. No licence review or business verification was performed. Production Atlas, historical credential rotation, commercial SMS, telecom compliance, deployment security, physical devices and manual screen reader testing remain outstanding.
+
 ## Pending steps
 
-Step 6.3, retailer onboarding, has not started. Retailer verification, independent eligibility rules for multiple roles, business permissions, dashboards, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Voice controls remain presentation examples.
+Step 6.4 has not started. Retailer verification, independent eligibility rules for multiple roles, business permissions, dashboards, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Voice controls remain presentation examples.
 
 ## Local login availability recovery · 15 December 2026
 

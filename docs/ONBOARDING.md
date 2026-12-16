@@ -1,5 +1,28 @@
 # Account onboarding
 
+## Retailer profile · Step 6.3
+
+After OTP login or initial selection, a verified PENDING account with RETAILER as its sole role and incomplete onboarding goes to /hi/onboarding/retailer or /en/onboarding/retailer. A resume link is available on the localized account page. Signed-out visitors return to login. Farmers and accounts without the grant cannot open the form.
+
+1. Enter the owner's name and Indian shop mobile number. The login number is suggested. Changing the shop number leaves the verified login number untouched. The shop contact is self-reported.
+2. Enter the shop name, business category, state, district, village or city, six-digit PIN and address. The PIN must start with a nonzero digit. Devanagari digits are accepted in the browser.
+3. Choose one or more product categories. Registration and licence reference numbers are optional. Do not enter identity documents. The form accepts no attachments.
+4. Review the details, correct them with Back and confirm activation. After a successful commit, the browser rechecks /me and opens the account page. Other tabs revalidate. An ACTIVE account with a completed profile still shows UNVERIFIED business status. No sale, inventory or marketplace permissions are issued.
+
+Draft recovery uses a tab-scoped sessionStorage entry matched to the user, with a 30-minute recovery window after the last change. It excludes both optional reference numbers. A reload or language switch from review returns to the product step to allow re-entry. Completion and logout clear drafts. The form remains usable when storage is blocked. A failed submission allows retry. Reload the account to resolve an uncertain response.
+
+### Retailer API
+
+Use the access cookie at /api/v1/onboarding/retailer. POST and PUT require the trusted Origin, X-Krishiora-CSRF set to 1 and application/json with the shared 4 KB body limit. Both share a persistent budget of 30 writes per account per fixed hour. The server takes ownership from the live session. Unknown fields, including user IDs, roles, account flags and business verification status, are rejected. See [OpenAPI](auth.openapi.json) for field limits and category values.
+
+| Method | Permission | Response |
+| --- | --- | --- |
+| POST | retailer-profile:create:self | 204 after atomic creation and activation. Omit version. |
+| GET | retailer-profile:read:self | 200 with own profile, version and read-only businessVerificationStatus. |
+| PUT | retailer-profile:update:self | 204 on full replacement. Supply the current version, omit read-only status. Omitted optional references are cleared. |
+
+GET and PUT require an ACTIVE completed sole retailer. A stale version or concurrent conflict returns 409. A subsequent POST loses permission and returns 403. Invalid profiles or phone numbers return 400. Missing or revoked sessions return 401. Ineligible users and invalid CSRF return 403. GET returns 404 for a missing profile. Throttling returns 429. Unavailable transactions return 503. Never infer verification from the presence of a reference number. Only the business status is added to the existing account identity, with no reference numbers or shop contact data.
+
 ## Farmer profile · Step 6.2
 
 After OTP login or role selection, a verified PENDING user with exactly FARMER and incomplete onboarding receives `farmer-profile:create:self`. The browser opens /hi/onboarding/farmer or /en/onboarding/farmer and offers a resume link on the account page. Signed-out visitors return to localized login. Retailers, unassigned and privileged identities cannot submit the form. Completed farmers go to account.
@@ -28,7 +51,7 @@ GET and PUT require an ACTIVE, verified, completed sole FARMER. They are self-se
 
 After OTP login the browser reads GET /api/v1/auth/me. The API checks the live SMS session and account on each request. Only a verified PENDING account with empty roles and onboardingCompleted false receives `onboarding:select-role:self`. The operation requires onboarding scope. Suspended, unverified, privileged and mixed-role identities remain blocked. Access to a business operation would require separate policy and lifecycle checks.
 
-The protected pages /hi/onboarding/role and /en/onboarding/role use the shared language switcher and messages/auth catalogs. Signed-out visitors go to localized login. Pending farmers continue to their profile. Other selected and active accounts return to the localized account page. Eligible users can revisit the picker from their account. An audience hint may reorder the two cards. Neither starts checked. Use Tab, Space and arrow keys or touch to select, then Continue to confirm. A language change starts with an unconfirmed choice cleared.
+The protected pages /hi/onboarding/role and /en/onboarding/role use the shared language switcher and messages/auth catalogs. Signed-out visitors go to localized login. Pending farmers and retailers continue to their respective profiles. Completed users return to the localized account page. Eligible users can revisit the picker from their account. An audience hint may reorder the two cards. Neither starts checked. Use Tab, Space and arrow keys or touch to select, then Continue to confirm. A language change starts with an unconfirmed choice cleared.
 
 ## API contract
 
@@ -50,9 +73,9 @@ Errors use the existing code envelope. Invalid authenticated attempts use ROLE_S
 
 A single MongoDB update matches the authenticated _id, PENDING, a date-valued phoneVerifiedAt, an empty roles array and onboardingCompleted false. It sets only roles to a single-element array plus the normal updatedAt timestamp. No upsert or new collection is needed. Competing updates cannot both match. A miss triggers a read to distinguish a conflict from lost eligibility. There is no public change or removal operation.
 
-Phone verification, preferred language, login metadata and session identity survive selection. The account stays pending and incomplete. The next /me loses the selection grant and retains account read and session revocation. Farmers also gain the profile creation grant. Cross-tab signals carry no profile data. A lost response can be resolved by reloading the account. Retrying cannot overwrite a saved choice.
+Phone verification, preferred language, login metadata and session identity survive selection. The account stays pending and incomplete. The next /me loses the selection grant and retains account read and session revocation. Farmers and retailers gain only their respective profile creation grant. Cross-tab signals carry no profile data. A lost response can be resolved by reloading the account. Retrying cannot overwrite a saved choice.
 
-Agricultural shop setup and independent business verification remain future work. Selecting retailer grants no licence or commerce permission. A future second role needs its own eligibility, profile, verification, authorization and active-role rules before mixed accounts may sign in.
+Independent business verification remains future work. Neither choosing RETAILER nor completing the profile grants a licence or commerce permission. A future second role needs its own eligibility, profile, verification, authorization and active-role rules before mixed accounts may sign in.
 
 ## Local checks
 

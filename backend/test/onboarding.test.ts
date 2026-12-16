@@ -14,6 +14,7 @@ import { Session, Audit } from "../src/modules/auth/models.ts";
 import { UserModel } from "../src/modules/users/user.model.ts";
 import { disposableMongo } from "./mongo.ts";
 import { FarmerProfile } from "../src/modules/onboarding/farmer.model.ts";
+import { RetailerProfile } from "../src/modules/onboarding/retailer.model.ts";
 
 test(
   "role selection and farmer profiles with isolated MongoDB",
@@ -157,7 +158,9 @@ test(
             permissions: [
               "account:read:self",
               "sessions:revoke:self",
-              ...(choice === farmer ? ["farmer-profile:create:self"] : []),
+              choice === farmer
+                ? "farmer-profile:create:self"
+                : "retailer-profile:create:self",
             ],
             accountStatus: "PENDING",
             scope: "onboarding",
@@ -198,8 +201,14 @@ test(
       village: "सरधना",
       preferredLanguage: "hi" as const,
     };
-    function call(cookie: string, method = "GET", body?: unknown, csrf = "1") {
-      return fetch(base + "/onboarding/farmer", {
+    function call(
+      cookie: string,
+      method = "GET",
+      body?: unknown,
+      csrf = "1",
+      path = "farmer",
+    ) {
+      return fetch(base + "/onboarding/" + path, {
         method,
         headers: {
           cookie,
@@ -347,6 +356,159 @@ test(
           { $set: { revokedAt: new Date() } },
         );
         assert.equal((await call(other.cookie, "PUT", updated)).status, 401);
+      },
+    );
+    const shop = {
+      ownerName: "आशा",
+      shopName: "कृषि सेवा केंद्र",
+      businessCategory: "MIXED" as const,
+      contactNumber: "+919876543210",
+      state: "Bihar",
+      district: "Patna",
+      villageCity: "Patna",
+      pinCode: "800001",
+      address: "12, Main Road",
+      productCategories: ["TOOLS" as const],
+      licenceNumber: "AB-10",
+    };
+    const request = (
+      cookie: string,
+      method = "GET",
+      body?: unknown,
+      csrf = "1",
+    ) => call(cookie, method, body, csrf, "retailer");
+    const second = await account("+919876543220");
+    await second.post(retailer);
+    await t.test(
+      "retailer validation, authorization and verification boundary",
+      async () => {
+        assert.equal((await request("", "POST", shop)).status, 401);
+        const farmerAccount = await account("+919876543221");
+        await farmerAccount.post(farmer);
+        assert.equal(
+          (await request(farmerAccount.cookie, "POST", shop)).status,
+          403,
+        );
+        assert.equal((await request(b.cookie, "POST", shop, "")).status, 403);
+        assert.equal((await request(b.cookie)).status, 403);
+        for (const change of [
+          { ownerName: "" },
+          { businessCategory: "UNKNOWN" },
+          { shopName: {} },
+          { userId: second.user.id },
+          { businessVerificationStatus: "VERIFIED" },
+          { accountStatus: "ACTIVE" },
+          { pinCode: "012345" },
+          { contactNumber: "123" },
+          { licenceNumber: [] },
+          { productCategories: [] },
+          { productCategories: ["TOOLS", "TOOLS"] },
+          { productCategories: ["INVALID"] },
+        ])
+          assert.equal(
+            (await request(b.cookie, "POST", { ...shop, ...change })).status,
+            400,
+          );
+        const existing = await RetailerProfile.create({
+          ...shop,
+          userId: b.user._id,
+          version: 1,
+        });
+        assert.equal((await request(b.cookie, "POST", shop)).status, 409);
+        const before = await b.me();
+        assert.equal(before.accountStatus, "PENDING");
+        assert.equal(before.onboardingCompleted, false);
+        assert.equal(before.fullName, undefined);
+        await existing.deleteOne();
+      },
+    );
+    await t.test(
+      "retailer creation is atomic and activation leaves shop unverified",
+      async () => {
+        const race = await Promise.all(
+          [1, 2].map(() => request(b.cookie, "POST", shop)),
+        );
+        assert.equal(race.filter((r) => r.status === 204).length, 1);
+        assert.ok(race.every((r) => [204, 403, 409].includes(r.status)));
+        assert.equal(
+          await RetailerProfile.countDocuments({ userId: b.user._id }),
+          1,
+        );
+        assert.equal((await request(b.cookie, "POST", shop)).status, 403);
+        const me = await b.me();
+        assert.equal(me.accountStatus, "ACTIVE");
+        assert.equal(me.onboardingCompleted, true);
+        assert.equal(me.phoneNumber, b.user.phoneNumber);
+        assert.equal(me.businessVerificationStatus, "UNVERIFIED");
+        assert.equal(me.licenceNumber, undefined);
+        assert.deepEqual(me.permissions, [
+          "account:read:self",
+          "sessions:revoke:self",
+          "retailer-profile:read:self",
+          "retailer-profile:update:self",
+        ]);
+        assert.deepEqual(await (await request(b.cookie)).json(), {
+          ...shop,
+          businessVerificationStatus: "UNVERIFIED",
+          version: 1,
+        });
+      },
+    );
+    await t.test(
+      "retailer updates enforce ownership and version and never verify",
+      async () => {
+        assert.equal(
+          (
+            await request(second.cookie, "POST", {
+              ...shop,
+              ownerName: "Ravi",
+              licenceNumber: undefined,
+            })
+          ).status,
+          204,
+        );
+        const update = {
+          ...shop,
+          version: 1,
+          registrationNumber: "TEST/12",
+          licenceNumber: undefined,
+        };
+        for (const change of [
+          { userId: second.user.id },
+          { businessVerificationStatus: "VERIFIED" },
+          { version: 0 },
+        ])
+          assert.equal(
+            (await request(b.cookie, "PUT", { ...update, ...change })).status,
+            400,
+          );
+        assert.equal((await request(b.cookie, "PUT", update, "0")).status, 403);
+        const writes = await Promise.all(
+          ["Maya", "Asha"].map((ownerName) =>
+            request(b.cookie, "PUT", { ...update, ownerName }),
+          ),
+        );
+        assert.deepEqual(writes.map((r) => r.status).sort(), [204, 409]);
+        const saved = await (await request(b.cookie)).json();
+        assert.equal(saved.version, 2);
+        assert.equal(saved.businessVerificationStatus, "UNVERIFIED");
+        assert.equal(saved.ownerName, (await b.me()).fullName);
+        assert.equal(saved.registrationNumber, "TEST/12");
+        assert.equal(saved.licenceNumber, undefined);
+        assert.equal(
+          (await (await request(second.cookie)).json()).ownerName,
+          "Ravi",
+        );
+        await UserModel.updateOne(
+          { _id: b.user._id },
+          { $set: { accountStatus: "SUSPENDED" } },
+        );
+        assert.equal((await request(b.cookie)).status, 403);
+        await Session.updateMany(
+          { userId: second.user._id },
+          { $set: { revokedAt: new Date() } },
+        );
+        assert.equal((await request(second.cookie, "PUT", update)).status, 401);
       },
     );
     const { post } = await account("+919876543216");
