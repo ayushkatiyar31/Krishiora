@@ -33,6 +33,23 @@ for (const [locale, content] of [
         card.getByText("Krishiora " + key[0].toUpperCase() + key.slice(1)),
       ).toBeVisible();
     }
+    const bazaar = entries.filter({ hasText: "Krishiora Bazaar" });
+    await bazaar.hover();
+    await expect
+      .poll(() =>
+        bazaar.locator("svg").evaluate((icon) => {
+          const style = getComputedStyle(icon);
+          const tint = document.createElement("span");
+          tint.style.backgroundColor = "var(--color-tint)";
+          document.body.append(tint);
+          const expected = getComputedStyle(tint).backgroundColor;
+          tint.remove();
+          return (
+            style.backgroundColor === expected && style.stroke !== expected
+          );
+        }),
+      )
+      .toBe(true);
     const header = page.getByRole("banner");
     const menu = header.locator("summary");
     for (const width of [320, 360, 390, 768, 1024, 1440]) {
@@ -48,13 +65,15 @@ for (const [locale, content] of [
         await expect(menu).toBeFocused();
         await menu.click();
       }
-      await header
-        .getByRole("link", { name: content.services, exact: true })
-        .click();
-      await expect(page).toHaveURL(/#services$/);
-      if (width < 1024)
-        await expect(header.getByRole("navigation")).toBeHidden();
-      await expect(entries.first()).toBeInViewport();
+      if (width < 1024) await page.keyboard.press("Escape");
+      const left = await page
+        .locator("header a")
+        .first()
+        .evaluate((a) => a.getBoundingClientRect().left);
+      expect(
+        Math.abs((await page.locator("h1").boundingBox())!.x - left),
+      ).toBeLessThan(2);
+      expect(left).toBeLessThanOrEqual(Math.max(16, width * 0.06));
       expect(
         await page
           .locator("#services button,main a")
@@ -63,17 +82,47 @@ for (const [locale, content] of [
           ),
       ).toBe(true);
     }
+    await page.setViewportSize({ width: 320, height: 760 });
+    await menu.click();
+    await header
+      .getByRole("link", { name: content.services, exact: true })
+      .press("Enter");
+    await expect(page).toHaveURL("/" + locale + "/services");
+    await expect(header.getByRole("navigation")).toBeHidden();
+    await expect(entries.first()).toBeInViewport();
+    await page.waitForLoadState("load");
+    await page.goBack({ waitUntil: "commit" });
+    await expect(page.locator("h1")).toHaveText(content.headline.join(" "));
+    await page.setViewportSize({ width: 1440, height: 850 });
     for (const [name, id] of [
       [content.farmerCta, "farmers"],
       [content.retailerCta, "retailers"],
     ]) {
       await page.getByRole("link", { name, exact: true }).click();
+      await expect(page).toHaveURL("/" + locale + "/" + id);
       await expect(page.locator("#" + id)).toBeInViewport();
+      await expect(
+        page.locator("header nav:visible [aria-current=page]"),
+      ).toHaveAttribute("href", "/" + locale + "/" + id);
+      await expect(
+        page.locator("main a[href*='login?audience=']"),
+      ).toHaveAttribute(
+        "href",
+        "/" + locale + "/login?audience=" + id.slice(0, -1),
+      );
+      if (id === "farmers") {
+        await page.waitForLoadState("load");
+        await page.goBack({ waitUntil: "commit" });
+        await expect(page).toHaveURL("/" + locale);
+      }
     }
     await page.getByRole("link", { name: content.retailerCtaMore }).click();
     await expect(page.locator("#joining")).toBeVisible();
     await header.getByRole("link", { name: content.about }).click();
     await expect(page.locator("#about")).toBeInViewport();
+    await header
+      .getByRole("link", { name: content.services, exact: true })
+      .click();
     const totals = { plan: 2, care: 2, trade: 3, manage: 2, all: 9 };
     for (const key of ["plan", "care", "trade", "manage", "all"] as const) {
       const filter = page.getByRole("link", {
@@ -83,9 +132,13 @@ for (const [locale, content] of [
       await filter.click();
       await expect(filter).toHaveAttribute("aria-current", "true");
       await expect(entries).toHaveCount(totals[key]);
+      await expect(page).toHaveURL(
+        "/" + locale + "/services?topic=" + key + "#services",
+      );
     }
     await expect(page.getByText(content.modules.twin[1])).toBeVisible();
     await page.getByRole("link", { name: content.faq }).click();
+    await expect(page).toHaveURL("/" + locale + "/services?topic=all#faq");
     await expect(page.locator("#faq details")).toHaveCount(8);
     for (const [question, answer] of content.questions) {
       const summary = page.getByText(question, { exact: true });
@@ -97,6 +150,7 @@ for (const [locale, content] of [
     }
     await page.getByRole("link", { name: content.back }).click();
     await expect(page).toHaveURL(/#top$/);
+    await header.getByRole("link", { name: content.top, exact: true }).click();
     const other = locale === "hi" ? en : hi;
     await header.getByRole("link", { name: other.language }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -128,4 +182,66 @@ test("homepage accessibility", async ({ page }) => {
   expect(
     report.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
   ).toEqual([]);
+});
+
+for (const [locale, copy] of [
+  ["hi", hi],
+  ["en", en],
+] as const) {
+  test(
+    "public page layouts and keyboard access " + locale,
+    async ({ page, baseURL }) => {
+      test.setTimeout(120000);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      for (const path of [
+        "services",
+        "farmers",
+        "retailers",
+        "about",
+      ] as const) {
+        const url = "/" + locale + "/" + path;
+        await page.goto(url);
+        await expect(page.locator("h1")).toHaveCount(1);
+        await expect(page.locator("link[rel=canonical]")).toHaveAttribute(
+          "href",
+          (process.env.SITE_ORIGIN ?? baseURL) + url,
+        );
+        await expect(page.locator(".site-enter")).toHaveCSS(
+          "animation-name",
+          "none",
+        );
+        for (const width of [320, 768, 1024, 1440]) {
+          await page.setViewportSize({ width, height: 820 });
+          await page.evaluate(() => document.fonts.ready);
+          expect(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          ).toBe(true);
+          if (width >= 1024)
+            await expect(
+              page.locator("header nav:visible [aria-current=page]"),
+            ).toHaveText(copy[path]);
+        }
+        const result = await new AxeBuilder({ page }).analyze();
+        expect(
+          result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+        ).toEqual([]);
+      }
+    },
+  );
+}
+test("services language change preserves filter and history", async ({
+  page,
+}) => {
+  await page.goto("/hi/services?topic=trade#services");
+  await page.locator("header a[lang=en]").press("Enter");
+  await expect(page).toHaveURL("/en/services?topic=trade#services");
+  await expect(page.locator("#services article")).toHaveCount(3);
+  await page.goBack();
+  await expect(page).toHaveURL("/hi/services?topic=trade#services");
+  await page.goForward();
+  await expect(page).toHaveURL("/en/services?topic=trade#services");
+  await page.goto("/");
+  await expect(page).toHaveURL("/en");
 });

@@ -115,7 +115,9 @@ test("mobile keyboard switch preserves the page, query, anchor and history", asy
     if (["warning", "error"].includes(msg.type())) errors.push(msg.text());
   });
   const suffix = "?topic=trade&ref=a&ref=b#services";
+  const logo = page.getByRole("banner").locator("a").first();
   await page.goto("/hi" + suffix);
+  await expect(logo).toHaveAccessibleName(messages.hi.brand.name);
   await page
     .getByRole("banner")
     .getByRole("link", { name: "English" })
@@ -123,6 +125,7 @@ test("mobile keyboard switch preserves the page, query, anchor and history", asy
   await expect(page).toHaveURL(
     (url) => url.pathname + url.search + url.hash === "/en" + suffix,
   );
+  await expect(logo).toHaveAccessibleName(messages.en.brand.name);
   await expect(page.locator("#services article")).toHaveCount(3);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page.goBack();
@@ -138,6 +141,7 @@ test("mobile keyboard switch preserves the page, query, anchor and history", asy
   await expect(page).toHaveURL(
     (url) => url.pathname + url.search + url.hash === "/hi" + suffix,
   );
+  await expect(logo).toHaveAccessibleName(messages.hi.brand.name);
   expect(errors).toEqual([]);
 });
 

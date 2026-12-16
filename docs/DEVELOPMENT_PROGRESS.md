@@ -188,6 +188,23 @@ Completed the Hindi and English layout using the shared dashboard frame. All nin
 - Production Playwright passed 13 applicable tests with five development-only skips. Development passed 17/18 initially. The unknown-locale routing test timed out during concurrent suites and passed alone in 9.9 seconds with the same timeout.
 - The isolated bilingual layout passed keyboard navigation, touch size and overflow checks at widths from 320 to 1440 px, with axe at 320 and 1440 px. Physical devices and manual screen readers remain unverified. Real admin sign-in is intentionally unavailable.
 
+## Public UI and routing refinement - 16 December 2026
+
+The five public destinations use /hi and /en with the locale root for Home and /services, /farmers, /retailers and /about for the other pages. Existing home anchors and topic links still work. Header, footer and mobile navigation expose the active page. Audience pages describe the planned tools, list profile requirements and preserve login audience hints. The shared metadata helper generates route-specific canonical and language links.
+
+The wider fluid container aligns header, hero and page sections. Typography, action sizing, icon treatments and card spacing use the existing palette and illustrations. Hover and entrance motion use CSS and respect reduced motion. No new dependencies or business routes were added.
+
+- Both applications passed lint, strict type checks and production builds. Backend tests passed 41/41, compiled smoke 1/1 and translation checks 5/5.
+- The first public browser run found duplicate navigation labels and skipped heading levels. Distinct landmark names and corrected section headings resolved both issues. Tablet review also identified text crossing the illustrated hillside. The revised layout gives the copy more contrast and keeps tablet actions compact.
+- Production Playwright passed all 16 applicable checks, with five development-only skips. Coverage includes locale-specific pages, service filters, audience destinations, history, saved language, reduced motion, keyboard interaction, responsive layouts from 320 through 1440 px, automated accessibility and the locked admin routes.
+
+- The development suite passed 19/21 initially. After a browser back-navigation race and an FAQ disclosure hydration warning, the history test now waits for navigation and the FAQ link stays on the current page. Both language tests passed on rerun. The final production run passed all 16 applicable checks again.
+- An initial 360 px retailer onboarding check failed. Button lift is now scoped to public pages. The full authentication suite passed 2/2 on rerun with simulated SMS and disposable MongoDB, including farmer and retailer dashboards. Physical devices, live SMS and manual screen readers were not tested.
+
+- Corrected service icon hover contrast with a mint background and a forest-green stroke. Verified the Hindi Bazaar card visually and added bilingual hover coverage. Frontend lint, type checks, build and all seven public page tests passed.
+
+- The public header now passes the active locale to the logo. Frontend lint, types and build passed. The combined browser run was interrupted. The targeted 320 px keyboard test passed on rerun, including Hindi to English and back, with the correct brand name.
+
 ## Pending steps
 
-Step 7 has not started. Privileged authentication and authorization, Retailer verification, multiple-role eligibility, business permissions, live data feeds, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Voice controls remain presentation examples.
+Step 7.1 has not started. Privileged authentication and authorization, Retailer verification, multiple-role eligibility, business permissions, live data feeds, expert review and all nine business modules remain pending. Set SITE_ORIGIN before deployment. Voice controls remain presentation examples.

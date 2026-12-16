@@ -1,3 +1,4 @@
+import { paths } from "@/features/home/routes";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   defaultLocale,
@@ -32,7 +33,7 @@ export function proxy(request: NextRequest) {
   if (
     isLocale(segment) &&
     [
-      "/" + segment,
+      ...Object.values(paths).map((path) => "/" + segment + path),
       "/" + segment + "/login",
       "/" + segment + "/account",
       "/" + segment + "/farmer/dashboard",

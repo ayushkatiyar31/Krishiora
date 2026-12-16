@@ -1,0 +1,117 @@
+@layer components {
+  @media (min-width: 48rem) and (max-width: 80rem) {
+    .hero-art {
+      mask-image: linear-gradient(to right, transparent 36%, black 62%);
+    }
+  }
+  .public-site .page-title:lang(en) {
+    line-height: 1.15;
+  }
+  .site-width {
+    width: min(100%, 94rem);
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 4vw, 4rem);
+  }
+  .site-link {
+    position: relative;
+    width: fit-content;
+  }
+  .site-link::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 3px;
+    height: 3px;
+    border-radius: 1rem;
+    background: var(--color-primary);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .site-link:is(:focus-visible, :hover, [aria-current]) {
+    color: var(--color-primary);
+  }
+  .site-link:is(:focus-visible, :hover, [aria-current])::after {
+    transform: scaleX(1);
+  }
+  .public-site :is(h1, h2) {
+    text-wrap: balance;
+  }
+  .service-card .panel > svg {
+    width: 3rem;
+    height: 3rem;
+    padding: 0.7rem;
+    background: var(--color-secondary);
+    border-radius: var(--radius-control);
+  }
+  .service-card .panel {
+    padding: clamp(1.15rem, 2vw, 1.9rem);
+  }
+  .public-site .section-title {
+    font-size: clamp(1.6rem, 2.5vw, 2.25rem);
+    line-height: 1.35;
+  }
+  @media (hover: hover) {
+    .service-card:hover .panel,
+    .action-control:not(:disabled):hover {
+      box-shadow: 0 8px 22px
+        color-mix(in srgb, var(--color-ink) 10%, transparent);
+    }
+    .service-card:hover .panel {
+      border-color: var(--color-pressed);
+    }
+    .service-card:hover .panel > svg {
+      background: var(--color-tint);
+    }
+    a.action-control.bg-primary:hover {
+      background: var(--color-hover);
+    }
+    a.action-control.bg-card:hover {
+      background: var(--color-secondary);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .site-enter {
+      animation: site-arrive 350ms ease-out;
+    }
+    .site-link::after,
+    .service-card .panel,
+    .action-control,
+    a,
+    summary,
+    :is(.panel, .benefit, a, button) > svg {
+      transition:
+        transform 180ms ease,
+        translate 180ms ease,
+        color 160ms ease,
+        background-color 160ms ease,
+        box-shadow 180ms ease,
+        border-color 180ms ease;
+    }
+    @media (hover: hover) {
+      .service-card:hover .panel {
+        translate: 0 -3px;
+      }
+      .public-site .action-control:not(:disabled):hover {
+        translate: 0 -2px;
+      }
+      .public-site .action-control:not(:disabled):active {
+        translate: 0 0;
+      }
+      .benefit:hover svg,
+      .service-card:hover .panel > svg,
+      nav a:hover svg,
+      .public-site .action-control:hover > svg {
+        transform: scale(1.07);
+      }
+    }
+  }
+  @keyframes site-arrive {
+    from {
+      opacity: 0.5;
+      translate: 0 7px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+}

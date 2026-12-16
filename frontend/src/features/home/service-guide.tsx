@@ -10,6 +10,7 @@ import type { HomeContent } from "./content";
 type Topic = keyof HomeContent["filters"];
 export function ServiceGuide({
   locale,
+  path,
   initialTopic,
   filters,
   filter,
@@ -20,6 +21,7 @@ export function ServiceGuide({
   HomeContent,
   "filters" | "filter" | "modules" | "count" | "upcoming"
 > & {
+  path: string;
   locale: Locale;
   initialTopic: Topic;
 }) {
@@ -34,11 +36,11 @@ export function ServiceGuide({
           <Link
             key={key}
             prefetch={false}
-            href={localizedPath(locale, "/", "topic=" + key) + "#services"}
+            href={localizedPath(locale, path, "topic=" + key) + "#services"}
             className={buttonVariants({
               variant: topic === key ? "primary" : "outline",
               className:
-                "rounded-full px-3 text-sm sm:px-4 sm:text-base hover:underline",
+                "rounded-full px-3 text-sm sm:px-4 sm:text-base hover:shadow-panel",
             })}
             aria-current={topic === key ? "true" : undefined}
           >
@@ -49,11 +51,11 @@ export function ServiceGuide({
       <p className="sr-only" role="status">
         {count} {visible.length}
       </p>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 [&_article>div]:h-full">
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 [&_article>div]:h-full">
         {visible.map(([key, , Icon]) => {
           const [title, description] = modules[key];
           return (
-            <article key={key}>
+            <article key={key} className="service-card">
               <FeatureCard title={title} icon={Icon}>
                 <div className="cluster mt-1 mb-3">
                   <span

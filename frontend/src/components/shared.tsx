@@ -15,7 +15,7 @@ export { LanguageSwitcher } from "./language-switcher";
 
 export function PageContainer({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-10">
+    <div className="site-width py-9 sm:py-12 lg:py-14">
       {children}
     </div>
   );

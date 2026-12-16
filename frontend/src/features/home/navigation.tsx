@@ -9,28 +9,35 @@ import type { Locale } from "@/i18n/locales";
 import { MobileMenu } from "./mobile-menu";
 import { AccountLink } from "@/features/auth/account-link";
 
-type SiteProps = { locale: Locale; content: HomeContent };
+import { paths, type PublicPage } from "./routes";
+import { localizedPath } from "@/i18n/navigation";
+type SiteProps = { page: PublicPage; locale: Locale; content: HomeContent };
 const links = ["top", "services", "farmers", "retailers", "about"] as const;
 
 function Navigation({
   content: t,
+  locale,
+  page,
   footer = false,
 }: {
+  locale: Locale;
+  page: PublicPage;
   content: HomeContent;
   footer?: boolean;
 }) {
   return (
     <nav
-      aria-label={t.nav}
+      aria-label={footer ? t.footerNav : t.nav}
       className={
-        footer ? "flex flex-wrap gap-x-6" : "grid lg:flex lg:gap-5 xl:gap-8"
+        footer ? "flex flex-wrap gap-x-6" : "grid lg:flex lg:gap-4 xl:gap-7"
       }
     >
       {(footer ? [...links, "faq" as const] : links).map((id) => (
         <a
           key={id}
-          href={"#" + id}
-          className="justify-start font-semibold hover:text-primary hover:underline"
+          href={id === "faq" ? "#faq" : localizedPath(locale, paths[id])}
+          aria-current={page === id ? "page" : undefined}
+          className="site-link justify-start font-semibold"
         >
           {t[id]}
         </a>
@@ -39,18 +46,18 @@ function Navigation({
   );
 }
 
-export function SiteHeader({ locale, content: t }: SiteProps) {
+export function SiteHeader({ locale, content: t, page }: SiteProps) {
   return (
     <header id="top" className="relative z-10 border-b border-border bg-card">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-1 px-3 py-3 sm:px-6 lg:px-10 lg:py-4">
+      <div className="site-width flex flex-wrap items-center justify-between gap-1 py-3 lg:py-4">
         <a
-          href="#top"
-          className="[&_[lang=en]]:text-xl sm:[&_[lang=en]]:text-2xl"
+          href={localizedPath(locale)}
+          className="[&_[lang]]:text-xl sm:[&_[lang]]:text-2xl"
         >
-          <KrishioraLogo className="w-8 sm:w-11" />
+          <KrishioraLogo locale={locale} className="w-8 sm:w-11" />
         </a>
         <div className="hidden lg:block">
-          <Navigation content={t} />
+          <Navigation locale={locale} page={page} content={t} />
         </div>
         <div className="flex items-center gap-1 sm:gap-3">
           <div className="hidden sm:block">
@@ -62,7 +69,7 @@ export function SiteHeader({ locale, content: t }: SiteProps) {
             labels={languageLabels}
           />
           <MobileMenu label={t.menu}>
-            <Navigation content={t} />
+            <Navigation locale={locale} page={page} content={t} />
             <div className="sm:hidden">
               <AccountLink locale={locale} header />
             </div>
@@ -73,7 +80,7 @@ export function SiteHeader({ locale, content: t }: SiteProps) {
   );
 }
 
-export async function SiteFooter({ locale, content: t }: SiteProps) {
+export async function SiteFooter({ locale, content: t, page }: SiteProps) {
   const footer = await getTranslations("footer");
   return (
     <footer className="border-t border-border">
@@ -87,7 +94,7 @@ export async function SiteFooter({ locale, content: t }: SiteProps) {
           />
         </div>
         <p className="secondary-copy my-4 max-w-2xl">{t.description}</p>
-        <Navigation content={t} footer />
+        <Navigation locale={locale} page={page} content={t} footer />
         <div className="cluster mt-5 justify-between border-t border-border pt-4">
           <small className="caption">
             {footer("copyright", { year: String(new Date().getFullYear()) })}

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 // Adapted shadcn/ui button. Keep native button semantics for disabled and busy states.
 export const buttonVariants = cva(
-  "inline-flex min-h-11 min-w-11 max-w-full items-center justify-center gap-2 rounded-control font-semibold leading-relaxed disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:border-transparent [&_svg]:size-5 [&_svg]:shrink-0",
+  "action-control inline-flex min-h-11 min-w-11 max-w-full items-center justify-center gap-2 rounded-control font-semibold leading-relaxed disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:border-transparent [&_svg]:size-5 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
