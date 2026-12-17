@@ -26,7 +26,13 @@ type Props = {
 export function Farms(props: Props) {
   return (
     <RequireAccess locale={props.locale} permission="farms:manage:self">
-      {(user) => user.scope === "regular" ? <Workspace key={user.id} {...props} /> : <FarmReauthentication />}
+      {(user) =>
+        user.scope === "regular" ? (
+          <Workspace key={user.id} {...props} />
+        ) : (
+          <FarmReauthentication page />
+        )
+      }
     </RequireAccess>
   );
 }

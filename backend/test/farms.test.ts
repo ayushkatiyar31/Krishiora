@@ -105,8 +105,14 @@ test(
         },
         { returnDocument: "after" },
       ).orFail();
-    const regular = active ? await login(config, { phoneNumber, preferredLanguage: "en" }) : token;
-    return { user, cookie: "kr_access=" + regular.access, onboardingCookie: "kr_access=" + token.access };
+      const regular = active
+        ? await login(config, { phoneNumber, preferredLanguage: "en" })
+        : token;
+      return {
+        user,
+        cookie: "kr_access=" + regular.access,
+        onboardingCookie: "kr_access=" + token.access,
+      };
     }
     const first = await account("+919876543210", "FARMER");
     const other = await account("+919876543211", "FARMER");
@@ -132,7 +138,10 @@ test(
       });
     }
     await t.test("authorization, CSRF and strict ownership input", async () => {
-    assert.equal((await request("", undefined, "GET", first.onboardingCookie)).status, 403);
+      assert.equal(
+        (await request("", undefined, "GET", first.onboardingCookie)).status,
+        403,
+      );
       assert.equal((await request("", undefined, "GET", "")).status, 401);
       for (const who of [retailer, pending])
         assert.equal(

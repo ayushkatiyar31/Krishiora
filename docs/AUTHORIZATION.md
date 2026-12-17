@@ -2,7 +2,7 @@
 
 ## Trust boundary
 
-Step 7.1 adds `farms:manage:self` exclusively for phone-verified ACTIVE, onboarded sole FARMER accounts. It is a live self-management grant usable by an existing onboarding session after account activation, without upgrading that session's scope or relaxing other regular-session role guards. Farm APIs enforce owner predicates independently and transactionally recheck account eligibility on every write. Retailers, pending users, mixed-role and privileged accounts get no farm grant. See [Farm API](FARMS_API.md).
+Step 7.1 adds `farms:manage:self` exclusively for phone-verified ACTIVE, onboarded sole FARMER accounts. Farm APIs additionally require a regular session through requireCompletedOnboarding, enforce owner predicates independently and transactionally recheck account eligibility on every write. Existing onboarding sessions require a fresh sign-in even after activation. Retailers, pending users, mixed-role and privileged accounts get no farm grant. See [Farm API](FARMS_API.md).
 
 Authentication verifies the signed access cookie and resolves the live session and user. Authorization checks whether that identity may perform a specific action on a specific record. The Express API makes the decision. Neither a JWT role claim nor browser state is a source of privileges. See [authentication](AUTHENTICATION.md) and [OpenAPI](auth.openapi.json).
 
@@ -19,7 +19,7 @@ backend/src/modules/authorization/policy.ts derives two baseline grants from the
 | Database roles | SMS eligibility | Effective self permissions |
 | --- | --- | --- |
 | Empty | Yes, onboarding scope | Baseline plus selection only when PENDING and incomplete |
-| FARMER alone | Yes | Baseline plus farmer-profile:create:self when pending and incomplete, or farmer-profile:read:self and farmer-profile:update:self when active and complete |
+| FARMER alone | Yes | Baseline plus farmer-profile:create:self when pending and incomplete; farmer-profile:read:self, farmer-profile:update:self and farms:manage:self when active and complete. Farm APIs also require regular session scope. |
 | RETAILER alone | Yes | Baseline plus retailer-profile:create:self when pending and incomplete, or retailer-profile:read:self and retailer-profile:update:self when active and complete |
 | ADMIN, EXPERT, BUYER or FPO | No | None |
 | Multiple roles, duplicates or unknown values | No | None |
@@ -41,13 +41,13 @@ Every POST retains the origin and CSRF checks. Authentication endpoints reject c
 
 ## Adding a protected API
 
-1. Decide which action is actually implemented. Define its exact permission, eligible roles and lifecycle tests. Self permissions must never authorize business resources. Keep any new business grants out of the unselected and onboarding paths.
+1. Decide which action is actually implemented. Define its exact permission, eligible roles and lifecycle tests. Account/profile permissions must never authorize business resources. Farm management has its own grant and additionally requires regular session scope. Keep business access out of the unselected and onboarding paths.
 2. Apply database readiness, no-store and existing browser protections, including CSRF for mutations. Run requireAuth from modules/auth/auth.routes.ts. It resolves the current user and session through the existing services. Mount the centralized error handler last.
 3. Compose guards from middleware/authorization.ts. requirePhoneVerification checks a verified identity. requireActiveAccount additionally requires ACTIVE. requireCompletedOnboarding additionally checks regular scope, one role and completion. requireAnyRole includes these lifecycle checks and matches at least one listed role. requirePermission requires a registered identifier and a current grant. Empty allowlists and missing data deny access. No all-role guard is needed while mixed accounts are blocked.
 4. For a private record, add requireResourceAccess with a server-side adapter and a validated :id selector. The owner adapter must constrain lookup by record ID and authenticated user ID. The guard compares the returned ID and owner. The organization adapter obtains the organization from the record and checks current membership using a trusted repository. No request field proves membership. A missing record, mismatched identifier or failed relationship returns the same ACCESS_DENIED response. Use the checked record in res.locals.resource. Apply the same constraints to the database write itself and ensure membership is still valid at mutation time.
 5. Add negative tests for another owner, another organization, stale membership, suspended accounts, forged fields and outages before exposing the API.
 
-Farm ownership, retailer inventory, assigned expert cases, buyer procurement, authorized FPO membership and administrative review are future policies. No corresponding permission or endpoint is enabled. A future assigned-case policy must check the actual assignment.
+Farm ownership is enforced by the Step 7.1 repository and transaction predicates. Retailer inventory, assigned expert cases, buyer procurement, authorized FPO membership and administrative review remain future policies with no enabled permission or endpoint. A future assigned-case policy must check the actual assignment.
 
 ## Frontend and errors
 

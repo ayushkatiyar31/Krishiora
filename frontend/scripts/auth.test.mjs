@@ -459,9 +459,15 @@ test(
     await page.locator("header a[lang=hi]").click();
     await text(farmsHi.total);
     await layout(page);
-    await page.screenshot({ path: "../.local-checks/step71-farm-desktop.png", fullPage: true });
+    await page.screenshot({
+      path: "../.local-checks/step71-farm-desktop.png",
+      fullPage: true,
+    });
     await page.setViewportSize({ width: 320, height: 850 });
-    await page.screenshot({ path: "../.local-checks/step71-farm-mobile.png", fullPage: true });
+    await page.screenshot({
+      path: "../.local-checks/step71-farm-mobile.png",
+      fullPage: true,
+    });
     // Search/filter state and archive confirmation work without deleting data.
     const record = page.getByRole("article").filter({ hasText: "East parcel" });
     await record

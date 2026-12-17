@@ -9,14 +9,42 @@ import type { Farm, Listing } from "./types";
 
 export function FarmSummary({ locale }: { locale: Locale }) {
   const { state } = useSession();
-  return state.user?.scope === "regular" ? <Summary locale={locale} /> : <FarmReauthentication />;
+  return state.user?.scope === "regular" ? (
+    <Summary locale={locale} />
+  ) : (
+    <FarmReauthentication />
+  );
 }
-export function FarmReauthentication() {
+export function FarmReauthentication({ page = false }: { page?: boolean }) {
   const t = useTranslations("farms");
   const { store } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  return <section className="grid gap-4 rounded-panel border border-border bg-card p-4 sm:p-6"><h2 className="section-title">{t("title")}</h2><p>{t("sessionHint")}</p>{error && <p role="alert">{t("error")}</p>}<Button className="justify-self-start" loading={busy} onClick={async () => { setBusy(true); setError(false); try { await store.logout(false); } catch { setError(true); setBusy(false); } }}>{t("reauthenticate")}</Button></section>;
+  const Container = page ? "main" : "section";
+  const Heading = page ? "h1" : "h2";
+  return (
+    <Container className="grid gap-4 rounded-panel border border-border bg-card p-4 sm:p-6">
+      <Heading className="section-title">{t("title")}</Heading>
+      <p>{t("sessionHint")}</p>
+      {error && <p role="alert">{t("error")}</p>}
+      <Button
+        className="justify-self-start"
+        loading={busy}
+        onClick={async () => {
+          setBusy(true);
+          setError(false);
+          try {
+            await store.logout(false);
+          } catch {
+            setError(true);
+            setBusy(false);
+          }
+        }}
+      >
+        {t("reauthenticate")}
+      </Button>
+    </Container>
+  );
 }
 function Summary({ locale }: { locale: Locale }) {
   const t = useTranslations("farms");

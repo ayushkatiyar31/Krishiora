@@ -1,6 +1,6 @@
 # Farm and land parcel API · Step 7.1
 
-Base path: `/api/v1/farms`. These endpoints require the existing HttpOnly access cookie and live `farms:manage:self` permission. Only phone-verified, ACTIVE, onboarded accounts with FARMER as their sole role receive this self-management grant. Existing onboarding sessions may use it **after** activation is confirmed from the database, just like self-profile access; this does not upgrade their session scope or grant other business permissions. Suspended, pending, retailer and privileged accounts cannot access it.
+Base path: `/api/v1/farms`. These endpoints require the existing HttpOnly access cookie, a **regular** session and live `farms:manage:self` permission. Only phone-verified, ACTIVE, onboarded accounts with FARMER as their sole role receive this grant. Onboarding sessions remain limited after activation: the UI requests a fresh sign-in before farm management. No session scope is silently upgraded and no unrelated business permissions are granted. Suspended, pending, retailer and privileged accounts cannot access it.
 
 All responses use `Cache-Control: no-store`. POST and PUT require the exact configured frontend Origin, `X-Krishiora-CSRF: 1` and JSON. Bodies are limited to 4 KB; writes are limited to 120 per authenticated user per hour with the existing persistent MongoDB limiter. No wildcard credentialed CORS. Never send owner IDs. The server resolves ownership from the authenticated identity on every request.
 

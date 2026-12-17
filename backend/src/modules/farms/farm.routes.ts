@@ -1,6 +1,9 @@
 import type { AuthConfig } from "../../config/auth.ts";
 import { browserRouter, requireAuth } from "../auth/auth.routes.ts";
-import { requirePermission, requireCompletedOnboarding } from "../../middleware/authorization.ts";
+import {
+  requirePermission,
+  requireCompletedOnboarding,
+} from "../../middleware/authorization.ts";
 import { permissions } from "../authorization/policy.ts";
 import { limit } from "../auth/security.ts";
 import { AppError } from "../../utils/errors.ts";
@@ -22,7 +25,11 @@ import {
 
 export function farmRoutes(origin: string, c: AuthConfig) {
   const router = browserRouter(origin, [], [], []);
-  router.use(requireAuth(c), requireCompletedOnboarding, requirePermission(permissions.manageFarms));
+  router.use(
+    requireAuth(c),
+    requireCompletedOnboarding,
+    requirePermission(permissions.manageFarms),
+  );
   router.use(async (req, _res, next) => {
     if (!["GET", "HEAD", "POST", "PUT"].includes(req.method))
       throw new AppError("METHOD_NOT_ALLOWED");
