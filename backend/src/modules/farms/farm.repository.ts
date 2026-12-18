@@ -2,6 +2,8 @@ import mongoose, { Types } from "mongoose";
 import { AppError, databaseError } from "../../utils/errors.ts";
 import { UserModel } from "../users/user.model.ts";
 import { Farm, LandParcel } from "./farm.model.ts";
+import { guardParent, CropCycle } from "./crop.model.ts";
+import { fits } from "./crop.validation.ts";
 import type { parseFarm, parseParcel, listing } from "./farm.validation.ts";
 
 type FarmData = ReturnType<typeof parseFarm>["data"];
@@ -178,6 +180,7 @@ export async function updateFarm(
       { session: s, returnDocument: "after", runValidators: true },
     );
     if (!farm) throw new AppError("FARM_CONFLICT");
+    if (!data) await guardParent(s, { farmId });
     return farmView(farm);
   });
 }
@@ -208,6 +211,14 @@ export async function saveParcel(
         { session: s, returnDocument: "after", runValidators: true },
       );
       if (!parcel) throw new AppError("FARM_CONFLICT");
+      if (!data) await guardParent(s, { parcelId });
+      else
+        fits(
+          await CropCycle.find({ parcelId, status: { $ne: "CANCELLED" } })
+            .session(s)
+            .lean(),
+          data,
+        );
       return parcelView(parcel);
     }
     const parcel = new LandParcel({ ...data, farmId: oid(farmId) });

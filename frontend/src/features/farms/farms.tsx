@@ -16,6 +16,7 @@ import type { Locale } from "@/i18n/locales";
 import type { Farm, FarmDetail, Listing, Parcel } from "./types";
 import { FarmForm, ParcelForm } from "./forms";
 import { FarmReauthentication } from "./summary";
+import { CropSummary } from "./crop-summary";
 import { ParcelRecords } from "./parcel-records";
 
 const panel = "rounded-panel border border-border bg-card p-4 sm:p-6";
@@ -50,7 +51,9 @@ function Workspace({ locale, mode, id }: Props) {
   }).toString();
   const [data, setData] = useState<Listing<Farm> | FarmDetail>();
   const [readError, setReadError] = useState(false);
-  const [error, setError] = useState<"error" | "conflict" | "invalid">();
+  const [error, setError] = useState<
+    "error" | "conflict" | "invalid" | "areaError" | "cycleLocked"
+  >();
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const [saved, setSaved] = useState(false);
@@ -98,11 +101,15 @@ function Workspace({ locale, mode, id }: Props) {
       else setRevision((v) => v + 1);
     } catch (e) {
       setError(
-        e instanceof AuthError && e.status === 409
-          ? "conflict"
-          : e instanceof AuthError && e.status === 400
-            ? "invalid"
-            : "error",
+        e instanceof AuthError && e.message === "CROP_AREA"
+          ? "areaError"
+          : e instanceof AuthError && e.message === "CROP_PARENT_LOCKED"
+            ? "cycleLocked"
+            : e instanceof AuthError && e.status === 409
+              ? "conflict"
+              : e instanceof AuthError && e.status === 400
+                ? "invalid"
+                : "error",
       );
     } finally {
       setBusy(false);
@@ -308,6 +315,7 @@ function Workspace({ locale, mode, id }: Props) {
             <p>{t("archivedHint")}</p>
           )}
         </section>
+        <CropSummary farmId={data.id} />
         <section className={panel + " bg-secondary"}>
           <h2 className="card-title">{t("total")}</h2>
           {Object.entries(data.totals.byUnit).length ? (

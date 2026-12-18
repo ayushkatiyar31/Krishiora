@@ -283,6 +283,183 @@ test(
       },
     );
     await t.test(
+      "crop lifecycle, mixed area, owner and historical isolation",
+      async () => {
+        const data = {
+          crop: "wheat",
+          variety: "A",
+          season: "RABI",
+          area: 2,
+          unit: "HECTARE",
+          sowingDate: "2024-01-01",
+          expectedHarvest: "2024-04-01",
+          status: "PLANNED",
+        };
+        const create = (extra: object = {}, cookie = first.cookie) =>
+          request(
+            "/crops",
+            { ...data, parcelId, requestId: randomUUID(), ...extra },
+            "POST",
+            cookie,
+          );
+        assert.equal((await create({}, other.cookie)).status, 404);
+        assert.equal((await create({}, retailer.cookie)).status, 403);
+        for (const bad of [
+          { crop: "invalid" },
+          { expectedHarvest: "2023-01-01" },
+          { actualYield: 1 },
+          { sowingDate: "2024-02-30" },
+          { area: -1 },
+          {
+            status: "SOWN",
+            sowingDate: "2099-01-01",
+            expectedHarvest: "2099-02-01",
+          },
+        ])
+          assert.equal((await create(bad)).status, 400);
+        const pair = await Promise.all([create(), create()]);
+        assert.deepEqual(pair.map((r) => r.status).sort(), [201, 409]);
+        const path = "/crops/" + (await pair.find((r) => r.ok)!.json()).id;
+        const update = (version: number, status: string, extra: object = {}) =>
+          request(path, { ...data, status, version, ...extra }, "PUT");
+        assert.equal(
+          (await request(path, undefined, "GET", other.cookie)).status,
+          404,
+        );
+        assert.equal(
+          (await request("/" + farmId + "/archive", { version: 4 })).status,
+          409,
+        );
+        assert.equal(
+          (
+            await request(
+              "/" + farmId + "/parcels/" + parcelId,
+              {
+                farmVersion: 4,
+                version: 2,
+                name: "East",
+                area: 1,
+                unit: "HECTARE",
+              },
+              "PUT",
+            )
+          ).status,
+          409,
+        );
+        const mixed = await create({ area: 1, crop: "rice" });
+        assert.equal(mixed.status, 201);
+        assert.equal((await create({ area: 0.1 })).status, 409);
+        assert.equal((await update(1, "GROWING")).status, 409);
+        assert.equal((await update(1, "SOWN")).status, 200);
+        assert.equal((await update(1, "GROWING")).status, 409);
+        assert.equal((await update(2, "GROWING")).status, 200);
+        assert.equal(
+          (
+            await update(3, "HARVESTED", {
+              actualHarvest: "2024-04-02",
+              actualYield: 10,
+            })
+          ).status,
+          400,
+        );
+        assert.equal(
+          (
+            await update(3, "HARVESTED", {
+              actualHarvest: "2024-04-02",
+              actualYield: 10,
+              yieldUnit: "kg",
+            })
+          ).status,
+          200,
+        );
+        assert.equal((await update(4, "SOWN")).status, 409);
+        const list = await (
+          await request("/crops?season=RABI&search=" + encodeURIComponent("गेहूँ"))
+        ).json();
+        assert.equal(list.items.length, 1);
+        assert.equal(list.items[0].actualYield, 10);
+        assert.equal(
+          list.masters.filter((m: { _id: string }) => m._id === "wheat").length,
+          1,
+        );
+        assert.equal(
+          (await request(path + "/archive", { version: 4 })).status,
+          200,
+        );
+        assert.equal((await create({ area: 2 })).status, 409);
+        assert.equal(
+          (await (await request("/crops?archived=1")).json()).items.length,
+          1,
+        );
+        assert.equal(
+          (
+            await request(
+              "/crops/" + (await mixed.json()).id,
+              {
+                ...data,
+                area: 1,
+                crop: "rice",
+                version: 1,
+                status: "CANCELLED",
+              },
+              "PUT",
+            )
+          ).status,
+          200,
+        );
+        assert.equal(
+          (
+            await create({
+              sowingDate: "2024-04-03",
+              expectedHarvest: "2024-08-01",
+              status: "FAILED",
+              failureDate: "2024-06-01",
+            })
+          ).status,
+          201,
+        );
+        assert.equal(
+          (await (await request("/crops?summary=1")).json()).harvested,
+          1,
+        );
+        // The archived harvest still occupies its last day, and the failed
+        // crop releases its share the day after the recorded loss.
+        for (const day of ["2024-04-02", "2024-06-01"]) {
+          assert.equal(
+            (
+              await create({
+                sowingDate: day,
+                expectedHarvest: day,
+                area: 3,
+              })
+            ).status,
+            409,
+          );
+        }
+        for (let n = 1; n <= 11; n++) {
+          const day = "2024-07-" + String(n).padStart(2, "0");
+          const response = await create({
+            area: 3,
+            season: "KHARIF",
+            status: "HARVESTED",
+            sowingDate: day,
+            expectedHarvest: day,
+            actualHarvest: day,
+          });
+          assert.equal(response.status, 201);
+        }
+        const filtered =
+          "/crops?season=KHARIF&status=HARVESTED&parcelId=" + parcelId;
+        const firstPage = await (await request(filtered)).json();
+        const secondPage = await (await request(filtered + "&page=2")).json();
+        assert.equal(firstPage.items.length, 10);
+        assert.equal(firstPage.more, true);
+        assert.equal(secondPage.items.length, 1);
+        assert.equal(secondPage.items[0].sowingDate, "2024-07-01");
+        assert.equal(secondPage.more, false);
+      },
+    );
+    await t.test(
       "soil history, private cards and irrigation share a parcel revision",
       async () => {
         const path = "/" + farmId + "/parcels/" + parcelId + "/records";
@@ -480,10 +657,12 @@ test(
         assert.equal(snapshot.writable, false);
         assert.equal(snapshot.tests.length, 1);
         assert.equal(
-          (await request(frozen + "/irrigation", {
-            version: snapshot.version,
-            data: { method: "Drip" },
-          })).status,
+          (
+            await request(frozen + "/irrigation", {
+              version: snapshot.version,
+              data: { method: "Drip" },
+            })
+          ).status,
           409,
         );
         assert.equal(current.parcels.total, 1);

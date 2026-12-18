@@ -456,6 +456,35 @@ test(
       .fill("River farm updated");
     await button(farmsEn.save).click();
     await text("River farm updated");
+    await page
+      .getByRole("link", { name: farmsEn.cropsTitle, exact: true })
+      .click();
+    await button(farmsEn.registerCrop).click();
+    await page.locator("select[name=crop]").selectOption("wheat");
+    await page.locator("select[name=season]").selectOption("RABI");
+    await page.locator("input[name=area]").fill("2");
+    await page.locator("input[name=sowingDate]").fill("2024-01-01");
+    await page.locator("input[name=expectedHarvest]").fill("2024-04-01");
+    await layout(page);
+    await button(farmsEn.save).click();
+    await button(farmsEn.cycleEdit).click();
+    await page.getByLabel(farmsEn.filter, { exact: true }).selectOption("SOWN");
+    await button(farmsEn.save).click();
+    await page.getByRole("article").getByText(farmsEn.SOWN).waitFor();
+    await button(farmsEn.cycleEdit).click();
+    await page
+      .getByLabel(farmsEn.filter, { exact: true })
+      .selectOption("HARVESTED");
+    await page.locator("input[name=actualHarvest]").fill("2024-04-02");
+    await page.locator("input[name=actualYield]").fill("100");
+    await page.locator("select[name=yieldUnit]").selectOption("kg");
+    await button(farmsEn.save).click();
+    await page.getByRole("article").getByText(farmsEn.HARVESTED).waitFor();
+    await page.locator("header a[lang=hi]").click();
+    await text("गेहूँ");
+    await layout(page);
+    await page.goto(farmUrl);
+    await text("River farm updated");
     const records = page
       .getByRole("article")
       .filter({ hasText: "East parcel" });
@@ -476,7 +505,9 @@ test(
     await text("Drip");
     await page.locator("header a[lang=hi]").click();
     await text(farmsHi.total);
-    const toggleRecords = records.getByRole("button", { name: farmsHi.records });
+    const toggleRecords = records.getByRole("button", {
+      name: farmsHi.records,
+    });
     await toggleRecords.click();
     await text(farmsHi.LAB);
     await text("Drip");

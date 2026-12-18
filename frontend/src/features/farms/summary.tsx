@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { CropSummary } from "./crop-summary";
 import { useTranslations } from "next-intl";
 import { useSession } from "@/features/auth/session";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -10,7 +11,10 @@ import type { Farm, Listing } from "./types";
 export function FarmSummary({ locale }: { locale: Locale }) {
   const { state } = useSession();
   return state.user?.scope === "regular" ? (
-    <Summary locale={locale} />
+    <>
+      <Summary locale={locale} />
+      <CropSummary />
+    </>
   ) : (
     <FarmReauthentication />
   );

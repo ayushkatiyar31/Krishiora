@@ -1,5 +1,6 @@
 import type { AuthConfig } from "../../config/auth.ts";
 import express from "express";
+import { registerCrops } from "./crop.routes.ts";
 import { registerRecords } from "./records.routes.ts";
 import { browserRouter, requireAuth } from "../auth/auth.routes.ts";
 import {
@@ -41,6 +42,7 @@ export function farmRoutes(origin: string, c: AuthConfig) {
   });
   registerRecords(router);
   router.use(express.json({ limit: "4kb", inflate: false }));
+  registerCrops(router);
   router.get("/", async (req, res) => {
     res.json(await listFarms(req.identity!.id, listing(req.query)));
   });

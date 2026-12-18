@@ -1,5 +1,44 @@
 # Farm and land parcel API · Step 7.1
 
+## Crop cycles · Step 7.3
+
+Use `/api/v1/farms/crops` with the existing regular farmer session, farms:manage:self, Origin, CSRF header, 4 KiB JSON limit and shared farm write quota. The API derives ownership from the authenticated user. Active farm and parcel parents are required to write. Historical reads remain available after parent archival.
+
+| Method | Path relative to crops | Behavior |
+| --- | --- | --- |
+| GET | / | Returns items, more, masters, farms and parcels. Ten cycles per page in descending sowing date then ID order. |
+| GET | /?summary=1 | Counts planned, active (sown and growing) and harvested cycles, including historical harvested entries. Optional farmId and parcelId restrict the counts. |
+| GET | /{cycleId} | One owned cycle including its edit version |
+| POST | / | Register a cycle, returning 201 with id and version |
+| PUT | /{cycleId} | Replace editable data or advance status, returning 200 with id and version |
+| POST | /{cycleId}/archive | Logical deletion of a terminal entry using only version. Returns 200 with id and version. |
+
+List filters include page (starting at 1), search (literal substring of either master name), farmId, parcelId, season, status and archived (0 by default, 1 for the archive). IDs use MongoDB ObjectId strings except for the stable master code. The picker includes farm and parcel names, status, parcel area and unit. No public master mutations are exposed.
+
+Creation example with illustrative values
+
+```json
+{
+  "requestId":"95c91c31-db52-452c-9eb3-c2628652451c",
+  "parcelId":"0123456789abcdef01234567",
+  "crop":"wheat",
+  "season":"RABI",
+  "status":"PLANNED",
+  "area":1.5,
+  "unit":"ACRE",
+  "sowingDate":"2026-11-10",
+  "expectedHarvest":"2027-04-01"
+}
+```
+
+Use a fresh UUID v4 per registration. For PUT replace requestId and parcelId with the latest positive integer version. Variety is optional. Seasons are KHARIF, RABI, ZAID and OTHER. Dates use YYYY-MM-DD. Planned sowing may be future. Recorded sowing, actualHarvest and failureDate cannot be after today in India. End dates cannot precede sowing. Expected harvest is required for open cycles. HARVESTED requires actualHarvest and optionally a nonnegative actualYield paired with yieldUnit (kg, quintal or tonne). FAILED requires failureDate. Actual harvest and yield are accepted only for HARVESTED.
+
+Registration allows all states except CANCELLED so previously cultivated crops can be entered directly. PLANNED can advance to SOWN or CANCELLED. SOWN can advance to GROWING, HARVESTED or FAILED. GROWING can advance to HARVESTED or FAILED. Open entries allow same-state edits. After sowing, crop identity and sowing date are fixed. Cancellation retains the prior plan. Terminal entries are read-only except for archival.
+
+Use the parcel unit and the area allocated to this crop, including for mixed cropping. Overlapping shares cannot exceed the parcel on any occupied day. Expected harvest bounds a reservation until a recorded harvest or failure supersedes it. Farmers should update delayed estimates before registering further cycles. Archive a terminal entry to remove it from default results. Archival keeps its historical land use. Cancelled plans reserve no area.
+
+Invalid inputs return 400 INVALID_CYCLE or VALIDATION_FAILED. Unknown or foreign parents return 404 FARM_NOT_FOUND. A stale or foreign edit or duplicate registration returns 409 FARM_CONFLICT. Invalid transitions, capacity conflicts and open cycles blocking parent archival return 409 CYCLE_TRANSITION, CROP_AREA and CROP_PARENT_LOCKED respectively. Review conflicting data before retrying.
+
 ## Soil and irrigation · Step 7.2
 
 Use the same authentication, farmer grant, Origin, CSRF header and write quota described below. The base for these operations is `/api/v1/farms/{farmId}/parcels/{parcelId}/records`. A regular session and an ACTIVE, onboarded sole FARMER account are required. The API checks the farm owner, parcel parent and record parent independently of the browser.

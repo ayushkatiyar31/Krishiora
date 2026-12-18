@@ -46,6 +46,7 @@ export function proxy(request: NextRequest) {
       "/" + segment + "/login",
       "/" + segment + "/account",
       "/" + segment + "/farmer/dashboard",
+      "/" + segment + "/farmer/crops",
       "/" + segment + "/retailer/dashboard",
       "/" + segment + "/onboarding/role",
       "/" + segment + "/onboarding/farmer",

@@ -1,5 +1,13 @@
 # MongoDB and user data · Step 5.1
 
+## Crop master and cycles · Step 7.3
+
+Startup upserts 16 bilingual CropMaster entries by stable string _id. Each entry holds English and Hindi names. Language changes never create a second crop. CropCycle stores that code and immutable owner, farmId and parcelId references, an owner-scoped request UUID, variety, season, area and unit, date strings, optional yield with unit, lifecycle status, version, archive flag and timestamps. See [contracts](FARMS_API.md).
+
+Indexes cover unique (owner, requestId), owner/archive/sowing date/ID listing, parcel/status and farm/status. The existing account transaction serializes writes by owner, including farm and parcel changes. Concurrent attempts are checked against committed land allocations when the transaction retries. A version mismatch rejects a stale update. Each registration is a separate historical cycle. In-place corrections are not an audit log.
+
+The capacity check sorts all parcel start/end events with starts first on equal dates. It sums concurrent area in the parcel unit, including archived cultivation and excluding cancelled plans. A date correction, parcel resize or unit change must also fit recorded usage. Farm or parcel archival is blocked while a cycle is planned, sown or growing. No soil or irrigation measurements are copied into these records.
+
 ## Parcel records · Step 7.2
 
 `parcelrecords` references a LandParcel by immutable parcelId. The immutable kind separates soil entries from irrigation. The index (parcelId, kind, archived, _id descending) serves history. A partial unique index on parcelId for active irrigation documents enforces one current profile. Startup adds both indexes. Each test stores its source and only supplied observations, date and unit-bearing readings. Irrigation fields describe reported practice. Timestamps track entry time separately from test date.

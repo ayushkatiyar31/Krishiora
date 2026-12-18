@@ -1,5 +1,9 @@
 # Architecture
 
+## Crop cycles · Step 7.3
+
+The farms router registers crop routes before dynamic farm IDs and reuses the existing regular-session, farm permission, CSRF and transaction boundaries. Crop validation checks lifecycle, date and area rules. The farm repository checks the same capacity rules on parcel edits and prevents archiving active cultivation. The bilingual farmer crops page shares the dashboard shell, farm session client, reauthentication prompt and localized controls. Farm details and the farmer dashboard use scoped summary reads. See [API](FARMS_API.md) and [database design](DATABASE_DESIGN.md).
+
 ## Parcel soil and irrigation · Step 7.2
 
 The farm router mounts parcel records behind its existing session, CSRF, owner and quota controls. It defers body parsing until after authentication so only soil writes receive the larger upload allowance. The records model, validation and transactional handlers live in the farms module. The bilingual parcel disclosure loads history and irrigation on demand through the session store. No card is loaded until requested. See [contracts](FARMS_API.md) and [storage](DATABASE_DESIGN.md).

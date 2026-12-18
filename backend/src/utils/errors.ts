@@ -1,6 +1,10 @@
 import mongoose from "mongoose";
 
 const statuses = {
+  CROP_AREA: 409,
+  CROP_PARENT_LOCKED: 409,
+  INVALID_CYCLE: 400,
+  CYCLE_TRANSITION: 409,
   INVALID_SOIL_CARD: 400,
   FARM_NOT_FOUND: 404,
   FARM_CONFLICT: 409,
