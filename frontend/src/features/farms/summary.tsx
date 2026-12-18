@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CropSummary } from "./crop-summary";
+import { ActivitySummary } from "./activity-summary";
 import { useTranslations } from "next-intl";
 import { useSession } from "@/features/auth/session";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -14,6 +15,7 @@ export function FarmSummary({ locale }: { locale: Locale }) {
     <>
       <Summary locale={locale} />
       <CropSummary />
+      <ActivitySummary locale={locale} />
     </>
   ) : (
     <FarmReauthentication />

@@ -88,6 +88,8 @@ The profile repositories share a transaction helper to synchronize User with eit
 
 ## Future boundaries
 
+Step 7.4 keeps farming activities in the farms module. The activity router shares regular farmer authentication, authorization, write limits and transactions. Type labels live in a seeded bilingual catalog; photos use the existing private image validation. The localized activity workspace and dashboard summary use the existing credentialed farm client and shared dashboard shell.
+
 The [Step 5.5 review](SECURITY_AUDIT.md) covers transport, session coordination and release checks. Next.js and Express both set framing, content-type and referrer policies. Next.js restricts frame ancestors, base URLs and object content without changing script loading. The JSON API disallows resource loading. Configure HTTPS, HSTS and trusted forwarding at the production ingress and verify final headers there.
 
 - Keep persistence behind module repositories. Add Atlas Vector Search for retrieval and Redis and BullMQ for queued work when needed.

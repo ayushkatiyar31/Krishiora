@@ -283,6 +283,116 @@ test(
       },
     );
     await t.test(
+      "activity lifecycle, owner and relationship guards",
+      async () => {
+        const path = "/activities";
+        const body = {
+          requestId: randomUUID(),
+          farmId,
+          parcelId,
+          activityType: "sowing",
+          scheduledDate: "2024-01-01",
+          status: "PLANNED",
+          notes: "Field work",
+        };
+        assert.equal(
+          (await request(path, body, "POST", other.cookie)).status,
+          404,
+        );
+        assert.equal(
+          (await request(path, { ...body, parcelId: other.user.id })).status,
+          404,
+        );
+        assert.equal(
+          (await request(path, { ...body, cropCycleId: other.user.id })).status,
+          404,
+        );
+        assert.equal(
+          (await request(path, { ...body, completedDate: "2024-01-02" }))
+            .status,
+          400,
+        );
+        assert.equal(
+          (
+            await request(path, {
+              ...body,
+              photos: ["data:image/png;base64,bad"],
+            })
+          ).status,
+          400,
+        );
+        const png = await sharp({
+          create: { width: 8, height: 8, channels: 3, background: "green" },
+        })
+          .png()
+          .toBuffer();
+        const photoBody = {
+          ...body,
+          photos: ["data:image/png;base64," + png.toString("base64")],
+        };
+        const created = await request(path, photoBody);
+        assert.equal(created.status, 201);
+        const { id: activityId } = await created.json();
+        assert.equal(
+          (
+            await request(
+              path + "/" + activityId,
+              undefined,
+              "GET",
+              other.cookie,
+            )
+          ).status,
+          404,
+        );
+        assert.equal(
+          (
+            await request(
+              path + "/" + activityId + "/photos",
+              undefined,
+              "GET",
+              other.cookie,
+            )
+          ).status,
+          404,
+        );
+        const images = await (
+          await request(path + "/" + activityId + "/photos")
+        ).json();
+        assert.equal(images.photos.length, 1);
+        assert.match(images.photos[0], /^data:image\/jpeg;base64,/);
+        const listing = await (await request(path + "?status=OVERDUE")).json();
+        assert.ok(
+          listing.items.some(
+            (row: { _id: string; overdue: boolean }) =>
+              row._id === activityId && row.overdue,
+          ),
+        );
+        const changed = {
+          activityType: "sowing",
+          scheduledDate: "2024-01-01",
+          status: "COMPLETED",
+          completedDate: "2024-01-02",
+          notes: "Done",
+          version: 1,
+        };
+        const pair = await Promise.all([
+          request(path + "/" + activityId, changed, "PUT"),
+          request(path + "/" + activityId, changed, "PUT"),
+        ]);
+        assert.deepEqual(pair.map((r) => r.status).sort(), [200, 409]);
+        assert.equal(
+          (await request(path + "/" + activityId, changed, "PUT")).status,
+          409,
+        );
+        assert.equal(
+          (await request(path + "/" + activityId + "/archive", { version: 2 }))
+            .status,
+          200,
+        );
+        assert.equal((await request(path + "?archived=1")).status, 200);
+      },
+    );
+    await t.test(
       "crop lifecycle, mixed area, owner and historical isolation",
       async () => {
         const data = {
