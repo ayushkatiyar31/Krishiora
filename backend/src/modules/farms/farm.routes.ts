@@ -1,4 +1,6 @@
 import type { AuthConfig } from "../../config/auth.ts";
+import express from "express";
+import { registerRecords } from "./records.routes.ts";
 import { browserRouter, requireAuth } from "../auth/auth.routes.ts";
 import {
   requirePermission,
@@ -24,7 +26,7 @@ import {
 } from "./farm.repository.ts";
 
 export function farmRoutes(origin: string, c: AuthConfig) {
-  const router = browserRouter(origin, [], [], []);
+  const router = browserRouter(origin, [], [], [], true);
   router.use(
     requireAuth(c),
     requireCompletedOnboarding,
@@ -37,6 +39,8 @@ export function farmRoutes(origin: string, c: AuthConfig) {
       await limit(c, "farm-write", req.identity!.id, 120);
     next();
   });
+  registerRecords(router);
+  router.use(express.json({ limit: "4kb", inflate: false }));
   router.get("/", async (req, res) => {
     res.json(await listFarms(req.identity!.id, listing(req.query)));
   });

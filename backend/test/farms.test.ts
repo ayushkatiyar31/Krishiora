@@ -1,4 +1,6 @@
 import test from "node:test";
+import sharp from "sharp";
+import { cleanCard } from "../src/modules/farms/records.validation.ts";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
@@ -281,6 +283,138 @@ test(
       },
     );
     await t.test(
+      "soil history, private cards and irrigation share a parcel revision",
+      async () => {
+        const path = "/" + farmId + "/parcels/" + parcelId + "/records";
+        const get = async () => (await request(path)).json();
+        const data = {
+          source: "LAB",
+          ph: 0,
+          organicCarbon: { value: 0.5, unit: "%" },
+          nitrogen: { value: 20, unit: "kg/ha" },
+          testDate: "2025-01-01",
+        };
+        const png = await sharp({
+          create: { width: 8, height: 8, channels: 3, background: "green" },
+        })
+          .png()
+          .toBuffer();
+        const card = "data:image/png;base64," + png.toString("base64");
+        for (const bad of [
+          card.replace("png", "jpeg"),
+          "data:image/png;base64,PHN2Zz4=",
+          card.slice(0, -8),
+          "A".repeat(2800001),
+        ])
+          await assert.rejects(cleanCard(bad));
+        for (const invalid of [
+          { ph: 15 },
+          { testDate: "2025-02-30" },
+          { source: "VERIFIED" },
+          { nitrogen: { value: 1 } },
+          { userId: "bad" },
+        ])
+          assert.equal(
+            (
+              await request(path + "/soil", {
+                version: 1,
+                data: { ...data, ...invalid },
+              })
+            ).status,
+            400,
+          );
+        assert.equal(
+          (await request(path + "/soil", { version: 1, data, card: "fake" }))
+            .status,
+          400,
+        );
+        assert.equal(
+          (await request(path, undefined, "GET", other.cookie)).status,
+          404,
+        );
+        assert.equal(
+          (
+            await request(
+              path + "/soil",
+              { version: 1, data },
+              "POST",
+              other.cookie,
+            )
+          ).status,
+          404,
+        );
+        assert.equal(
+          (await request(path, undefined, "GET", retailer.cookie)).status,
+          403,
+        );
+        const results = await Promise.all(
+          [1, 2].map(() => request(path + "/soil", { version: 1, data, card })),
+        );
+        assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+        const firstTest = (await get()).tests[0];
+        assert.equal(firstTest.ph, 0);
+        assert.equal(firstTest.card, undefined);
+        assert.equal(firstTest.potassium, undefined);
+        const row = path + "/soil/" + firstTest._id;
+        assert.equal(
+          (await request(row + "/card", undefined, "GET", other.cookie)).status,
+          404,
+        );
+        assert.match(
+          (await (await request(row + "/card")).json()).card,
+          /^data:image\/jpeg;base64,/,
+        );
+        assert.equal(
+          (
+            await request(
+              row,
+              { version: 2, data: { ...data, ph: 6.5 } },
+              "PUT",
+            )
+          ).status,
+          200,
+        );
+        await request(path + "/soil", {
+          version: 3,
+          data: { source: "FARMER", soilType: "Clay" },
+        });
+        const history = await get();
+        assert.equal(history.tests.length, 2);
+        assert.equal(history.tests[1].ph, 6.5);
+        assert.equal(history.tests[1].hasCard, true);
+        assert.equal((await request(row + "/card")).status, 200);
+        assert.equal(history.tests[0].ph, undefined);
+        const water = path + "/irrigation";
+        assert.equal(
+          (await request(water, { version: 4, data: { method: "Drip" } }))
+            .status,
+          200,
+        );
+        const profile = water + "/" + (await get()).irrigation._id;
+        assert.equal(
+          (await request(water, { version: 5, data: { method: "Other" } }))
+            .status,
+          409,
+        );
+        assert.equal(
+          (
+            await request(
+              profile,
+              { version: 5, data: { frequency: "Weekly" } },
+              "PUT",
+            )
+          ).status,
+          200,
+        );
+        assert.equal((await get()).irrigation.method, undefined);
+        await request(profile + "/archive", { version: 6 });
+        await request(row + "/archive", { version: 7 });
+        assert.equal((await get()).irrigation, null);
+        assert.equal((await get()).tests.length, 1);
+        assert.equal((await request(row + "/card")).status, 404);
+      },
+    );
+    await t.test(
       "transaction rollback and parent version protection",
       async () => {
         const before = await read();
@@ -341,6 +475,17 @@ test(
         );
         current = await read();
         assert.equal(current.totals.hectares, 0);
+        const frozen = `/${farmId}/parcels/${parcelId}/records`;
+        const snapshot = await (await request(frozen)).json();
+        assert.equal(snapshot.writable, false);
+        assert.equal(snapshot.tests.length, 1);
+        assert.equal(
+          (await request(frozen + "/irrigation", {
+            version: snapshot.version,
+            data: { method: "Drip" },
+          })).status,
+          409,
+        );
         assert.equal(current.parcels.total, 1);
         assert.equal(
           (await (await request(`/${farmId}?status=ARCHIVED`)).json()).parcels

@@ -72,6 +72,7 @@ export function browserRouter(
   posts: string[],
   reads: string[] = [],
   puts: string[] = [],
+  deferParsing = false,
 ) {
   const router = Router();
   const postPaths = new Set(posts);
@@ -103,7 +104,7 @@ export function browserRouter(
     if (body && !write) throw new AppError("VALIDATION_FAILED");
     next();
   });
-  router.use(express.json({ limit: "4kb", inflate: false }));
+  if (!deferParsing) router.use(express.json({ limit: "4kb", inflate: false }));
   router.use(async (_req, _res, next) => {
     await requireDatabase();
     next();

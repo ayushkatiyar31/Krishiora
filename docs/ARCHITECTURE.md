@@ -1,5 +1,9 @@
 # Architecture
 
+## Parcel soil and irrigation · Step 7.2
+
+The farm router mounts parcel records behind its existing session, CSRF, owner and quota controls. It defers body parsing until after authentication so only soil writes receive the larger upload allowance. The records model, validation and transactional handlers live in the farms module. The bilingual parcel disclosure loads history and irrigation on demand through the session store. No card is loaded until requested. See [contracts](FARMS_API.md) and [storage](DATABASE_DESIGN.md).
+
 ## Farm and land parcels · Step 7.1
 
 The farms module separates Mongoose models, strict request parsing, transactional persistence/area calculation, and thin browser API routes. User → Farm → LandParcel uses immutable references and owner-scoped queries. Collections share the managed connection; startup creates additive indexes before readiness. Replica-set transactions serialize account eligibility, versioned parent changes and parcel writes. Reads of farm details use a snapshot so the parent version, parcel list and totals agree. Archival preserves records and prevents edits. No regional area conversion is guessed.

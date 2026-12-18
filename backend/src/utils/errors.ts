@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
 const statuses = {
+  INVALID_SOIL_CARD: 400,
   FARM_NOT_FOUND: 404,
   FARM_CONFLICT: 409,
   INVALID_RETAILER_PROFILE: 400,

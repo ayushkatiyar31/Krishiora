@@ -1,5 +1,31 @@
 # Farm and land parcel API · Step 7.1
 
+## Soil and irrigation · Step 7.2
+
+Use the same authentication, farmer grant, Origin, CSRF header and write quota described below. The base for these operations is `/api/v1/farms/{farmId}/parcels/{parcelId}/records`. A regular session and an ACTIVE, onboarded sole FARMER account are required. The API checks the farm owner, parcel parent and record parent independently of the browser.
+
+| Method | Relative path | Result |
+| --- | --- | --- |
+| GET | `/?page=1` | Snapshot with version, writable, tests, more and irrigation (object or null). Ten active tests per page, newest entry first. |
+| POST | `/soil` or `/irrigation` | Add a test or the sole current irrigation profile |
+| PUT | `/soil/{recordId}` or `/irrigation/{recordId}` | Replace the selected entry’s editable data. Omitted readings are cleared. |
+| POST | `/soil/{recordId}/archive` or `/irrigation/{recordId}/archive` | Archive the entry and discard any card |
+| GET | `/soil/{recordId}/card` | Private JSON with a JPEG data URL in `card`. No card bytes appear in list results. |
+
+Use each returned record’s `_id` for recordId. Successful requests return 200. All writes include the last snapshot’s positive integer `version` and return the incremented version. Archive accepts only version. All other writes require a `data` object. A stale revision, duplicate active irrigation profile, wrong record or archived parent returns 409 FARM_CONFLICT. Reload before retrying. Missing or foreign parents and unavailable cards return 404 FARM_NOT_FOUND. Parent archives allow historical reading only.
+
+Example soil submission
+
+```json
+{"version":1,"data":{"source":"LAB","ph":6.4,"nitrogen":{"value":21,"unit":"mg/kg"}}}
+```
+
+Soil requires source FARMER (observation) or LAB (report transcribed by the farmer, independently unverified). Supply at least one detail or a card. Optional fields include soilType, testDate (YYYY-MM-DD through today in India), ph (0–14) and measurements with numeric value and explicit unit. organicCarbon supports %, g/kg or mg/kg. nitrogen, phosphorus and potassium each support kg/ha, mg/kg or ppm. Values must be finite and nonnegative. No conversions or default values are applied. Add a new record for each test. Edit corrects the selected entry in place.
+
+Irrigation accepts any nonempty subset of method, waterSource, availability and frequency. These and soilType are single-line strings of up to 100 characters. Frequency describes farmer practice and does not trigger scheduling.
+
+Soil writes accept an optional top-level `card` containing a base64 JPEG or PNG data URL. Omission retains the attachment on edit. Null clears it. The JSON limit is 3 MiB for soil routes, including base64 overhead. Input and stored image limits are 2 MiB and input dimensions are capped at 16 million pixels. Invalid images return 400 INVALID_SOIL_CARD. Invalid details return 400 VALIDATION_FAILED. Oversized requests return 413. No PDF, SVG or remote URL input is supported. Downloads are sanitized copies. The API does not authenticate the report or perform malware scanning.
+
 Base path: `/api/v1/farms`. These endpoints require the existing HttpOnly access cookie, a **regular** session and live `farms:manage:self` permission. Only phone-verified, ACTIVE, onboarded accounts with FARMER as their sole role receive this grant. Onboarding sessions remain limited after activation: the UI requests a fresh sign-in before farm management. No session scope is silently upgraded and no unrelated business permissions are granted. Suspended, pending, retailer and privileged accounts cannot access it.
 
 All responses use `Cache-Control: no-store`. POST and PUT require the exact configured frontend Origin, `X-Krishiora-CSRF: 1` and JSON. Bodies are limited to 4 KB; writes are limited to 120 per authenticated user per hour with the existing persistent MongoDB limiter. No wildcard credentialed CORS. Never send owner IDs. The server resolves ownership from the authenticated identity on every request.

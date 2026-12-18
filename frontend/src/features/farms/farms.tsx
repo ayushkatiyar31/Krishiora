@@ -16,6 +16,7 @@ import type { Locale } from "@/i18n/locales";
 import type { Farm, FarmDetail, Listing, Parcel } from "./types";
 import { FarmForm, ParcelForm } from "./forms";
 import { FarmReauthentication } from "./summary";
+import { ParcelRecords } from "./parcel-records";
 
 const panel = "rounded-panel border border-border bg-card p-4 sm:p-6";
 type Props = {
@@ -401,6 +402,10 @@ function Workspace({ locale, mode, id }: Props) {
                     })}
                   </div>
                 )}
+                <ParcelRecords
+                  name={p.name}
+                  path={`/${id}/parcels/${p.id}/records`}
+                />
               </article>
             ))}
           </div>

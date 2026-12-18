@@ -37,6 +37,7 @@ farmSchema.index({ userId: 1, status: 1, _id: -1 });
 farmSchema.index({ userId: 1, requestId: 1 }, { unique: true });
 const parcelSchema = new Schema(
   {
+    recordsVersion: {type:Number,default:1,min:1},
     farmId: {
       type: Schema.Types.ObjectId,
       required: true,

@@ -456,8 +456,32 @@ test(
       .fill("River farm updated");
     await button(farmsEn.save).click();
     await text("River farm updated");
+    const records = page
+      .getByRole("article")
+      .filter({ hasText: "East parcel" });
+    await records.getByRole("button", { name: /Soil & water/ }).click();
+    await text(farmsEn.noSoil);
+    await button(farmsEn.addSoil).click();
+    await records.locator("select[name=source]").selectOption("LAB");
+    await records.locator("input[name=ph]").fill("16");
+    await button(farmsEn.save).click();
+    await text(farmsEn.badRecord);
+    await records.locator("input[name=ph]").fill("6.4");
+    await layout(page);
+    await button(farmsEn.save).click();
+    await text("6.4");
+    await button(farmsEn.addWater).click();
+    await records.locator("input[name=method]").fill("Drip");
+    await button(farmsEn.save).click();
+    await text("Drip");
     await page.locator("header a[lang=hi]").click();
     await text(farmsHi.total);
+    const toggleRecords = records.getByRole("button", { name: farmsHi.records });
+    await toggleRecords.click();
+    await text(farmsHi.LAB);
+    await text("Drip");
+    await layout(page);
+    await toggleRecords.click();
     await layout(page);
     await page.screenshot({
       path: "../.local-checks/step71-farm-desktop.png",

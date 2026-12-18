@@ -13,7 +13,7 @@ export function fields(
   if (Object.keys(data).some((key) => !allowed.includes(key))) invalid();
   return data;
 }
-function text(value: unknown, max = 100, optional = false) {
+export function text(value: unknown, max = 100, optional = false) {
   if (optional && value === undefined) return "";
   if (
     typeof value !== "string" ||

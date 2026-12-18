@@ -55,7 +55,7 @@ function parcelView(p: InstanceType<typeof LandParcel>) {
     version: p.version,
   };
 }
-async function transaction<T>(
+export async function transaction<T>(
   userId: string,
   work: (s: mongoose.ClientSession) => Promise<T>,
 ) {

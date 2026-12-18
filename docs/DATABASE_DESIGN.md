@@ -1,5 +1,13 @@
 # MongoDB and user data · Step 5.1
 
+## Parcel records · Step 7.2
+
+`parcelrecords` references a LandParcel by immutable parcelId. The immutable kind separates soil entries from irrigation. The index (parcelId, kind, archived, _id descending) serves history. A partial unique index on parcelId for active irrigation documents enforces one current profile. Startup adds both indexes. Each test stores its source and only supplied observations, date and unit-bearing readings. Irrigation fields describe reported practice. Timestamps track entry time separately from test date.
+
+LandParcel.recordsVersion starts at 1, including for previously stored documents read through Mongoose. Writes recheck the user in the existing transaction, validate the owner and active parents, compare the shared recordsVersion and increment it with the change. Concurrent edits to different entries can conflict by design. This revision is separate from area and farm edit versions. Reads use snapshot transactions. Archives retain the observations, remove them from current results and clear card bytes on individual record archival. Parent archival only freezes child data.
+
+Card bytes are private MongoDB binary data excluded by default. Sharp decodes bounded JPEG/PNG uploads, applies orientation, downsizes to at most 2400 pixels per side and encodes a metadata-free JPEG. Original files and filenames are not retained. Treat database copies and backups as sensitive. See [parcel API](FARMS_API.md).
+
 ## Farm and land parcel collections · Step 7.1
 
 `farms`: immutable userId reference, immutable creation requestId (UUID v4), name, state, district, village, ownershipType (OWNED/LEASED/SHARED), optional paired latitude/longitude, ACTIVE/ARCHIVED status, positive version, createdAt/updatedAt. Indexes: `(userId, requestId)` unique for retry deduplication; `(userId, status, _id descending)` for owner listings. Multiple farms belong to one user; names need not be unique.
