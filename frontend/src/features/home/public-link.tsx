@@ -9,7 +9,7 @@ export function PublicLink({ href, label }: { href: string; label: string }) {
       href={href}
       prefetch={false}
       aria-current={current ? "page" : undefined}
-      className="site-link justify-start font-semibold"
+      className="site-link public-nav-link justify-start font-semibold"
     >
       {label}
     </Link>

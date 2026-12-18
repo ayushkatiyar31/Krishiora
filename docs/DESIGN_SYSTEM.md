@@ -26,6 +26,12 @@ Use muted-foreground for small secondary text. The secondary token is a pale gre
 
 ## Type and layout
 
+### Shared UI refinement · 19 December 2026
+
+Public pages retain the agricultural illustration and wide `site-width` container. The mobile authentication panel starts near the header so an error or sign-in form is visible without scrolling. Product pages use a wider 92rem maximum, a 14rem desktop sidebar and a four-item mobile bottom navigation. The active route has `aria-current="page"` and a forest-green inset marker; links retain visible keyboard focus. Shared panels use one restrained elevation token, a slightly stronger border on hover/focus and 180ms transitions only when reduced motion is not requested. The activities view uses the shared Skeleton, EmptyState and ErrorState, status text, pressed view controls, date groups and a labelled timeline. Avoid adding independent page-specific shadows or status colours unless a real distinction needs them. No new imagery was needed; the existing illustrated hero and role artwork still carry the agricultural identity without adding network requests.
+
+Public navigation distinguishes state: the selected route keeps a solid forest-green underline, while hovering another route reveals a small green dot and gently lifts the label. Keyboard focus retains its visible outline. Reduced-motion users receive the state change without movement.
+
 Inherit the current document language. Mark passages in the other language with lang="en" or lang="hi". Pass lang explicitly for portalled controls when it differs from the document. Locally served Inter and Noto Sans Devanagari support mixed scripts. Avoid fixed text heights and truncation.
 
 | Class | Size and use |

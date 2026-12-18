@@ -3,6 +3,20 @@ import AxeBuilder from "@axe-core/playwright";
 import hi from "../messages/home/hi.json";
 import en from "../messages/home/en.json";
 
+test("selected public route and hovered route have distinct states", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto("/en/services");
+  const selected = page.locator('header nav a[href="/en/services"]:visible');
+  const hovered = page.locator('header nav a[href="/en/farmers"]:visible');
+  await expect(selected).toHaveAttribute("aria-current", "page");
+  await hovered.hover();
+  await expect(hovered).not.toHaveAttribute("aria-current", "page");
+  await expect.poll(async () => hovered.evaluate((link) => getComputedStyle(link, "::after").transform)).toBe("matrix(1, 0, 0, 1, -3, 0)");
+  await expect.poll(async () => selected.evaluate((link) => getComputedStyle(link, "::after").transform)).toBe("matrix(1, 0, 0, 1, 0, 0)");
+  expect(await hovered.evaluate((link) => getComputedStyle(link, "::after").height)).toBe("6px");
+  expect(await selected.evaluate((link) => getComputedStyle(link, "::after").height)).toBe("3px");
+});
+
 for (const [locale, content] of [
   ["hi", hi],
   ["en", en],

@@ -130,7 +130,7 @@ test("mobile keyboard switch preserves the page, query, anchor and history", asy
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page
-    .getByRole("contentinfo")
+    .getByRole("banner")
     .getByRole("link", { name: "हिन्दी" })
     .click();
   await expect(page).toHaveURL(

@@ -23,6 +23,8 @@ import hi from "../messages/auth/hi.json" with { type: "json" };
 import en from "../messages/auth/en.json" with { type: "json" };
 import farmsEn from "../messages/farms/en.json" with { type: "json" };
 import farmsHi from "../messages/farms/hi.json" with { type: "json" };
+import activitiesEn from "../messages/activities/en.json" with { type: "json" };
+import activitiesHi from "../messages/activities/hi.json" with { type: "json" };
 
 test("mobile validation and masking", () => {
   for (const value of ["9876543210", "+91 98765-43210", " 98765 43210 "])
@@ -53,6 +55,7 @@ async function layout(page) {
     );
   }
   const results = await new AxeBuilder({ page }).analyze();
+  if (results.violations.length) console.error("Accessibility violations", JSON.stringify(results.violations.map(v => ({id:v.id,nodes:v.nodes.map(n=>n.target)}))));
   assert.deepEqual(
     results.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
     [],
@@ -455,6 +458,29 @@ test(
       .getByLabel(farmsEn.name, { exact: false })
       .fill("River farm updated");
     await button(farmsEn.save).click();
+    await text("River farm updated");
+    await page.goto("/en/farmer/activities");
+    await page.getByRole("heading", { name: activitiesEn.title }).waitFor();
+    await text(activitiesEn.empty);
+    await layout(page);
+    await button(activitiesEn.add).click();
+    await layout(page);
+    await page.locator('form select[name="farmId"]').last().selectOption({ label: "River farm updated" });
+    await page.locator('form select[name="parcelId"]').last().selectOption({ label: "East parcel" });
+    await page.locator('form select[name="activityType"]').last().selectOption("sowing");
+    await page.locator('input[name="scheduledDate"]').fill("2024-01-01");
+    await button(activitiesEn.save).click();
+    await page.locator("ol li").getByText("Sowing", { exact: true }).waitFor();
+    await button(activitiesEn.calendar).click();
+    await layout(page);
+    await page.setViewportSize({ width: 360, height: 850 });
+    await page.screenshot({path: ".local-checks/ui-after-activities-360.png",fullPage:true});
+    await page.setViewportSize({ width: 1440, height: 850 });
+    await page.screenshot({path: ".local-checks/ui-after-activities-1440.png",fullPage:true});
+    await page.locator("header a[lang=hi]").click();
+    await text(activitiesHi.title);
+    await layout(page);
+    await page.goto(farmUrl);
     await text("River farm updated");
     await page
       .getByRole("link", { name: farmsEn.cropsTitle, exact: true })

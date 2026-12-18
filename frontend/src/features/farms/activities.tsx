@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { House, LandPlot, Wheat, CalendarDays } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { DashboardLayout } from "@/features/dashboard/dashboard-layout";
 import { RequireAccess } from "@/features/auth/access";
 import { useSession } from "@/features/auth/session";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { EmptyState, ErrorState, Skeleton } from "@/components/ui/display";
 import { Select, Textarea } from "@/components/ui/forms";
 import type { Locale } from "@/i18n/locales";
 import { FarmReauthentication } from "./summary";
@@ -129,7 +129,7 @@ function Workspace({ locale }: { locale: Locale }) {
       ]}
     >
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-panel bg-secondary p-5">
-        <h1 className="page-title">{t("title")}</h1>
+        <div><h1 className="page-title">{t("title")}</h1><p className="mt-1 text-muted-foreground">{t("intro")}</p></div>
         <Button
           onClick={() => {
             setEditor("new");
@@ -139,18 +139,7 @@ function Workspace({ locale }: { locale: Locale }) {
           {t("add")}
         </Button>
       </header>
-      <p>{t("intro")}</p>
-      {error && (
-        <div
-          role="alert"
-          className="rounded-panel border border-destructive p-4"
-        >
-          {t("error")}{" "}
-          <Button variant="outline" onClick={() => setRevision((n) => n + 1)}>
-            {t("retry")}
-          </Button>
-        </div>
-      )}
+      {error && <ErrorState retry={{label:t("retry"),onClick:()=>setRevision(n=>n+1)}}>{t("error")}</ErrorState>}
       <form
         className="grid gap-3 rounded-panel border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4"
         onSubmit={(e) => {
@@ -244,33 +233,35 @@ function Workspace({ locale }: { locale: Locale }) {
       <div className="flex flex-wrap gap-2" role="group" aria-label={t("view")}>
         <Button
           variant={view === "timeline" ? "primary" : "outline"}
+          aria-pressed={view === "timeline"}
           onClick={() => setView("timeline")}
         >
           {t("timeline")}
         </Button>
         <Button
           variant={view === "calendar" ? "primary" : "outline"}
+          aria-pressed={view === "calendar"}
           onClick={() => setView("calendar")}
         >
           {t("calendar")}
         </Button>
       </div>
-      {!data && !error && <p role="status">{t("loading")}</p>}
+      {!data && !error && <div className="panel grid gap-5"><Skeleton label={t("loading")} /><Skeleton label={t("loading")} /></div>}
       {data && !visible.length && (
-        <p className="rounded-panel bg-card p-6">{t("empty")}</p>
+        <EmptyState>{t("empty")}</EmptyState>
       )}
       {Object.entries(groups).map(([day, rows]) => (
         <section key={day} className="grid gap-3">
-          {view === "calendar" && <h2 className="card-title">{day}</h2>}
-          <ol className="grid gap-3">
+          <h2 className={view === "calendar" ? "card-title" : "sr-only"}>{view === "calendar" ? day : t("timeline")}</h2>
+          <ol className={view === "calendar" ? "grid gap-3 md:grid-cols-2 xl:grid-cols-3" : "grid gap-3 border-l-2 border-border pl-4 sm:pl-6"}>
             {rows?.map((row) => (
               <li
                 key={row._id}
-                className="grid gap-3 rounded-panel border border-border bg-card p-4 shadow-panel transition-shadow hover:shadow-lg sm:p-6"
+                className="panel grid gap-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="card-title">{typeName(row.activityType)}</h3>
-                  <span>{t(row.overdue ? "OVERDUE" : row.status)}</span>
+                  <span className="rounded-full bg-secondary px-3 py-1 text-sm font-semibold text-primary">{t(row.overdue ? "OVERDUE" : row.status)}</span>
                 </div>
                 <p>
                   {row.scheduledDate} · {name(data?.farms, row.farmId)} ·{" "}
@@ -398,12 +389,6 @@ function Workspace({ locale }: { locale: Locale }) {
           {t("next")}
         </Button>
       )}
-      <Link
-        className={buttonVariants({ variant: "outline" })}
-        href={root + "dashboard"}
-      >
-        {t("dashboard")}
-      </Link>
     </DashboardLayout>
   );
 }

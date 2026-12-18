@@ -4,7 +4,6 @@ import { getTranslations } from "next-intl/server";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { languageLabels, messages } from "@/config/messages";
 import { KrishioraLogo } from "@/components/brand";
-import { PageContainer } from "@/components/shared";
 import type { HomeContent } from "./content";
 import type { Locale } from "@/i18n/locales";
 import { MobileMenu } from "./mobile-menu";
@@ -19,30 +18,20 @@ const links = ["top", "services", "farmers", "retailers", "about"] as const;
 function Navigation({
   content: t,
   locale,
-  footer = false,
 }: {
   locale: Locale;
   content: HomeContent;
-  footer?: boolean;
 }) {
   return (
     <nav
-      aria-label={footer ? t.footerNav : t.nav}
-      className={
-        footer
-          ? "mt-4 flex flex-wrap gap-x-6"
-          : "grid lg:flex lg:gap-4 xl:gap-7"
-      }
+      aria-label={t.nav}
+      className="grid lg:flex lg:gap-4 xl:gap-7"
     >
-      {(footer ? [...links, "faq" as const] : links).map((id) => (
+      {links.map((id) => (
         <PublicLink
           key={id}
           label={t[id]}
-          href={
-            id === "faq"
-              ? localizedPath(locale, paths.about) + "#faq"
-              : localizedPath(locale, paths[id])
-          }
+          href={localizedPath(locale, paths[id])}
         />
       ))}
     </nav>
@@ -86,31 +75,22 @@ export function SiteHeader({ locale, content: t }: SiteProps) {
 export async function SiteFooter({ locale, content: t }: SiteProps) {
   const footer = await getTranslations("footer");
   return (
-    <footer className="border-t border-border">
-      <PageContainer>
-        <div className="cluster justify-between">
-          <KrishioraLogo locale={locale} />
-          <LanguageSwitcher
-            value={locale}
-            label={messages[locale].ui.language}
-            labels={languageLabels}
-          />
-        </div>
-        <Navigation locale={locale} content={t} footer />
-        <div className="cluster mt-5 justify-between border-t border-border pt-4">
-          <small className="caption">
-            {footer("copyright", { year: String(new Date().getFullYear()) })}
-          </small>
-          <Link
-            prefetch={false}
-            href="#top"
-            className="gap-2 font-semibold text-primary hover:underline"
-          >
-            {t.back}
-            <ArrowUp aria-hidden size={18} />
+    <footer className="border-t border-border bg-secondary/30">
+      <div className="site-width flex flex-wrap items-center justify-between gap-x-8 gap-y-5 py-6 sm:py-8">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Link href={localizedPath(locale)} aria-label={messages[locale].brand.name}>
+            <KrishioraLogo locale={locale} className="w-8" />
           </Link>
+          <p className="text-sm text-muted-foreground">{messages[locale].brand.tagline}</p>
         </div>
-      </PageContainer>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+          <Link href={localizedPath(locale, paths.about) + "#faq"} className="font-medium text-primary underline-offset-4 hover:underline">{t.faq}</Link>
+          <Link href="#top" className="inline-flex min-h-11 items-center gap-2 font-medium text-primary underline-offset-4 hover:underline">
+            {t.back}<ArrowUp aria-hidden size={18} />
+          </Link>
+          <small className="text-muted-foreground">{footer("copyright", { year: String(new Date().getFullYear()) })}</small>
+        </div>
+      </div>
     </footer>
   );
 }

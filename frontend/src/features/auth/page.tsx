@@ -34,7 +34,7 @@ export async function AuthPage({ page }: { page: Page }) {
           {auth.home}
         </a>
       </header>
-      <main className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-3 py-4 sm:px-8 sm:pb-16">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 items-start justify-center px-3 pt-6 pb-12 sm:px-8 sm:pt-12 lg:items-center lg:py-16">
         <div className="grid w-full max-w-lg overflow-hidden rounded-3xl border border-border bg-card shadow-panel lg:max-w-5xl lg:grid-cols-2">
           <div className="relative hidden overflow-hidden bg-background lg:block">
             <div className="absolute inset-y-0 right-0 w-[250%]">
