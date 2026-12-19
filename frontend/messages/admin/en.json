@@ -1,6 +1,6 @@
 {
   "title": "Admin dashboard",
-  "notice": "These tools are planned. No account records or live reports are available here.",
+  "notice": "Retailer verification review is available. Other management tools remain planned and are not live.",
   "people": "People",
   "operations": "Services",
   "platform": "Platform",
@@ -13,7 +13,7 @@
   "experts": "Agricultural experts",
   "expertsNote": "Expert qualifications and review responsibilities",
   "verification": "Business verification",
-  "verificationNote": "Shop registrations and licence reviews",
+  "verificationNote": "Review shop registrations and licence applications",
   "services": "Service management",
   "servicesNote": "Availability of Krishiora services",
   "audit": "Security audit logs",

@@ -16,6 +16,7 @@ import type { RedisRuntime } from "./config/redis.ts";
 import { RedisCircuitBreakers } from "./config/circuit-breaker.ts";
 import type { AdminAuthConfig } from "./config/admin-auth.ts";
 import { adminAuthRoutes } from "./modules/admin/admin.routes.ts";
+import { adminRetailerVerificationRoutes } from "./modules/admin/retailer-verification.routes.ts";
 import { retailerVerificationRoutes } from "./modules/onboarding/retailer-verification.routes.ts";
 
 export function createApp(
@@ -55,6 +56,7 @@ export function createApp(
   if (auth) app.use("/api/v1/auth", authRoutes(origin, auth, sms));
   if (auth && adminConfig) app.use("/api/v1/admin-auth", adminAuthRoutes(origin, auth, adminConfig));
   else if (auth) app.use("/api/v1/admin-auth", (_req, res) => res.status(503).set("Cache-Control", "no-store").json({ code: "ADMIN_AUTH_UNAVAILABLE" }));
+  if (auth && adminConfig) app.use("/api/v1/admin", adminRetailerVerificationRoutes(origin, auth, adminConfig));
   if (auth) {
     app.use("/api/v1/onboarding", onboardingRoutes(origin, auth));
     app.use("/api/v1/onboarding", retailerVerificationRoutes(origin, auth));

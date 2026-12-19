@@ -76,8 +76,9 @@ test("isolated admin layout in both languages", async ({ page }) => {
     await expect(page.locator("main h3")).toHaveCount(9);
     await expect(
       page.getByText(messages[locale].landing.upcoming, { exact: true }),
-    ).toHaveCount(9);
-    await expect(page.locator("form,button,main a,table")).toHaveCount(0);
+    ).toHaveCount(8);
+    await expect(page.locator("form,button,main a,table")).toHaveCount(1);
+    await expect(page.getByRole("link", { name: copy.verification })).toBeVisible();
     for (const width of [320, 360, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       await page.evaluate(() => document.fonts.ready);

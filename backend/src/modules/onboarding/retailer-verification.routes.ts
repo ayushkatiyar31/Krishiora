@@ -177,10 +177,11 @@ export function retailerVerificationRoutes(origin: string, c: AuthConfig) {
       const resubmitting = existing && ["REJECTED", "NEEDS_RESUBMISSION"].includes(existing.status);
       const now = new Date();
       if (existing) {
-        existing.set({ ...data, status: "PENDING", reviewNote: null, submittedAt: now, reviewedAt: null });
+        existing.set({ ...data, status: "PENDING", reviewNote: null, submittedAt: now, reviewedAt: null, reviewVersion: 0 });
         existing.statusHistory.push({
           status: "PENDING",
           at: now,
+          reviewVersion: 0,
           ...(resubmitting ? { note: "Resubmitted" } : {}),
         });
         await existing.save();

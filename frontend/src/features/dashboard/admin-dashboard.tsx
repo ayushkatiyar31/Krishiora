@@ -127,11 +127,15 @@ export function AdminDashboard({
                   <Icon aria-hidden size={22} />
                 </span>
                 <div className="min-w-0">
-                  <h3 className="text-lg font-semibold">{copy[key]}</h3>
+                  {key === "verification" ? (
+                    <h3 className="text-lg font-semibold"><a className="text-primary underline" href={`/${locale}/admin/retailer-verifications`}>{copy[key]}</a></h3>
+                  ) : (
+                    <h3 className="text-lg font-semibold">{copy[key]}</h3>
+                  )}
                   <p className="secondary-copy mb-3 mt-1">
                     {copy[`${key}Note`]}
                   </p>
-                  <Badge>{landing.upcoming}</Badge>
+                  {key === "verification" ? null : <Badge>{landing.upcoming}</Badge>}
                 </div>
               </li>
             ))}

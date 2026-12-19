@@ -39,6 +39,16 @@ At `/hi/retailer/verification` and `/en/retailer/verification`, an ACTIVE retail
 
 Submission accepts PDF, JPEG or PNG files up to 5 MB, validates file signatures rather than relying on the client MIME type, and encrypts document bytes with AES-256-GCM before MongoDB storage. Documents remain private and are not exposed through public profile APIs. Submission, document access and denied access are audit logged. Requests are persisted and rate limited. PENDING and VERIFIED submissions cannot be resubmitted; UNVERIFIED, REJECTED and NEEDS_RESUBMISSION may move to PENDING. No public/admin approval endpoint is implemented in this step.
 
+## Admin retailer verification approval · Step 9.3
+
+Privileged administrators use `/hi/admin/retailer-verifications` or `/en/admin/retailer-verifications`. The separate administrator password/TOTP session is required; the page and APIs fail closed for regular accounts.
+
+- `GET /api/v1/admin/retailer-verifications` lists applications by status and optional bounded search.
+- `GET /api/v1/admin/retailer-verifications/:id/documents/:documentId` provides an owner-privacy-checked encrypted document preview to an authenticated eligible administrator.
+- `POST /api/v1/admin/retailer-verifications/:id/decision` atomically compares status and review version, then approves, rejects or requests corrections.
+
+Only PENDING applications can receive a decision. Reject and correction decisions require a 5–500 character reason; approval optionally accepts a reason. The review version is a concurrency control and stale submissions return 409. An administrator cannot act on their own retailer account. Successful decisions update both verification and retailer profile status, append immutable review history and produce audit records. Admin approval and admin document-preview events are retained separately from regular-account audit events.
+
 Statuses are `UNVERIFIED`, `PENDING`, `NEEDS_RESUBMISSION`, `REJECTED` and `VERIFIED`. Only VERIFIED should be used by future regulated-commerce gates. No regulated-commerce module exists in this repository step, so no marketplace sale route is newly enabled; future routes must enforce VERIFIED server-side and must not rely on a client-only status check. Self-approval and an admin approval workflow are intentionally absent.
 
 ## Farmer profile · Step 6.2
