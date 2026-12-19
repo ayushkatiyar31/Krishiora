@@ -141,3 +141,9 @@ Run `npm test --prefix backend`. With mongod on PATH the integration test starts
 # Step 7.4 activity collections
 
 ActivityType holds stable codes and Hindi/English labels for preparation, sowing, irrigation, fertilization, weeding, pest management, inspection and harvesting. FarmActivity stores owner, farm, parcel, optional crop cycle, type code, scheduled and actual completion dates, notes, optional normalized private photo bytes, status, version, archive flag and timestamps. Owner/requestId is unique. Owner/archive/date and parcel/status indexes support listings. Readiness seeds the catalog and creates indexes without dropping existing data. Transactional owner serialization and version comparison prevent concurrent writes from silently overwriting each other. Archived records remain as history; overdue is calculated during reads rather than stored.
+
+## Step 8.2 mandi price records
+
+`mandiprices` stores published market observations shared across accounts: commodity, variety, optional grade, state, district, mandi, min/max/modal price, `INR/QUINTAL`, ISO reporting date, source and ingestion time. A deterministic SHA-256 natural key covers source and normalized market/commodity identity, grade, date and unit. Idempotent upserts permit corrections for the same source observation and preserve other history. Compound indexes support location/commodity/date and commodity/variety/mandi/date lookups. Startup adds indexes and does not drop data.
+
+Only the backend `DataGovMandiProvider` ingests a bounded official data.gov.in batch, validating source values before storage. API credentials remain in backend environment configuration. See [market API and current source availability](MARKETS_API.md).

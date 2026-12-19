@@ -29,6 +29,8 @@ For first-time setup in PowerShell, run `Copy-Item backend/.env.example backend/
 | OTP_HMAC_SECRET | Generate separately | Independent random 32-byte hex OTP protection key |
 | OPENWEATHER_API_KEY | Optional; obtain from OpenWeather | Server-only One Call API v4 key; weather remains unavailable until configured |
 | WEATHER_REQUESTS_PER_HOUR | 60 | Persistent authenticated weather reads per user per hour (1–600) |
+| DATA_GOV_IN_API_KEY | Optional; obtain through data.gov.in | Server-only key for the official AGMARKNET daily market-price resource; live feed remains unavailable unless that resource API is enabled |
+| MARKET_REQUESTS_PER_HOUR | 60 | Persistent authenticated mandi reads per farmer per hour (1–600) |
 
 Generate each key independently with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` in a private terminal. Add both to backend/.env even on upgrades. Keep SMS_PROVIDER=disabled. Tests inject a mock and use disposable MongoDB processes when mongod is on PATH. The normal server refuses OTP delivery until a commercial adapter is added. Set NODE_ENV=production and an HTTPS FRONTEND_ORIGIN for deployment. See the [authentication contract](docs/auth.openapi.json).
 
@@ -37,6 +39,8 @@ Start MongoDB locally or configure an Atlas database before starting the API. Se
 The frontend runs locally without configuration. Before deployment, set `SITE_ORIGIN` to the actual public origin without a path or trailing slash for canonical, alternate and Open Graph URLs. See frontend/.env.example. Keep local environment files out of Git.
 
 Weather requires an OpenWeather account/API key subscribed to One Call. Add `OPENWEATHER_API_KEY` only to the backend environment; never expose it through frontend variables. The three current/hourly/daily requests on a cache miss each count against the shared daily allowance. OpenWeather currently provides the first 1,000 One Call calls per day at no charge and bills additional calls at the published per-call rate; configure the account's daily cap to control spending. See the current [official API documentation](https://openweathermap.org/api/one-call-4) and [pricing](https://openweathermap.org/price). Farm weather is served at `/{locale}/farmer/weather`.
+
+Mandi reports use the official data.gov.in AGMARKNET resource when enabled and configured with a server-only `DATA_GOV_IN_API_KEY`; see [Mandi API setup and source status](docs/MARKETS_API.md). The official API detail page currently says the resource API does not exist and offers an API request action, while catalog listings still show a Data API. Live connectivity was not verified, so the page displays stored provider data when available and otherwise shows the actual unavailable state. No sample API key or fabricated prices are used. The farmer view is `/{locale}/farmer/mandi`.
 
 ## Development
 

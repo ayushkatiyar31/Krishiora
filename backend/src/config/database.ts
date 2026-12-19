@@ -8,6 +8,7 @@ import { FarmerProfile } from "../modules/onboarding/farmer.model.ts";
 import { createAuthIndexes } from "../modules/auth/models.ts";
 import { UserModel } from "../modules/users/user.model.ts";
 import { AppError } from "../utils/errors.ts";
+import { MandiPrice } from "../modules/markets/market.model.ts";
 
 const connection = mongoose.connection;
 let startup: Promise<void> | undefined;
@@ -61,6 +62,7 @@ async function open(uri: string) {
     await ParcelRecord.createIndexes();
     await initCrops();
     await initActivities();
+    await MandiPrice.createIndexes();
     initialized = true;
   } catch {
     throw new AppError("DATABASE_INDEX_ERROR");

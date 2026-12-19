@@ -58,9 +58,11 @@ export function authApi(origin: string) {
     try {
       const prefix = path.startsWith("farms")
         ? "/api/v1/"
-        : path === "select-role" || path === "farmer" || path === "retailer"
-          ? "/api/v1/onboarding/"
-          : "/api/v1/auth/";
+        : path.startsWith("markets")
+          ? "/api/v1/"
+          : path === "select-role" || path === "farmer" || path === "retailer"
+            ? "/api/v1/onboarding/"
+            : "/api/v1/auth/";
       const response = await fetch(origin + prefix + path, {
         method,
         credentials: "include",
@@ -89,11 +91,13 @@ export function authApi(origin: string) {
       if (
         path.startsWith("farms")
           ? !data || typeof data !== "object"
-          : path === "request-otp"
-            ? response.status !== 200 ||
-              !/^[-_a-zA-Z0-9]{43}$/.test(data?.challengeId) ||
-              !Number.isFinite(Date.parse(data?.resendAt)) ||
-              !Number.isFinite(Date.parse(data?.expiresAt))
+          : path.startsWith("markets")
+            ? response.status !== 200 || !data || typeof data !== "object" || !Array.isArray(data.items)
+            : path === "request-otp"
+              ? response.status !== 200 ||
+                !/^[-_a-zA-Z0-9]{43}$/.test(data?.challengeId) ||
+                !Number.isFinite(Date.parse(data?.resendAt)) ||
+                !Number.isFinite(Date.parse(data?.expiresAt))
             : path === "retailer" && method === "GET"
               ? response.status !== 200 ||
                 !Number.isSafeInteger(data?.version) ||
@@ -154,6 +158,7 @@ export function authApi(origin: string) {
   return {
     farms: <T>(path = "", body?: object, method?: string) =>
       request<T>("farms" + path, body, method),
+    markets: <T>(path = "") => request<T>("markets" + path),
     send: (phoneNumber: string, preferredLanguage: Locale) =>
       request<Challenge>("request-otp", { phoneNumber, preferredLanguage }),
     verify: (phoneNumber: string, challengeId: string, otp: string) =>

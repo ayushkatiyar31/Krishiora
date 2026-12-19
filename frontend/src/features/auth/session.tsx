@@ -214,6 +214,9 @@ function session(origin: string) {
         throw error;
       }
     },
+    async markets<T>(path = ""): Promise<T> {
+      return readProfile(() => api.markets<T>(path), "farms:manage:self");
+    },
     send: api.send,
     check,
     draft: undefined as Draft | undefined,

@@ -28,6 +28,8 @@ import activitiesEn from "../messages/activities/en.json" with { type: "json" };
 import activitiesHi from "../messages/activities/hi.json" with { type: "json" };
 import weatherEn from "../messages/weather/en.json" with { type: "json" };
 import weatherHi from "../messages/weather/hi.json" with { type: "json" };
+import mandiEn from "../messages/mandi/en.json" with { type: "json" };
+import mandiHi from "../messages/mandi/hi.json" with { type: "json" };
 
 test("mobile validation and masking", () => {
   for (const value of ["9876543210", "+91 98765-43210", " 98765 43210 "])
@@ -84,21 +86,33 @@ test(
       NODE_ENV: "test",
       SMS_PROVIDER: "test",
       FRONTEND_ORIGIN: origin,
+      DATA_GOV_IN_API_KEY: "a".repeat(40),
       JWT_ACCESS_SECRET: randomBytes(32).toString("hex"),
       OTP_HMAC_SECRET: randomBytes(32).toString("hex"),
       OTP_RESEND_COOLDOWN_SECONDS: "2",
       OTP_MAX_REQUESTS_PER_HOUR: "3",
     });
     const originalWeatherKey = process.env.OPENWEATHER_API_KEY;
+    const originalMarketKey = process.env.DATA_GOV_IN_API_KEY;
     const originalFetch = globalThis.fetch;
     t.after(() => {
       globalThis.fetch = originalFetch;
       if (originalWeatherKey === undefined) delete process.env.OPENWEATHER_API_KEY;
       else process.env.OPENWEATHER_API_KEY = originalWeatherKey;
+      if (originalMarketKey === undefined) delete process.env.DATA_GOV_IN_API_KEY;
+      else process.env.DATA_GOV_IN_API_KEY = originalMarketKey;
     });
     process.env.OPENWEATHER_API_KEY = "weather-test-key-for-provider-mock";
+    process.env.DATA_GOV_IN_API_KEY = "a".repeat(40);
     globalThis.fetch = async (input, init) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.hostname === "api.data.gov.in") {
+        const day = (offset) => new Date(Date.now() - offset * 86400000).toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata" });
+        return new Response(JSON.stringify({ records: [
+          { state: "Uttar Pradesh", district: "Meerut", market: "Sardhana", commodity: "गेहूँ", variety: "साधारण", grade: "FAQ", arrival_date: day(0), min_price: "2100", max_price: "2400", modal_price: "2250" },
+          { state: "Uttar Pradesh", district: "Meerut", market: "Sardhana", commodity: "गेहूँ", variety: "साधारण", grade: "FAQ", arrival_date: day(1), min_price: "2000", max_price: "2300", modal_price: "2150" },
+        ] }));
+      }
       if (url.hostname !== "api.openweathermap.org") return originalFetch(input, init);
       const at = Math.floor(Date.now() / 1000);
       const record = { dt: at, temp: 22, humidity: 56, wind_speed: 2.4, pop: 0.2, rain: { "1h": 0.6 }, tempDaily: { min: 17, max: 28 }, weather: [{ description: "clear sky" }] };
@@ -493,6 +507,17 @@ test(
     await text(weatherEn.sevenDay);
     await page.getByText("OpenWeather", { exact: false }).first().waitFor();
     await layout(page);
+    await page.goto("/en/farmer/mandi");
+    await page.getByRole("heading", { name: mandiEn.title, exact: true }).waitFor();
+    await text("गेहूँ");
+    await text(mandiEn.modal);
+    await layout(page);
+    await page.locator("header a[lang=hi]").click();
+    await page.getByRole("heading", { name: mandiHi.title, exact: true }).waitFor();
+    await text(mandiHi.history);
+    await layout(page);
+    await page.goto("/en/farmer/weather");
+    await page.getByRole("heading", { name: weatherEn.title, exact: true }).waitFor();
     await page.locator("header a[lang=hi]").click();
     await page.getByRole("heading", { name: weatherHi.title, exact: true }).waitFor();
     await text(weatherHi.sevenDay);

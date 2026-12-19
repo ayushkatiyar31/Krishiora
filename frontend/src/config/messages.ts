@@ -7,6 +7,8 @@ import insightsEn from "../../messages/insights/en.json";
 import insightsHi from "../../messages/insights/hi.json";
 import weatherEn from "../../messages/weather/en.json";
 import weatherHi from "../../messages/weather/hi.json";
+import mandiEn from "../../messages/mandi/en.json";
+import mandiHi from "../../messages/mandi/hi.json";
 import authEn from "../../messages/auth/en.json";
 import authHi from "../../messages/auth/hi.json";
 import hi from "../../messages/hi.json";
@@ -16,8 +18,8 @@ import englishLanding from "../../messages/home/en.json";
 import type { Locale } from "@/i18n/locales";
 
 export const messages = {
-  hi: { ...hi, landing: hindiLanding, auth: authHi, farms: farmsHi, activities: activitiesHi, insights: insightsHi, weather: weatherHi },
-  en: { ...en, landing: englishLanding, auth: authEn, farms: farmsEn, activities: activitiesEn, insights: insightsEn, weather: weatherEn },
+  hi: { ...hi, landing: hindiLanding, auth: authHi, farms: farmsHi, activities: activitiesHi, insights: insightsHi, weather: weatherHi, mandi: mandiHi },
+  en: { ...en, landing: englishLanding, auth: authEn, farms: farmsEn, activities: activitiesEn, insights: insightsEn, weather: weatherEn, mandi: mandiEn },
 } satisfies Record<
   Locale,
   typeof hi & {
@@ -27,6 +29,7 @@ export const messages = {
     activities: typeof activitiesHi;
     insights: typeof insightsHi;
     weather: typeof weatherHi;
+    mandi: typeof mandiHi;
   }
 >;
 

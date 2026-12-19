@@ -1,0 +1,25 @@
+import type { AuthConfig } from "../../config/auth.ts";
+import { requireCompletedOnboarding, requirePermission } from "../../middleware/authorization.ts";
+import { browserRouter, requireAuth } from "../auth/auth.routes.ts";
+import { limit } from "../auth/security.ts";
+import { permissions } from "../authorization/policy.ts";
+import { AppError } from "../../utils/errors.ts";
+import { DataGovMandiProvider, type MarketDataProvider } from "./provider.ts";
+import { farmerMarketSummary, marketFilters, readMarketPrices } from "./market.service.ts";
+
+export function marketRoutes(origin: string, config: AuthConfig, injected?: MarketDataProvider) {
+  const router = browserRouter(origin, [], ["/", "/summary"], [], true);
+  const provider = injected ?? (config.dataGovApiKey ? new DataGovMandiProvider(config.dataGovApiKey) : undefined);
+  router.use(requireAuth(config), requireCompletedOnboarding, requirePermission(permissions.manageFarms));
+  router.use(async (req, _res, next) => {
+    if (!(["GET", "HEAD"].includes(req.method))) throw new AppError("METHOD_NOT_ALLOWED");
+    await limit(config, "market-read", req.identity!.id, config.marketRequests);
+    next();
+  });
+  router.get("/summary", async (req, res) => {
+    if (Object.keys(req.query).length) throw new AppError("VALIDATION_FAILED");
+    res.json(await farmerMarketSummary(req.identity!.id, provider));
+  });
+  router.get("/", async (req, res) => res.json(await readMarketPrices(req.identity!.id, marketFilters(req.query), provider)));
+  return router;
+}

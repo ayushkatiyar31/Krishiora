@@ -1,0 +1,105 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { once } from "node:events";
+import { createApp } from "../src/app.ts";
+import { readAuthConfig } from "../src/config/auth.ts";
+import { connectDatabase, disconnectDatabase, isDatabaseReady } from "../src/config/database.ts";
+import { login } from "../src/modules/auth/session.service.ts";
+import { FarmerProfile } from "../src/modules/onboarding/farmer.model.ts";
+import { UserModel } from "../src/modules/users/user.model.ts";
+import { MandiPrice } from "../src/modules/markets/market.model.ts";
+import { DataGovMandiProvider, normalizeDataGovRecord, type MarketDataProvider, type ProviderBatch, type ProviderPrice } from "../src/modules/markets/provider.ts";
+import { disposableMongo } from "./mongo.ts";
+
+const row = (values: Partial<ProviderPrice> = {}): ProviderPrice => ({ commodity: "Wheat", variety: "Common", state: "Uttar Pradesh", district: "Meerut", mandi: "Sardhana", minimumPrice: 2100, maximumPrice: 2400, modalPrice: 2250, unit: "INR/QUINTAL", reportingDate: "2026-12-18", source: "data.gov.in (AGMARKNET)", ...values });
+
+test("data.gov.in rows normalize safely and malformed prices are rejected", () => {
+  const normalized = normalizeDataGovRecord({ state: " UP ", district: " Meerut ", market: "Sardhana", commodity: "Wheat", variety: "Common", grade: "FAQ", arrival_date: "18/12/2026", min_price: "2100", max_price: "2400", modal_price: "2250" });
+  assert.equal(normalized?.reportingDate, "2026-12-18");
+  assert.equal(normalized?.unit, "INR/QUINTAL");
+  assert.equal(normalizeDataGovRecord({ state: "UP", district: "D", market: "M", commodity: "Wheat", arrival_date: "18/12/2026", min_price: "2000", max_price: "1000", modal_price: "1500" }), null);
+  assert.equal(normalizeDataGovRecord({ state: "UP", district: "D", market: "M", commodity: "Wheat", arrival_date: "31/02/2026", min_price: "1", max_price: "2", modal_price: "1" }), null);
+});
+
+test("official provider uses fixed data.gov.in resource and bounded timeout/pagination query", async () => {
+  let called: URL | undefined;
+  const provider = new DataGovMandiProvider("a".repeat(40), async (input) => {
+    called = new URL(String(input));
+    return new Response(JSON.stringify({ records: [{ state: "UP", district: "Meerut", market: "Sardhana", commodity: "Wheat", arrival_date: "18/12/2026", min_price: "1", max_price: "3", modal_price: "2" }] }));
+  });
+  const result = await provider.fetch({ state: "UP", district: "Meerut" });
+  assert.equal(called?.hostname, "api.data.gov.in");
+  assert.equal(called?.pathname, "/resource/9ef84268-d588-465a-a308-a864a43d0070");
+  assert.equal(called?.searchParams.get("limit"), "1000");
+  assert.equal(called?.searchParams.get("filters[state]"), "UP");
+  assert.equal(result.records.length, 1);
+});
+
+test("mandi API ingests deduplicated official records, filters history and enforces farmer access", { timeout: 90000 }, async (t) => {
+  const db = await disposableMongo(t, true);
+  if (!db) return;
+  t.after(disconnectDatabase);
+  await connectDatabase(db.uri);
+  const config = readAuthConfig({ NODE_ENV: "test", JWT_ACCESS_SECRET: randomBytes(32).toString("hex"), OTP_HMAC_SECRET: randomBytes(32).toString("hex") });
+  const origin = "https://example.invalid";
+  const batch: ProviderPrice[] = [
+    row(), row({ mandi: "Meerut", modalPrice: 2300 }),
+    row({ commodity: "Rice", variety: "Common", modalPrice: 2800 }),
+    row({ reportingDate: "2026-11-18", modalPrice: 1900 }),
+  ];
+  let calls = 0;
+  let failProvider = false;
+  const provider: MarketDataProvider = { name: "fixture official feed", async fetch(): Promise<ProviderBatch> { calls++; if (failProvider) throw new Error("simulated provider outage"); return { records: batch, retrievedAt: new Date().toISOString() }; } };
+  const server = createApp(origin, isDatabaseReady, config, undefined, provider).listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const base = `http://127.0.0.1:${address.port}/api/v1/markets`;
+  async function account(phoneNumber: string, role: "FARMER" | "RETAILER") {
+    const onboarding = await login(config, { phoneNumber, preferredLanguage: "hi" });
+    const user = await UserModel.findOneAndUpdate({ phoneNumber }, { roles: [role], accountStatus: "ACTIVE", onboardingCompleted: true }, { returnDocument: "after" }).orFail();
+    const regular = await login(config, { phoneNumber, preferredLanguage: "hi" });
+    return { user, cookie: `kr_access=${regular.access}`, onboardingCookie: `kr_access=${onboarding.access}` };
+  }
+  const farmer = await account("+919876543210", "FARMER");
+  const retailer = await account("+919876543211", "RETAILER");
+  await FarmerProfile.create({ userId: farmer.user._id, fullName: "Farmer", state: "Uttar Pradesh", district: "Meerut", village: "Sardhana", preferredLanguage: "hi", majorCrops: ["Wheat"], version: 1 });
+  const get = (path = "", cookie = farmer.cookie) => fetch(base + path, { headers: { origin, cookie } });
+  assert.equal((await get("", "")).status, 401);
+  assert.equal((await get("", retailer.cookie)).status, 403);
+  assert.equal((await get("", farmer.onboardingCookie)).status, 403);
+  const response = await get("?state=Uttar%20Pradesh&district=Meerut&pageSize=3");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const result = await response.json();
+  assert.equal(result.total, 4);
+  assert.equal(result.items[0].commodity, "Wheat");
+  assert.equal(result.items[0].matchesFarmerCrop, true);
+  assert.equal(result.items[0].freshness, "LATEST");
+  assert.equal(calls, 1);
+  const repeated = await get("?state=Uttar%20Pradesh&district=Meerut&pageSize=3");
+  assert.equal((await repeated.json()).sourceStatus, "CACHED");
+  assert.equal(calls, 1);
+  assert.equal(await MandiPrice.countDocuments({}), 4);
+  const history = await get("?dateFrom=2026-11-01&dateTo=2026-11-30");
+  assert.equal((await history.json()).items[0].freshness, "OUTDATED");
+  const summary = await get("/summary");
+  assert.equal(summary.status, 200);
+  assert.equal((await summary.json()).prioritization, "REGISTERED_CROPS");
+  assert.equal((await get("?page=0")).status, 400);
+  assert.equal((await get("?dateFrom=2026-99-99")).status, 400);
+  assert.equal((await get("?unexpected=1")).status, 400);
+  assert.equal((await get("/summary?state=UP")).status, 400);
+  await MandiPrice.create({ _id: "stale-market-fixture", ...row({ state: "Bihar", district: "Patna", reportingDate: "2026-12-10" }), ingestedAt: new Date("2026-12-11T00:00:00Z") });
+  failProvider = true;
+  const stale = await get("?state=Bihar&district=Patna");
+  assert.equal(stale.status, 200);
+  assert.equal((await stale.json()).stale, true);
+  const unavailable = await get("?state=Goa&district=North%20Goa");
+  assert.equal(unavailable.status, 502);
+  assert.equal((await unavailable.json()).code, "MARKET_DATA_UNAVAILABLE");
+  const wrongMethod = await fetch(base, { method: "POST", headers: { origin, cookie: farmer.cookie, "content-type": "application/json", "X-Krishiora-CSRF": "1" }, body: "{}" });
+  assert.equal(wrongMethod.status, 405);
+});

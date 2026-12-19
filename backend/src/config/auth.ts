@@ -42,6 +42,7 @@ export function readAuthConfig(env: NodeJS.ProcessEnv) {
   const audience = env.JWT_AUDIENCE ?? "krishiora-web";
   if (!issuer.trim() || !audience.trim())
     throw new Error("Invalid JWT issuer or audience");
+  const dataGovApiKey = env.DATA_GOV_IN_API_KEY?.trim() || undefined;
   return {
     production,
     testSms: mode === "test" && provider === "test",
@@ -57,6 +58,8 @@ export function readAuthConfig(env: NodeJS.ProcessEnv) {
     attempts: number("OTP_MAX_ATTEMPTS", 5, 10),
     requests: number("OTP_MAX_REQUESTS_PER_HOUR", 5, 100),
     weatherRequests: number("WEATHER_REQUESTS_PER_HOUR", 60, 600),
+    marketRequests: number("MARKET_REQUESTS_PER_HOUR", 60, 600),
+    dataGovApiKey,
     failures: number("OTP_FAILURES_PER_HOUR", 15, 100),
     requestIp: number("OTP_REQUESTS_PER_IP_HOUR", 120),
     verifyIp: number("OTP_VERIFICATIONS_PER_IP_HOUR", 600),

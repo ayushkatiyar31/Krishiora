@@ -10,6 +10,12 @@ The farms router exposes `GET /{farmId}/weather` behind the same regular-session
 
 The localized `/{locale}/farmer/weather` client uses the authenticated farm client and shared dashboard shell. The dashboard shows a small forecast summary and a working weather link. Neither page derives or predicts weather. Missing fields remain unavailable. No weather collection or new dependency is introduced. See [Farm API weather contract](FARMS_API.md).
 
+## Mandi market reports · Step 8.2
+
+`modules/markets` separates the replaceable provider contract, official data.gov.in AGMARKNET adapter, normalized Mongoose persistence, query/filter service and authenticated routes. Startup provisions indexes additively. Existing regular-farmer authentication and permission guards protect reads; published market observations are globally shared, not user-owned. A deterministic source-record key makes ingestion idempotent. Batches ingest on demand; bounded process-local caching and in-flight deduplication reduce repeated upstream reads. Provider outages return stored records with an explicit stale flag or a stable error. There are no client ingestion/write routes.
+
+The current official API detail page says this resource API does not exist and offers an API request action, despite catalog/search entries that still advertise a Data API. `DATA_GOV_IN_API_KEY` is optional, and the provider fails closed if unavailable. Live access requires operator verification. The localized `/{locale}/farmer/mandi` page uses the authenticated client, farmer location and registered crop names. See [market API and source limitations](MARKETS_API.md).
+
 ## Crop cycles · Step 7.3
 
 The farms router registers crop routes before dynamic farm IDs and reuses the existing regular-session, farm permission, CSRF and transaction boundaries. Crop validation checks lifecycle, date and area rules. The farm repository checks the same capacity rules on parcel edits and prevents archiving active cultivation. The bilingual farmer crops page shares the dashboard shell, farm session client, reauthentication prompt and localized controls. Farm details and the farmer dashboard use scoped summary reads. See [API](FARMS_API.md) and [database design](DATABASE_DESIGN.md).
