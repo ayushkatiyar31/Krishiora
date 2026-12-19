@@ -3,6 +3,8 @@ import farmsEn from "../../messages/farms/en.json";
 import farmsHi from "../../messages/farms/hi.json";
 import activitiesEn from "../../messages/activities/en.json";
 import activitiesHi from "../../messages/activities/hi.json";
+import insightsEn from "../../messages/insights/en.json";
+import insightsHi from "../../messages/insights/hi.json";
 import authEn from "../../messages/auth/en.json";
 import authHi from "../../messages/auth/hi.json";
 import hi from "../../messages/hi.json";
@@ -12,8 +14,8 @@ import englishLanding from "../../messages/home/en.json";
 import type { Locale } from "@/i18n/locales";
 
 export const messages = {
-  hi: { ...hi, landing: hindiLanding, auth: authHi, farms: farmsHi, activities: activitiesHi },
-  en: { ...en, landing: englishLanding, auth: authEn, farms: farmsEn, activities: activitiesEn },
+  hi: { ...hi, landing: hindiLanding, auth: authHi, farms: farmsHi, activities: activitiesHi, insights: insightsHi },
+  en: { ...en, landing: englishLanding, auth: authEn, farms: farmsEn, activities: activitiesEn, insights: insightsEn },
 } satisfies Record<
   Locale,
   typeof hi & {
@@ -21,6 +23,7 @@ export const messages = {
     auth: typeof authHi;
     farms: typeof farmsHi;
     activities: typeof activitiesHi;
+    insights: typeof insightsHi;
   }
 >;
 

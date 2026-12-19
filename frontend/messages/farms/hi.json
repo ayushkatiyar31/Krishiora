@@ -144,5 +144,7 @@
   "recorded": "दर्ज किए गए खेत",
   "summary": "{count} सक्रिय खेत",
   "manage": "खेतों का प्रबंधन",
+  "viewInsights": "खेत की जानकारी देखें",
+  "insightsSnapshot": "{parcels} ज़मीन के हिस्से · {crops} बढ़ती फसलें · {overdue} समय से पीछे काम",
   "required": "* वाले फ़ील्ड भरना ज़रूरी है।"
 }

@@ -22,6 +22,7 @@ import { normalizePhone, mask } from "../src/services/auth.ts";
 import hi from "../messages/auth/hi.json" with { type: "json" };
 import en from "../messages/auth/en.json" with { type: "json" };
 import farmsEn from "../messages/farms/en.json" with { type: "json" };
+import insightsEn from "../messages/insights/en.json" with { type: "json" };
 import farmsHi from "../messages/farms/hi.json" with { type: "json" };
 import activitiesEn from "../messages/activities/en.json" with { type: "json" };
 import activitiesHi from "../messages/activities/hi.json" with { type: "json" };
@@ -453,6 +454,12 @@ test(
     await page.getByLabel(farmsEn.area, { exact: false }).fill("3");
     await button(farmsEn.save).click();
     await text("3 " + farmsEn.ACRE);
+    await page.goto("/en/farmer/insights");
+    await page.getByRole("heading", { name: insightsEn.title }).waitFor();
+    await text(insightsEn.distribution);
+    await layout(page);
+    await page.goto(farmUrl);
+    await text("East parcel");
     await page.getByRole("link", { name: farmsEn.edit, exact: true }).click();
     await page
       .getByLabel(farmsEn.name, { exact: false })

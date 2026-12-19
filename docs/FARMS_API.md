@@ -1,5 +1,13 @@
 # Farm and land parcel API · Step 7.1
 
+## Farm insights · Step 7.5
+
+`GET /api/v1/farms/insights` uses the existing HttpOnly regular farmer session, completed-onboarding check and `farms:manage:self` permission. The server derives the owner from the session. Optional `farmId` must identify an ACTIVE farm owned by that farmer; optional `season` is KHARIF, RABI, ZAID or OTHER. Unknown keys and invalid values return 400; a foreign or archived farm filter returns 404. The response is private and `Cache-Control: no-store`.
+
+The response contains active farm names for the filter, `totalFarms`, `totalParcels`, `area` (`byUnit`, verified-unit `hectares`, `complete`), counts of SOWN/GROWING and HARVESTED crops, actual harvest yield grouped by its recorded unit, upcoming and overdue planned activities, active soil-test and farmer-transcribed lab-report counts, count of active parcels with current irrigation details, crop distribution, season counts and the 12 most recent cycles for a timeline. A season filter applies to crop counts, yields, distribution and timeline; farm filters apply to every section. Archived farms, parcels, cycles and records are excluded. No bigha-to-hectare or yield-unit conversion is guessed. Missing values produce empty arrays or zero counts. Soil results are not independently verified.
+
+The query uses owner-scoped parent reads followed by indexed child aggregation, with no per-farm or per-parcel database round trips. The browser page is at `/{locale}/farmer/insights`; its records remain in memory. See [architecture](ARCHITECTURE.md) and [progress](DEVELOPMENT_PROGRESS.md).
+
 ## Crop cycles · Step 7.3
 
 Use `/api/v1/farms/crops` with the existing regular farmer session, farms:manage:self, Origin, CSRF header, 4 KiB JSON limit and shared farm write quota. The API derives ownership from the authenticated user. Active farm and parcel parents are required to write. Historical reads remain available after parent archival.

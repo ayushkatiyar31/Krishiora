@@ -1,5 +1,9 @@
 # Architecture
 
+## Farm overview and insights · Step 7.5
+
+The farms router mounts `/insights` before its dynamic farm ID route. The existing regular farmer session, completed onboarding and farm permission guard apply. `modules/farms/insights.ts` validates only farm and season filters, selects owned active farm and parcel IDs, then runs bounded crop, activity and parcel-record aggregations. It does not load attachments or expose owner IDs. Regional areas and harvest units remain separate when no verified conversion is available. The localized Next.js insights page reuses the session store and dashboard layout. The farmer dashboard reads the same endpoint for a concise real-data summary.
+
 ## Crop cycles · Step 7.3
 
 The farms router registers crop routes before dynamic farm IDs and reuses the existing regular-session, farm permission, CSRF and transaction boundaries. Crop validation checks lifecycle, date and area rules. The farm repository checks the same capacity rules on parcel edits and prevents archiving active cultivation. The bilingual farmer crops page shares the dashboard shell, farm session client, reauthentication prompt and localized controls. Farm details and the farmer dashboard use scoped summary reads. See [API](FARMS_API.md) and [database design](DATABASE_DESIGN.md).

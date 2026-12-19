@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { useSession } from "@/features/auth/session";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Locale } from "@/i18n/locales";
-import type { Farm, Listing } from "./types";
+import type { InsightsData } from "./insights";
 
 export function FarmSummary({ locale }: { locale: Locale }) {
   const { state } = useSession();
@@ -56,15 +56,17 @@ function Summary({ locale }: { locale: Locale }) {
   const t = useTranslations("farms");
   const { store } = useSession();
   const [count, setCount] = useState<number>();
+  const [insights, setInsights] = useState<InsightsData>();
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     store
-      .farms<Listing<Farm>>()
+      .farms<InsightsData>("/insights")
       .then((value) => {
         if (live) {
-          setCount(value.total);
+          setCount(value.totalFarms);
+          setInsights(value);
           setError(false);
         }
       })
@@ -90,6 +92,7 @@ function Summary({ locale }: { locale: Locale }) {
           {count === undefined ? t("loading") : t("summary", { count })}
         </p>
       )}
+      {insights && <p className="text-sm text-muted-foreground">{t("insightsSnapshot", { parcels: insights.totalParcels, crops: insights.activeCrops, overdue: insights.overdueTasks })}</p>}
       <Link
         prefetch={false}
         className={buttonVariants({
@@ -100,6 +103,7 @@ function Summary({ locale }: { locale: Locale }) {
       >
         {t("manage")}
       </Link>
+      <Link prefetch={false} href={`/${locale}/farmer/insights`} className="justify-self-start font-semibold text-primary underline-offset-4 hover:underline">{t("viewInsights")}</Link>
     </section>
   );
 }

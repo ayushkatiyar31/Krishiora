@@ -3,6 +3,7 @@ import express from "express";
 import { registerActivities } from "./activity.routes.ts";
 import { registerCrops } from "./crop.routes.ts";
 import { registerRecords } from "./records.routes.ts";
+import { farmInsights, insightFilters } from "./insights.ts";
 import { browserRouter, requireAuth } from "../auth/auth.routes.ts";
 import {
   requirePermission,
@@ -45,6 +46,9 @@ export function farmRoutes(origin: string, c: AuthConfig) {
   registerActivities(router);
   router.use(express.json({ limit: "4kb", inflate: false }));
   registerCrops(router);
+  router.get("/insights", async (req, res) => {
+    res.json(await farmInsights(req.identity!.id, insightFilters(req.query)));
+  });
   router.get("/", async (req, res) => {
     res.json(await listFarms(req.identity!.id, listing(req.query)));
   });

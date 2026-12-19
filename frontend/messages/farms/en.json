@@ -144,5 +144,7 @@
   "recorded": "Recorded farms",
   "summary": "{count} active farms",
   "manage": "Manage farms",
+  "viewInsights": "View farm insights",
+  "insightsSnapshot": "{parcels} parcels · {crops} active crops · {overdue} overdue tasks",
   "required": "Fields marked * are required."
 }
