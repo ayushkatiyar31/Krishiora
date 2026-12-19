@@ -72,7 +72,13 @@ export function saveRetailer(
         return;
       }
       const result = await RetailerProfile.updateOne(
-        { userId, version, businessVerificationStatus: "UNVERIFIED" },
+        {
+          userId,
+          version,
+          businessVerificationStatus: {
+            $in: ["UNVERIFIED", "REJECTED", "NEEDS_RESUBMISSION"],
+          },
+        },
         { $set: data, $inc: { version: 1 } },
         { session, runValidators: true },
       );

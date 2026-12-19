@@ -31,9 +31,8 @@ const schema = new Schema(
     licenceNumber: reference,
     businessVerificationStatus: {
       type: String,
-      enum: ["UNVERIFIED"],
+      enum: ["UNVERIFIED", "PENDING", "NEEDS_RESUBMISSION", "REJECTED", "VERIFIED"],
       default: "UNVERIFIED",
-      immutable: true,
       required: true,
     },
     version: { type: Number, min: 1, required: true },

@@ -29,6 +29,18 @@ Use the access cookie at /api/v1/onboarding/retailer. POST and PUT require the t
 
 GET and PUT require an ACTIVE completed sole retailer. A stale version or concurrent conflict returns 409. A subsequent POST loses permission and returns 403. Invalid profiles or phone numbers return 400. Missing or revoked sessions return 401. Ineligible users and invalid CSRF return 403. GET returns 404 for a missing profile. Throttling returns 429. Unavailable transactions return 503. Never infer verification from the presence of a reference number. Only the business status is added to the existing account identity, with no reference numbers or shop contact data.
 
+## Retailer business and licence verification · Step 9.2
+
+At `/hi/retailer/verification` and `/en/retailer/verification`, an ACTIVE retailer owner can submit business identity, applicable licence details and private supporting documents. The page is bilingual and mobile-first. It is also reachable from the retailer dashboard.
+
+- `GET /api/v1/onboarding/retailer/verification` returns the owner's verification status, submitted metadata and document metadata. Private document bytes are never returned in JSON.
+- `POST /api/v1/onboarding/retailer/verification` submits or resubmits an allowed verification. It requires the retailer update permission, trusted Origin, `X-Krishiora-CSRF: 1`, JSON and application ownership.
+- `GET /api/v1/onboarding/retailer/verification/documents/:documentId` streams a decrypted document only to its owner.
+
+Submission accepts PDF, JPEG or PNG files up to 5 MB, validates file signatures rather than relying on the client MIME type, and encrypts document bytes with AES-256-GCM before MongoDB storage. Documents remain private and are not exposed through public profile APIs. Submission, document access and denied access are audit logged. Requests are persisted and rate limited. PENDING and VERIFIED submissions cannot be resubmitted; UNVERIFIED, REJECTED and NEEDS_RESUBMISSION may move to PENDING. No public/admin approval endpoint is implemented in this step.
+
+Statuses are `UNVERIFIED`, `PENDING`, `NEEDS_RESUBMISSION`, `REJECTED` and `VERIFIED`. Only VERIFIED should be used by future regulated-commerce gates. No regulated-commerce module exists in this repository step, so no marketplace sale route is newly enabled; future routes must enforce VERIFIED server-side and must not rely on a client-only status check. Self-approval and an admin approval workflow are intentionally absent.
+
 ## Farmer profile · Step 6.2
 
 After OTP login or role selection, a verified PENDING user with exactly FARMER and incomplete onboarding receives `farmer-profile:create:self`. The browser opens /hi/onboarding/farmer or /en/onboarding/farmer and offers a resume link on the account page. Signed-out visitors return to localized login. Retailers, unassigned and privileged identities cannot submit the form. Completed farmers go to /hi/farmer/dashboard or /en/farmer/dashboard.

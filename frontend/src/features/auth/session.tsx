@@ -14,6 +14,7 @@ import {
   type FarmerInput,
   type FarmerProfile,
   type RetailerInput,
+  type RetailerVerificationInput,
   type Challenge,
 } from "@/services/auth";
 
@@ -261,6 +262,9 @@ function session(origin: string) {
       changeAccount(() => api.selectRole(role)),
     readFarmer: () => readProfile(api.farmer, "farmer-profile:read:self"),
     readRetailer: () => readProfile(api.retailer, "retailer-profile:read:self"),
+    readRetailerVerification: () => api.retailerVerification(),
+    submitRetailerVerification: (data: RetailerVerificationInput) =>
+      changeAccount(() => api.submitRetailerVerification(data)),
     updateRetailer: (data: RetailerInput, version: number) =>
       changeAccount(() => api.updateRetailer(data, version)),
     updateFarmer: (data: FarmerProfile) =>

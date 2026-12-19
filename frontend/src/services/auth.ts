@@ -24,7 +24,7 @@ export type Identity = {
   )[];
   preferredLanguage: Locale;
   accountStatus: "PENDING" | "ACTIVE";
-  businessVerificationStatus?: "UNVERIFIED";
+  businessVerificationStatus?: "UNVERIFIED" | "PENDING" | "NEEDS_RESUBMISSION" | "REJECTED" | "VERIFIED";
   phoneVerified: boolean;
   onboardingCompleted: boolean;
   requiresOnboarding: boolean;
@@ -62,7 +62,10 @@ export function authApi(origin: string) {
           ? "/api/v1/"
           : path.startsWith("alerts")
             ? "/api/v1/"
-          : path === "select-role" || path === "farmer" || path === "retailer"
+          : path === "select-role" ||
+              path === "farmer" ||
+              path === "retailer" ||
+              path === "retailer/verification"
             ? "/api/v1/onboarding/"
             : "/api/v1/auth/";
       const response = await fetch(origin + prefix + path, {
@@ -106,7 +109,13 @@ export function authApi(origin: string) {
               ? response.status !== 200 ||
                 !Number.isSafeInteger(data?.version) ||
                 data.version < 1 ||
-                data.businessVerificationStatus !== "UNVERIFIED" ||
+                ![
+                  "UNVERIFIED",
+                  "PENDING",
+                  "NEEDS_RESUBMISSION",
+                  "REJECTED",
+                  "VERIFIED",
+                ].includes(data.businessVerificationStatus) ||
                 ![
                   data.ownerName,
                   data.shopName,
@@ -173,6 +182,9 @@ export function authApi(origin: string) {
     updateFarmer: (data: FarmerProfile) => request("farmer", data, "PUT"),
     createFarmer: (data: FarmerInput) => request("farmer", data),
     retailer: () => request<RetailerProfile>("retailer"),
+    retailerVerification: () => request<RetailerVerification>("retailer/verification"),
+    submitRetailerVerification: (data: RetailerVerificationInput) =>
+      request("retailer/verification", data),
     updateRetailer: (data: RetailerInput, version: number) =>
       request("retailer", { ...data, version }, "PUT"),
     createRetailer: (data: RetailerInput) => request("retailer", data),
@@ -185,7 +197,12 @@ export function authApi(origin: string) {
 
 export type RetailerProfile = RetailerInput & {
   version: number;
-  businessVerificationStatus: "UNVERIFIED";
+  businessVerificationStatus:
+    | "UNVERIFIED"
+    | "PENDING"
+    | "NEEDS_RESUBMISSION"
+    | "REJECTED"
+    | "VERIFIED";
 };
 export type RetailerInput = {
   ownerName: string;
@@ -200,6 +217,48 @@ export type RetailerInput = {
   productCategories: string[];
   registrationNumber?: string;
   licenceNumber?: string;
+};
+export type RetailerVerification = {
+  status:
+    | "UNVERIFIED"
+    | "PENDING"
+    | "NEEDS_RESUBMISSION"
+    | "REJECTED"
+    | "VERIFIED";
+  legalName?: string;
+  registrationNumber?: string | null;
+  gstNumber?: string | null;
+  licences: RetailerLicence[];
+  documents: {
+    id: string;
+    kind: string;
+    filename: string;
+    mimeType: string;
+    size: number;
+  }[];
+  reviewNote?: string | null;
+  submittedAt?: string | null;
+  reviewedAt?: string | null;
+  statusHistory?: { status: string; at: string; note?: string }[];
+};
+export type RetailerLicence = {
+  type: "PESTICIDE" | "FERTILIZER" | "SEEDS" | "GENERAL" | "OTHER";
+  number: string;
+  authority: string;
+  state: string;
+  expiry: string;
+};
+export type RetailerVerificationInput = {
+  legalName: string;
+  registrationNumber?: string;
+  gstNumber?: string;
+  licences: RetailerLicence[];
+  documents: {
+    kind: "BUSINESS_REGISTRATION" | "LICENCE" | "GST_CERTIFICATE" | "OTHER";
+    filename: string;
+    mimeType: "application/pdf" | "image/jpeg" | "image/png";
+    data: string;
+  }[];
 };
 export type FarmerProfile = FarmerInput & { version: number };
 export type FarmerInput = {
