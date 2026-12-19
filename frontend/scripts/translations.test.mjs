@@ -41,7 +41,7 @@ function compare(left, right, key = "messages", issues = []) {
   return issues;
 }
 
-for (const directory of ["", "home/", "auth/", "admin/", "farms/", "insights/", "weather/", "mandi/", "alerts/"]) {
+for (const directory of ["", "home/", "auth/", "admin/", "admin-login/", "farms/", "insights/", "weather/", "mandi/", "alerts/"]) {
   test(
     "matching translation keys and ICU arguments in messages/" + directory,
     () => {

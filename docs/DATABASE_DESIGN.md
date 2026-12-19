@@ -83,6 +83,16 @@ The schema supports multiple roles. [Initial selection](ONBOARDING.md) condition
 
 Farmer and retailer profiles reference users._id through userId. Keep land records, shop information and business data separate from User. No Aadhaar, banking information, identity documents, passwords, OTPs, sessions or tokens belong in this schema.
 
+## Privileged administrator authentication · Step 9.1
+
+Administrator accounts remain in `users` with exactly the `ADMIN` role, `ACTIVE` status and no SMS verification. They cannot sign in through the ordinary OTP path. A unique `admincredentials.userId` points to a provisioned user. The credential stores a scrypt salt/hash, AES-256-GCM encrypted TOTP seed (ciphertext, IV and tag), last accepted TOTP step and optional disabled timestamp. TOTP seeds and passwords are never stored in plaintext. `admincredentials.userId` is unique.
+
+`adminsessions` stores opaque session ID, user reference, SHA-256 refresh-token digest, consumed digest history, authenticated/last-activity/absolute-expiry timestamps and revocation reason/time. Unique digest, history, user/revocation/recent and TTL expiry indexes support rotation, replay detection, session listing and cleanup. Admin refresh rotation never extends the absolute 12-hour session lifetime. TTL cleanup is asynchronous; authentication checks expiry and revocation directly.
+
+`adminaudits` stores event category, optional actor administrator ID, keyed IP digest and retention expiry. It excludes passwords, TOTP codes, cookies, access/refresh tokens and raw network addresses. Audit retention defaults to 180 days; TTL deletion is asynchronous. Initial provisioning, operator password/MFA reset and self-service password replacement use MongoDB transactions, so identity or credentials, session revocations and audit records cannot be partially committed. These operations require a replica-set or sharded MongoDB deployment. Startup verifies indexes without dropping collections or indexes.
+
+Admin signing and MFA encryption keys are independent 32-byte random hex secrets and are separate from ordinary JWT/OTP keys. Store them in deployment secret management. Losing or rotating the TOTP encryption key prevents existing MFA seeds from decrypting; use the operator-only reset command with controlled secure delivery to re-enroll an administrator and revoke their sessions.
+
 ## Normalization, indexes and privacy
 
 The service and model use one libphonenumber-js/max validator. Accept a ten-digit national mobile number or a +91 prefix with optional spaces or hyphens. Reject numeric values, other country codes, non-mobile ranges and non-scalar inputs. Format and range checks do not establish ownership. The database stores a string with +91 followed by ten digits.

@@ -6,11 +6,13 @@ Step 7.1 adds `farms:manage:self` exclusively for phone-verified ACTIVE, onboard
 
 Authentication verifies the signed access cookie and resolves the live session and user. Authorization checks whether that identity may perform a specific action on a specific record. The Express API makes the decision. Neither a JWT role claim nor browser state is a source of privileges. See [authentication](AUTHENTICATION.md) and [OpenAPI](auth.openapi.json).
 
-## Administrative routes - Step 6.6
+## Administrator routes · Step 9.1
 
-Both /hi/admin/dashboard and /en/admin/dashboard return HTTP 404 for every caller, including signed-in users. The server does not consult role hints, query parameters or preview flags. The ADMIN role alone cannot authorize a session. SMS authentication continues to exclude privileged and mixed roles, and public role selection continues to allow only FARMER or RETAILER.
+Ordinary effective-permission grants still give ADMIN no farm, retailer or self-service SMS capability. SMS login and public onboarding remain restricted to FARMER and RETAILER. An administrator authenticates only through the separate password-plus-TOTP `/api/v1/admin-auth` flow using an operator-provisioned account. Dedicated cookie names, JWT signing key and audience, session collection and live credential checks prevent an ordinary SMS cookie or role hint from opening the administrator session.
 
-The isolated layout has no account records, audit events, analytics data or management endpoints. Before opening either route, implement stronger administrator authentication and require an active ADMIN identity with a live privileged session and explicit server-side permissions. Enforce authorization independently for any future API. A client-side role check cannot grant access.
+The localized login and dashboard pages call the admin API. The Express API is authoritative: `/me`, session listing, password change and revocation require an unrevoked, unexpired privileged session for an ACTIVE user whose only role is ADMIN and whose admin credential is enabled. Session revocation is scoped to the authenticated administrator. Login never creates an account. No admin user CRUD or business-management mutation API is included.
+
+Admin route denial, MFA/password failures, rate limiting, successful sign-in, refresh replay, password change, provisioning and session revocation generate retained audit events without passwords, TOTP codes, cookies, tokens or raw IP addresses. Production startup requires separate high-entropy admin signing and TOTP-encryption keys. See [administrator authentication](ADMIN_AUTHENTICATION.md) and [API contract](admin-auth.openapi.json).
 
 ## Current grants
 
@@ -24,7 +26,7 @@ backend/src/modules/authorization/policy.ts derives two baseline grants from the
 | ADMIN, EXPERT, BUYER or FPO | No | None |
 | Multiple roles, duplicates or unknown values | No | None |
 
-All grants require a valid SMS session, verified phone and PENDING or ACTIVE account. An ACTIVE account requires completed onboarding and one eligible role for regular scope. An onboarding session stays limited after activation until a fresh login. The requiresOnboarding field describes account progress independently of that session ceiling. Farmer and retailer profile actions are self-service only and grant no business capabilities. Current status or role changes take effect at the next API check. Suspension blocks protected reads, refresh and logout-all. Current-session logout remains usable to end the session. Revocation is checked on every protected request.
+These table grants apply only to the ordinary SMS identity. An ACTIVE account requires completed onboarding and one eligible public role for regular scope. An onboarding session stays limited after activation until a fresh login. The requiresOnboarding field describes account progress independently of that session ceiling. Farmer and retailer profile actions are self-service only and grant no business capabilities. Administrator access uses the separate session and checks described above; it is not a grant in effectivePermissions. Current status or role changes take effect at the next API check. Revocation is checked on every protected request.
 
 ## Route policy
 
@@ -47,7 +49,7 @@ Every POST retains the origin and CSRF checks. Authentication endpoints reject c
 4. For a private record, add requireResourceAccess with a server-side adapter and a validated :id selector. The owner adapter must constrain lookup by record ID and authenticated user ID. The guard compares the returned ID and owner. The organization adapter obtains the organization from the record and checks current membership using a trusted repository. No request field proves membership. A missing record, mismatched identifier or failed relationship returns the same ACCESS_DENIED response. Use the checked record in res.locals.resource. Apply the same constraints to the database write itself and ensure membership is still valid at mutation time.
 5. Add negative tests for another owner, another organization, stale membership, suspended accounts, forged fields and outages before exposing the API.
 
-Farm ownership is enforced by the Step 7.1 repository and transaction predicates. Retailer inventory, assigned expert cases, buyer procurement, authorized FPO membership and administrative review remain future policies with no enabled permission or endpoint. A future assigned-case policy must check the actual assignment.
+Farm ownership is enforced by the Step 7.1 repository and transaction predicates. Retailer inventory, assigned expert cases, buyer procurement, authorized FPO membership and administrative review operations remain future policies with no enabled business permission or endpoint. A future assigned-case policy must check the actual assignment.
 
 ## Frontend and errors
 

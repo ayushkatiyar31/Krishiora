@@ -45,6 +45,8 @@ export function proxy(request: NextRequest) {
       ...Object.values(paths).map((path) => "/" + segment + path),
       "/" + segment + "/login",
       "/" + segment + "/account",
+      "/" + segment + "/admin/login",
+      "/" + segment + "/admin/dashboard",
       "/" + segment + "/farmer/dashboard",
       "/" + segment + "/farmer/crops",
       "/" + segment + "/farmer/activities",

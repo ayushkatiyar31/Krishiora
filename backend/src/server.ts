@@ -12,6 +12,7 @@ import {
 import { AppError } from "./utils/errors.ts";
 import { readRedisConfig, createRedisRuntime } from "./config/redis.ts";
 import { RedisCircuitBreakers } from "./config/circuit-breaker.ts";
+import { readAdminAuthConfig } from "./config/admin-auth.ts";
 import { DataGovMandiProvider } from "./modules/markets/provider.ts";
 import { OpenWeatherProvider } from "./modules/farms/weather.ts";
 import { refreshMarketPrices } from "./modules/markets/market.service.ts";
@@ -20,7 +21,7 @@ import { createAlertService } from "./modules/alerts/alert.service.ts";
 async function start() {
   let config;
   try {
-    config = { ...readConfig(process.env), auth: readAuthConfig(process.env), redis: readRedisConfig(process.env) };
+    config = { ...readConfig(process.env), auth: readAuthConfig(process.env), adminAuth: readAdminAuthConfig(process.env), redis: readRedisConfig(process.env) };
   } catch (error) {
     console.error(
       error instanceof Error ? error.message : "Invalid server configuration",
@@ -45,6 +46,7 @@ async function start() {
       weatherProvider,
       redis,
       breakers,
+      config.adminAuth,
     ),
   );
 

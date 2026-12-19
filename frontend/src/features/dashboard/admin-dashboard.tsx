@@ -15,10 +15,14 @@ import {
 } from "lucide-react";
 import { DashboardFrame } from "./dashboard-frame";
 import { Badge } from "@/components/ui/display";
+import { Button } from "@/components/ui/button";
+import { ConfirmationDialog } from "@/components/ui/interactive";
 import { messages, languageLabels } from "@/config/messages";
 import type { Locale } from "@/i18n/locales";
 import hi from "../../../messages/admin/hi.json";
 import en from "../../../messages/admin/en.json";
+
+type AdminSession = { id: string; authenticatedAt: string; expiresAt: string; lastActivityAt: string; current: boolean };
 
 const sections = [
   {
@@ -54,9 +58,21 @@ const sections = [
 export function AdminDashboard({
   locale,
   languageHref,
+  sessions = [],
+  copy: securityCopy = {},
+  onLogout,
+  onLogoutAll,
+  onRevoke,
+  busy = false,
 }: {
   locale: Locale;
   languageHref: string;
+  sessions?: AdminSession[];
+  copy?: Record<string, string>;
+  onLogout?: () => void;
+  onLogoutAll?: () => void;
+  onRevoke?: (id: string) => void;
+  busy?: boolean;
 }) {
   const copy = { hi, en }[locale],
     other = locale === "hi" ? "en" : "hi";
@@ -71,16 +87,17 @@ export function AdminDashboard({
         icon,
       }))}
       actions={
-        <div role="group" aria-label={ui.language}>
+        <div role="group" aria-label={ui.language} className="flex flex-wrap items-center gap-2">
           <a
             href={languageHref}
             lang={other}
             hrefLang={other}
-            className="gap-2 rounded-full border border-primary px-4 font-semibold text-primary hover:bg-secondary"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-4 font-semibold text-primary hover:bg-secondary"
           >
             <Languages aria-hidden size={18} />
             {languageLabels[other]}
           </a>
+          {onLogout && <button type="button" disabled={busy} onClick={onLogout} className="min-h-11 rounded-control border border-border px-3 font-semibold text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60">{securityCopy.logout ?? "Sign out"}</button>}
         </div>
       }
     >
@@ -121,6 +138,25 @@ export function AdminDashboard({
           </ul>
         </section>
       ))}
+      <section aria-labelledby="admin-sessions-title" className="grid gap-4 border-t border-border pt-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="admin-sessions-title" className="card-title">{securityCopy.sessions ?? "Privileged sessions"}</h2>
+          {onLogoutAll && <ConfirmationDialog lang={locale} title={securityCopy.confirmLogoutTitle ?? "Sign out all administrator sessions?"} description={securityCopy.confirmLogoutDetail ?? "Every privileged browser session will be revoked."} closeLabel={securityCopy.cancel ?? "Cancel"} confirmLabel={securityCopy.logoutAll ?? "Sign out all sessions"} onConfirm={onLogoutAll} trigger={<Button variant="outline" disabled={busy} className="border-error text-error hover:bg-error/5">{securityCopy.logoutAll ?? "Sign out all sessions"}</Button>} />}
+        </div>
+        <ul className="divide-y divide-border border-y border-border">
+          {sessions.map((session) => {
+            const date = new Intl.DateTimeFormat(locale === "hi" ? "hi-IN" : "en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
+            return <li key={session.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <p className="font-semibold">{session.current ? (securityCopy.sessionCurrent ?? "This session") : (securityCopy.sessionCreated ?? "Signed in {date}").replace("{date}", date.format(new Date(session.authenticatedAt)))}</p>
+                <p className="text-sm text-muted-foreground">{(securityCopy.sessionLastActive ?? "Last active {date}").replace("{date}", date.format(new Date(session.lastActivityAt)))}</p>
+              </div>
+              {!session.current && onRevoke && <button type="button" disabled={busy} onClick={() => onRevoke(session.id)} className="min-h-10 rounded-control px-3 font-semibold text-error hover:bg-error/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error disabled:opacity-60">{securityCopy.revoke ?? "Revoke session"}</button>}
+            </li>;
+          })}
+          {!sessions.length && <li className="py-3 text-sm text-muted-foreground">—</li>}
+        </ul>
+      </section>
     </DashboardFrame>
   );
 }

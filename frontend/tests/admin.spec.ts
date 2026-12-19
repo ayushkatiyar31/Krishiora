@@ -8,16 +8,33 @@ import hi from "../messages/admin/hi.json";
 import en from "../messages/admin/en.json";
 
 for (const locale of ["hi", "en"] as const) {
-  test("admin route stays closed in " + locale, async ({ page, request }) => {
+  test("admin dashboard requires a separate admin session in " + locale, async ({ page }) => {
     const path = "/" + locale + "/admin/dashboard";
-    const response = await page.goto(path);
-    expect(response?.status()).toBe(404);
-    await expect(page.getByText({ hi, en }[locale].title)).toHaveCount(0);
-    const denied = await request.get(path + "?role=ADMIN&preview=1", {
-      headers: { "X-Role": "ADMIN" },
-    });
-    expect(denied.status()).toBe(404);
-    expect(await denied.text()).not.toContain({ hi, en }[locale].auditNote);
+    await page.goto(path);
+    await expect(page).toHaveURL(new RegExp("/" + locale + "/admin/login$"));
+    await expect(page.getByRole("heading", { name: { en: "Administrator sign in", hi: "प्रशासक साइन इन" }[locale] })).toBeVisible();
+    await expect(page.getByLabel({ en: "Authenticator code", hi: "प्रमाणक कोड" }[locale])).toBeVisible();
+    await page.goto(path + "?role=ADMIN&preview=1");
+    await expect(page).toHaveURL(new RegExp("/" + locale + "/admin/login$"));
+    await expect(page.getByRole("heading", { name: { en: "Administrator sign in", hi: "प्रशासक साइन इन" }[locale] })).toBeVisible();
+  });
+}
+
+for (const locale of ["hi", "en"] as const) {
+  test("admin sign-in is localized and has no public registration in " + locale, async ({ page }) => {
+    await page.goto("/" + locale + "/admin/login");
+    await expect(page.getByRole("heading", { name: { en: "Administrator sign in", hi: "प्रशासक साइन इन" }[locale] })).toBeVisible();
+    await expect(page.locator("input")).toHaveCount(3);
+    await expect(page.getByRole("link", { name: { en: "हिन्दी", hi: "English" }[locale] })).toHaveAttribute("href", "/" + (locale === "hi" ? "en" : "hi") + "/admin/login");
+    await expect(page.getByText(/register|create account|पंजीकरण|खाता बनाएं/i)).toHaveCount(0);
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 820 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      if (width === 320 || width === 1440) {
+        const result = await new AxeBuilder({ page }).analyze();
+        expect(result.violations.map((item) => item.id)).toEqual([]);
+      }
+    }
   });
 }
 

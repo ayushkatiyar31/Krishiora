@@ -9,6 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.ts",
     "test:smoke": "node --test test/server.smoke.ts",
+    "admin:provision": "node --env-file-if-exists=.env src/modules/admin/provision.ts",
+    "admin:reset": "node --env-file-if-exists=.env src/modules/admin/provision.ts reset",
     "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=.env dist/server.js"
   },

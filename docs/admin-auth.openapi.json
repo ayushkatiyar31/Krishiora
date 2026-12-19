@@ -1,0 +1,40 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Krishiora administrator authentication",
+    "version": "9.1.0",
+    "description": "Separate operator-provisioned password plus TOTP authentication. There is no public administrator registration. All responses are no-store; state-changing browser requests require the exact trusted Origin and X-Krishiora-CSRF: 1."
+  },
+  "servers": [{ "url": "/api/v1/admin-auth" }],
+  "paths": {
+    "/login": { "post": { "summary": "Sign in using administrator password and TOTP", "description": "Persistent limits apply per normalized account and client IP. Responses use Set-Cookie only for access/refresh tokens; tokens are never returned in JSON. Unknown, disabled and invalid credentials share ADMIN_INVALID_CREDENTIALS.", "parameters": [{ "$ref": "#/components/parameters/Origin" }, { "$ref": "#/components/parameters/Csrf" }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["phoneNumber", "password", "totp"], "properties": { "phoneNumber": { "type": "string", "example": "+919876543210" }, "password": { "type": "string", "minLength": 14, "maxLength": 128 }, "totp": { "type": "string", "pattern": "^[0-9]{6}$" } } } } } }, "responses": { "200": { "description": "Authenticated; sets host-only HttpOnly admin cookies", "headers": { "Set-Cookie": { "schema": { "type": "string" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminIdentity" } } } }, "400": { "$ref": "#/components/responses/Invalid" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "429": { "$ref": "#/components/responses/RateLimited" }, "503": { "$ref": "#/components/responses/Unavailable" } } } },
+    "/refresh": { "post": { "summary": "Rotate the admin refresh token", "description": "Requires the kr_admin_refresh HttpOnly cookie. Rotation is atomic, detects reuse and revokes the affected session. The fixed absolute session expiry is not extended.", "security": [{ "adminRefresh": [] }], "parameters": [{ "$ref": "#/components/parameters/Origin" }, { "$ref": "#/components/parameters/Csrf" }], "responses": { "204": { "description": "Cookies rotated" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "429": { "$ref": "#/components/responses/RateLimited" } } } },
+    "/me": { "get": { "summary": "Read current privileged identity", "security": [{ "adminAccess": [] }], "responses": { "200": { "description": "Minimal admin identity", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminIdentity" } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } } } },
+    "/sessions": { "get": { "summary": "List this administrator's active sessions", "security": [{ "adminAccess": [] }], "responses": { "200": { "description": "No device fingerprint or other user's sessions are returned" }, "401": { "$ref": "#/components/responses/Unauthorized" } } } },
+    "/sessions/revoke": { "post": { "summary": "Revoke one of this administrator's sessions", "security": [{ "adminAccess": [] }], "parameters": [{ "$ref": "#/components/parameters/Origin" }, { "$ref": "#/components/parameters/Csrf" }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["sessionId"], "properties": { "sessionId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" } } } } } }, "responses": { "204": { "description": "Session revoked" }, "404": { "description": "Session is not owned by this administrator" }, "401": { "$ref": "#/components/responses/Unauthorized" } } } },
+    "/logout": { "post": { "summary": "Revoke current admin session and clear cookies", "description": "Repeatable. A refresh cookie may revoke the session even when its access token has expired.", "parameters": [{ "$ref": "#/components/parameters/Origin" }, { "$ref": "#/components/parameters/Csrf" }], "responses": { "204": { "description": "Session revoked and cookies cleared" } } } },
+    "/logout-all": { "post": { "summary": "Revoke all of this administrator's sessions", "security": [{ "adminAccess": [] }], "parameters": [{ "$ref": "#/components/parameters/Origin" }, { "$ref": "#/components/parameters/Csrf" }], "responses": { "204": { "description": "All sessions revoked and cookies cleared" }, "401": { "$ref": "#/components/responses/Unauthorized" } } } },
+    "/password": { "post": { "summary": "Change administrator password", "description": "Requires current password and a fresh TOTP. New password policy is 14-128 characters with upper/lowercase, digit and symbol. Password update, TOTP consumption, session revocation and audit event commit in one transaction.", "security": [{ "adminAccess": [] }], "parameters": [{ "$ref": "#/components/parameters/Origin" }, { "$ref": "#/components/parameters/Csrf" }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["currentPassword", "newPassword", "totp"], "properties": { "currentPassword": { "type": "string", "maxLength": 128 }, "newPassword": { "type": "string", "minLength": 14, "maxLength": 128 }, "totp": { "type": "string", "pattern": "^[0-9]{6}$" } } } } } }, "responses": { "204": { "description": "Password changed; all cookies cleared" }, "400": { "$ref": "#/components/responses/Invalid" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "429": { "$ref": "#/components/responses/RateLimited" } } } }
+  },
+  "components": {
+    "parameters": {
+      "Origin": { "name": "Origin", "in": "header", "required": true, "schema": { "type": "string" } },
+      "Csrf": { "name": "X-Krishiora-CSRF", "in": "header", "required": true, "schema": { "type": "string", "enum": ["1"] } }
+    },
+    "securitySchemes": {
+      "adminAccess": { "type": "apiKey", "in": "cookie", "name": "kr_admin_access" },
+      "adminRefresh": { "type": "apiKey", "in": "cookie", "name": "kr_admin_refresh" }
+    },
+    "schemas": {
+      "AdminIdentity": { "type": "object", "properties": { "user": { "type": "object", "required": ["id", "fullName", "preferredLanguage", "role"], "properties": { "id": { "type": "string" }, "fullName": { "type": "string" }, "preferredLanguage": { "type": "string", "enum": ["hi", "en"] }, "role": { "type": "string", "enum": ["ADMIN"] } } } } },
+      "Error": { "type": "object", "properties": { "code": { "type": "string" }, "retryAfter": { "type": "integer" } } }
+    },
+    "responses": {
+      "Invalid": { "description": "Invalid input or password policy", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Unauthorized": { "description": "AUTHENTICATION_REQUIRED, INVALID_SESSION, ADMIN_INVALID_CREDENTIALS, ADMIN_SESSION_EXPIRED or replay rejection", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Forbidden": { "description": "CSRF_REJECTED or account not eligible", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "RateLimited": { "description": "RATE_LIMIT_EXCEEDED with Retry-After", "headers": { "Retry-After": { "schema": { "type": "integer" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Unavailable": { "description": "ADMIN_AUTH_UNAVAILABLE or DATABASE_UNAVAILABLE", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+    }
+  }
+}

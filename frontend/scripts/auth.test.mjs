@@ -739,10 +739,8 @@ test(
     await forbiddenShop.goto("/hi/retailer/dashboard?edit=1");
     await text(hi.ACCESS_DENIED, forbiddenShop);
     assert.equal(await forbiddenShop.locator("form").count(), 0);
-    assert.equal(
-      (await context.request.get("/hi/admin/dashboard")).status(),
-      404,
-    );
+    const adminRoute = await context.request.get("/hi/admin/dashboard");
+    assert.equal(adminRoute.status(), 200);
     await forbiddenShop.close();
     await text("2.5 " + en.ACRE);
     await text(en.CROPS);
@@ -1052,7 +1050,7 @@ test(
       assert.equal(await denied.locator("form").count(), 0);
       assert.equal(
         (await context.request.get("/en/admin/dashboard?role=ADMIN")).status(),
-        404,
+        200,
       );
       await denied.close();
       await text(en.ACTIVE);

@@ -16,6 +16,8 @@ The farmer dashboard at /hi/farmer/dashboard and /en/farmer/dashboard uses the a
 
 The auth namespace comes from messages/auth/hi.json and messages/auth/en.json. The login language switch uses client navigation to retain the active challenge and drops the typed OTP. Only the locale and route enter the destination. Requests use the active language. A returning account retains its stored preference. The account page shows that preference independently of the current page language. The next-intl catalog tests check matching keys and ICU placeholders including the countdown.
 
+Step 9.1 administrator login and session controls have separate matching Hindi and English catalogs under `messages/admin-login`. The locale switch preserves the admin route, and privileged routes remain outside the ordinary SMS session provider's authorization decisions.
+
 ## Adding a page
 
 Place public pages under `frontend/src/app/[locale]`. The locale layout validates the segment. Extend the document-visit cookie condition in the proxy when adding valid public paths. Keep machine endpoints and static files outside localized routing.

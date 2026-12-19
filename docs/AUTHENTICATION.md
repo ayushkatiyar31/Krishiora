@@ -2,6 +2,8 @@
 
 The backend implements one SMS proof flow for new and returning ordinary users. The [Step 5.3 browser client](FRONTEND_AUTHENTICATION.md) uses all six endpoints. No production SMS adapter is available. The normal server returns 503 on valid delivery requests. Readiness tests database health independently of SMS availability.
 
+Privileged administrator authentication is a separate password-plus-TOTP flow and does not reuse SMS sessions. See [Step 9.1 administrator authentication](ADMIN_AUTHENTICATION.md) and [admin OpenAPI](admin-auth.openapi.json).
+
 ## Running locally
 
 Use Node 24.11+ on Node 24 and follow [database setup](DATABASE_DESIGN.md). Copy backend/.env.example to backend/.env only on first setup. Keep PORT, MONGODB_URI with an application database and an exact FRONTEND_ORIGIN. Run the following twice in a private terminal and put each different result in one of JWT_ACCESS_SECRET and OTP_HMAC_SECRET. Do not paste values into tickets, source or shell commands.
