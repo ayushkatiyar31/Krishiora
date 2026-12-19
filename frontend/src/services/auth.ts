@@ -65,7 +65,8 @@ export function authApi(origin: string) {
           : path === "select-role" ||
               path === "farmer" ||
               path === "retailer" ||
-              path === "retailer/verification"
+              path === "retailer/verification" ||
+              path === "retailer/shop"
             ? "/api/v1/onboarding/"
             : "/api/v1/auth/";
       const response = await fetch(origin + prefix + path, {
@@ -182,6 +183,7 @@ export function authApi(origin: string) {
     updateFarmer: (data: FarmerProfile) => request("farmer", data, "PUT"),
     createFarmer: (data: FarmerInput) => request("farmer", data),
     retailer: () => request<RetailerProfile>("retailer"),
+    retailerShop: (method = "GET", body?: object) => request<RetailerShop>("retailer/shop", body, method),
     retailerVerification: () => request<RetailerVerification>("retailer/verification"),
     submitRetailerVerification: (data: RetailerVerificationInput) =>
       request("retailer/verification", data),
@@ -217,6 +219,30 @@ export type RetailerInput = {
   productCategories: string[];
   registrationNumber?: string;
   licenceNumber?: string;
+};
+export type RetailerShop = {
+  profile: {
+    shopName: string;
+    businessCategory: string;
+    contactNumber: string;
+    state: string;
+    district: string;
+    villageCity: string;
+    pinCode: string;
+    address: string;
+    productCategories: string[];
+    registrationNumber?: string | null;
+    licenceNumber?: string | null;
+    businessVerificationStatus: RetailerProfile["businessVerificationStatus"];
+    profileVersion: number;
+  };
+  shop: {
+    openingHours: { day: string; open: string | null; close: string | null; closed: boolean }[];
+    serviceCategories: string[];
+    availability: "AVAILABLE" | "LIMITED" | "UNAVAILABLE";
+    publicVisible: boolean;
+    shopVersion: number;
+  };
 };
 export type RetailerVerification = {
   status:

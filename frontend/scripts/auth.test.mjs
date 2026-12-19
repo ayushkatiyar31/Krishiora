@@ -1108,6 +1108,22 @@ test(
       await text(hi.TOOLS);
       await text(hi.unverified);
       await text("17, Market Road");
+      await RetailerProfile.updateOne(
+        { _id: saved._id },
+        { $set: { businessVerificationStatus: "VERIFIED" } },
+      );
+      await page.goto("/hi/retailer/management");
+      await page.getByRole("heading", { name: /दुकान प्रबंधन|Shop management/ }).waitFor();
+      await layout(page);
+      await page.setViewportSize({ width: 320, height: 780 });
+      await page
+        .getByRole("checkbox", { name: /सार्वजनिक दुकान दृश्यता|Public shop visibility/ })
+        .check();
+      await page
+        .getByRole("button", { name: /दुकान प्रबंधन सहेजें|Save shop management/ })
+        .click();
+      await page.goto(page.url());
+      await page.getByRole("heading", { name: /दुकान प्रबंधन|Shop management/ }).waitFor();
       await page.goto("/hi/onboarding/retailer");
       await text(hi.unverified);
       assert.equal(page.url(), origin + "/hi/retailer/dashboard");

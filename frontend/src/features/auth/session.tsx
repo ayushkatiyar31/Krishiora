@@ -263,6 +263,9 @@ function session(origin: string) {
     readFarmer: () => readProfile(api.farmer, "farmer-profile:read:self"),
     readRetailer: () => readProfile(api.retailer, "retailer-profile:read:self"),
     readRetailerVerification: () => api.retailerVerification(),
+    readRetailerShop: () => api.retailerShop(),
+    updateRetailerShop: (data: object) =>
+      changeAccount(async () => { await api.retailerShop("PUT", data); }),
     submitRetailerVerification: (data: RetailerVerificationInput) =>
       changeAccount(() => api.submitRetailerVerification(data)),
     updateRetailer: (data: RetailerInput, version: number) =>

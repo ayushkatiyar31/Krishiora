@@ -169,6 +169,12 @@ function Shop({
             >
               {t("openVerification")}
             </a>
+            <a
+              className={buttonVariants({ variant: "outline", className: "mt-4" })}
+              href={"/" + locale + "/retailer/management"}
+            >
+              {t("shopManagement")}
+            </a>
           </section>
           <section id="profile" className={panel}>
             <h2 className="card-title">{t("retailerTitle")}</h2>

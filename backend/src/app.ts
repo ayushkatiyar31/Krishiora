@@ -18,6 +18,7 @@ import type { AdminAuthConfig } from "./config/admin-auth.ts";
 import { adminAuthRoutes } from "./modules/admin/admin.routes.ts";
 import { adminRetailerVerificationRoutes } from "./modules/admin/retailer-verification.routes.ts";
 import { retailerVerificationRoutes } from "./modules/onboarding/retailer-verification.routes.ts";
+import { retailerShopRoutes } from "./modules/onboarding/retailer-shop.routes.ts";
 
 export function createApp(
   origin: string,
@@ -60,6 +61,7 @@ export function createApp(
   if (auth) {
     app.use("/api/v1/onboarding", onboardingRoutes(origin, auth));
     app.use("/api/v1/onboarding", retailerVerificationRoutes(origin, auth));
+    app.use("/api/v1/onboarding", retailerShopRoutes(origin, auth));
   }
   if (auth) app.use("/api/v1/farms", farmRoutes(origin, auth, weatherProvider, redis, breakers));
   if (auth) app.use("/api/v1/markets", marketRoutes(origin, auth, marketProvider, redis, breakers));

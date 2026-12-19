@@ -51,6 +51,18 @@ Only PENDING applications can receive a decision. Reject and correction decision
 
 Statuses are `UNVERIFIED`, `PENDING`, `NEEDS_RESUBMISSION`, `REJECTED` and `VERIFIED`. Only VERIFIED should be used by future regulated-commerce gates. No regulated-commerce module exists in this repository step, so no marketplace sale route is newly enabled; future routes must enforce VERIFIED server-side and must not rely on a client-only status check. Self-approval and an admin approval workflow are intentionally absent.
 
+## Retailer business management · Step 9.4
+
+The authenticated localized `/hi/retailer/management` and `/en/retailer/management` pages manage shop identity/location/contact, opening hours, service categories, availability and public visibility. The API is `/api/v1/onboarding/retailer/shop`; GET requires retailer read access and PUT requires retailer update access, the trusted Origin, CSRF header and live ownership.
+
+- PUT accepts current profile and shop versions for concurrency protection.
+- Public visibility can only be enabled when the retailer profile status is `VERIFIED`.
+- Sensitive profile changes set the retailer profile and verification workflow to `NEEDS_RESUBMISSION`, clear public visibility and are audit logged.
+- Opening hours, services and availability are management-only fields; this step does not expose public discovery or create sales, payments or regulated listings.
+- Private 9.2/9.3 documents and personal information remain unavailable through public shop management responses.
+
+Stale versions return 409, unverified visibility requests return 403, invalid management input returns 400 and missing profiles return 404. Sensitive changes require a MongoDB transaction in supported replica-set deployments.
+
 ## Farmer profile · Step 6.2
 
 After OTP login or role selection, a verified PENDING user with exactly FARMER and incomplete onboarding receives `farmer-profile:create:self`. The browser opens /hi/onboarding/farmer or /en/onboarding/farmer and offers a resume link on the account page. Signed-out visitors return to localized login. Retailers, unassigned and privileged identities cannot submit the form. Completed farmers go to /hi/farmer/dashboard or /en/farmer/dashboard.
