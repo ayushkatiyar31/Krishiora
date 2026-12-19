@@ -17,6 +17,8 @@ import { readAuthConfig } from "../../backend/src/config/auth.ts";
 import { createApp } from "../../backend/src/app.ts";
 import { Session, Audit } from "../../backend/src/modules/auth/models.ts";
 import { RetailerProfile } from "../../backend/src/modules/onboarding/retailer.model.ts";
+import { Farm } from "../../backend/src/modules/farms/farm.model.ts";
+import { FarmerAlert } from "../../backend/src/modules/alerts/alert.model.ts";
 import { UserModel } from "../../backend/src/modules/users/user.model.ts";
 import { normalizePhone, mask } from "../src/services/auth.ts";
 import hi from "../messages/auth/hi.json" with { type: "json" };
@@ -30,6 +32,8 @@ import weatherEn from "../messages/weather/en.json" with { type: "json" };
 import weatherHi from "../messages/weather/hi.json" with { type: "json" };
 import mandiEn from "../messages/mandi/en.json" with { type: "json" };
 import mandiHi from "../messages/mandi/hi.json" with { type: "json" };
+import alertsEn from "../messages/alerts/en.json" with { type: "json" };
+import alertsHi from "../messages/alerts/hi.json" with { type: "json" };
 
 test("mobile validation and masking", () => {
   for (const value of ["9876543210", "+91 98765-43210", " 98765 43210 "])
@@ -48,16 +52,17 @@ async function layout(page) {
   for (const width of [320, 360, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 850 });
     await page.evaluate(() => document.fonts.ready);
-    assert.ok(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth <= innerWidth &&
-          [...document.querySelectorAll("input,button,a[href],summary")].every(
-            (el) => !el.offsetWidth || el.getBoundingClientRect().height >= 44,
-          ),
-      ),
-      "layout " + width,
-    );
+    const layoutResult = await page.evaluate(() => ({
+      fits: document.documentElement.scrollWidth <= innerWidth,
+      shortTargets: [...document.querySelectorAll("input,button,a[href],summary")]
+        .map((el) => el.matches('input[type="checkbox"]') ? el.closest("label") : el)
+        .filter((el) => el?.offsetWidth && el.getBoundingClientRect().height < 44)
+        .map((el) => ({ tag: el.tagName, text: el.textContent?.trim().slice(0, 40), height: el.getBoundingClientRect().height, width: el.getBoundingClientRect().width })),
+      viewport: innerWidth,
+      document: document.documentElement.scrollWidth,
+    }));
+    if (!layoutResult.fits || layoutResult.shortTargets.length) console.error("Layout failure", width, JSON.stringify(layoutResult));
+    assert.ok(layoutResult.fits && !layoutResult.shortTargets.length, "layout " + width);
   }
   // next-intl updates metadata asynchronously after some client-side locale transitions.
   await page.waitForFunction(() => document.title.trim().length > 0);
@@ -516,6 +521,14 @@ test(
     await page.getByRole("heading", { name: mandiHi.title, exact: true }).waitFor();
     await text(mandiHi.history);
     await layout(page);
+    await page.goto("/en/farmer/alerts");
+    await page.getByRole("heading", { name: alertsEn.title, exact: true }).waitFor();
+    await text(alertsEn.empty);
+    await layout(page);
+    await page.locator("header a[lang=hi]").click();
+    await page.getByRole("heading", { name: alertsHi.title, exact: true }).waitFor();
+    await text(alertsHi.empty);
+    await layout(page);
     await page.goto("/en/farmer/weather");
     await page.getByRole("heading", { name: weatherEn.title, exact: true }).waitFor();
     await page.locator("header a[lang=hi]").click();
@@ -577,6 +590,34 @@ test(
     await page.locator("select[name=yieldUnit]").selectOption("kg");
     await button(farmsEn.save).click();
     await page.getByRole("article").getByText(farmsEn.HARVESTED).waitFor();
+    const alertUser = await UserModel.findOne({ phoneNumber: number }).orFail();
+    const alertFarm = await Farm.findOne({ userId: alertUser._id, name: "River farm updated" }).orFail();
+    const alertDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    const alertExpiry = new Date(Date.now() + 86400000);
+    await FarmerAlert.create([
+      { dedupeKey: "browser-alert-weather-" + String(alertFarm._id), owner: alertUser._id, farmId: alertFarm._id, category: "WEATHER", severity: "WARNING", ruleCode: "HIGH_WIND", data: { farmName: alertFarm.name, value: 18, unit: "m/s", date: alertDate }, source: "Weather test fixture", noticeType: "PLATFORM_NOTICE", observedAt: new Date(), expiresAt: alertExpiry, readAt: null },
+      { dedupeKey: "browser-alert-market-" + String(alertFarm._id), owner: alertUser._id, farmId: alertFarm._id, category: "MARKET", severity: "INFO", ruleCode: "PRICE_INCREASE", data: { commodity: "Wheat", variety: "Common", mandi: "Sardhana", reportingDate: alertDate, changePercent: 20, currentPrice: 2400, previousPrice: 2000 }, source: "Test mandi records", noticeType: "PLATFORM_NOTICE", observedAt: new Date(), expiresAt: alertExpiry, readAt: null },
+    ]);
+    await page.goto("/en/farmer/alerts");
+    await page.getByRole("heading", { name: alertsEn.title, exact: true }).waitFor();
+    await text("Forecast wind: 18 m/s");
+    await text("Wheat modal price rose 20% in Sardhana.");
+    await text(alertsEn.platformNotice);
+    await page.getByText(alertsEn.forecastDate.split("{date}")[0].trim(), { exact: false }).waitFor();
+    await page.getByText(alertsEn.reportDate.split("{date}")[0].trim(), { exact: false }).waitFor();
+    assert.equal(await page.locator("ol > li").count(), 2);
+    await page.getByRole("region", { name: alertsEn.category }).getByLabel(alertsEn.category, { exact: true }).selectOption("WEATHER");
+    await text("Forecast wind: 18 m/s");
+    assert.equal(await page.locator("ol > li").count(), 1);
+    await page.getByRole("region", { name: alertsEn.category }).getByLabel(alertsEn.category, { exact: true }).selectOption("");
+    await layout(page);
+    await page.getByRole("button", { name: alertsEn.markRead, exact: true }).first().click();
+    await text(alertsEn.read);
+    await page.locator("header a[lang=hi]").click();
+    await page.getByRole("heading", { name: alertsHi.title, exact: true }).waitFor();
+    await page.getByText("Wheat", { exact: false }).first().waitFor();
+    await layout(page);
+    await page.goto("/en/farmer/crops");
     await page.locator("header a[lang=hi]").click();
     await text("गेहूँ");
     await layout(page);

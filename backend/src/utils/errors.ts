@@ -50,6 +50,7 @@ const statuses = {
   WEATHER_UNAVAILABLE: 502,
   MARKET_PROVIDER_UNAVAILABLE: 503,
   MARKET_DATA_UNAVAILABLE: 502,
+  ALERT_NOT_FOUND: 404,
 } as const;
 
 export class AppError extends Error {

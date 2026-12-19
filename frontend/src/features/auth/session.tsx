@@ -217,6 +217,9 @@ function session(origin: string) {
     async markets<T>(path = ""): Promise<T> {
       return readProfile(() => api.markets<T>(path), "farms:manage:self");
     },
+    async alerts<T>(path = "", body?: object, method?: string): Promise<T> {
+      return readProfile(() => api.alerts<T>(path, body, method), "farms:manage:self");
+    },
     send: api.send,
     check,
     draft: undefined as Draft | undefined,

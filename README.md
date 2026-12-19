@@ -69,6 +69,8 @@ Put `mongod` on PATH for the backend integration test. The suite starts its own 
 
 See the [design system guide](docs/DESIGN_SYSTEM.md) and [development-only preview](http://localhost:3000/design-system). Frontend tests use Playwright with installed Edge on Windows. On other platforms, run `npx playwright install chromium` from frontend first. Set BROWSER_CHANNEL to override the browser channel. Tests reuse the local development server on port 3000 or launch it automatically.
 
+Step 8.3's deterministic farm alert rules and API are documented in [ALERTS_API.md](docs/ALERTS_API.md). Configure thresholds using the safe placeholders in `backend/.env.example`; alert notices use existing weather and mandi sources and are not official warnings or agricultural advice.
+
 ```sh
 npm run lint --prefix frontend
 npm run typecheck --prefix frontend

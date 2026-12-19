@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+import { readAlertConfig } from "../modules/alerts/rules.ts";
 
 export function readAuthConfig(env: NodeJS.ProcessEnv) {
   const mode = env.NODE_ENV ?? "development";
@@ -43,6 +44,7 @@ export function readAuthConfig(env: NodeJS.ProcessEnv) {
   if (!issuer.trim() || !audience.trim())
     throw new Error("Invalid JWT issuer or audience");
   const dataGovApiKey = env.DATA_GOV_IN_API_KEY?.trim() || undefined;
+  const alertRules = readAlertConfig(env);
   return {
     production,
     testSms: mode === "test" && provider === "test",
@@ -59,6 +61,8 @@ export function readAuthConfig(env: NodeJS.ProcessEnv) {
     requests: number("OTP_MAX_REQUESTS_PER_HOUR", 5, 100),
     weatherRequests: number("WEATHER_REQUESTS_PER_HOUR", 60, 600),
     marketRequests: number("MARKET_REQUESTS_PER_HOUR", 60, 600),
+    alertRequests: alertRules.requestsPerHour,
+    alertRules,
     dataGovApiKey,
     failures: number("OTP_FAILURES_PER_HOUR", 15, 100),
     requestIp: number("OTP_REQUESTS_PER_IP_HOUR", 120),

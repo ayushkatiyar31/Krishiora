@@ -63,5 +63,6 @@ test("OpenWeather v4 provider maps actual current, hourly and daily response fie
   assert.equal(forecast.current.precipitationMm, 0.4);
   assert.equal(forecast.hourly[0]?.precipitationProbability, 25);
   assert.equal(forecast.daily[0]?.precipitationMm, 2.1);
+  assert.equal(forecast.daily[0]?.date, new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(1797681600 * 1000)));
   assert.equal(forecast.current.description, "हल्के बादल");
 });

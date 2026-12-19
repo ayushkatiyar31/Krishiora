@@ -60,6 +60,8 @@ export function authApi(origin: string) {
         ? "/api/v1/"
         : path.startsWith("markets")
           ? "/api/v1/"
+          : path.startsWith("alerts")
+            ? "/api/v1/"
           : path === "select-role" || path === "farmer" || path === "retailer"
             ? "/api/v1/onboarding/"
             : "/api/v1/auth/";
@@ -91,6 +93,8 @@ export function authApi(origin: string) {
       if (
         path.startsWith("farms")
           ? !data || typeof data !== "object"
+          : path.startsWith("alerts")
+            ? response.status !== 200 || !data || typeof data !== "object"
           : path.startsWith("markets")
             ? response.status !== 200 || !data || typeof data !== "object" || !Array.isArray(data.items)
             : path === "request-otp"
@@ -159,6 +163,7 @@ export function authApi(origin: string) {
     farms: <T>(path = "", body?: object, method?: string) =>
       request<T>("farms" + path, body, method),
     markets: <T>(path = "") => request<T>("markets" + path),
+    alerts: <T>(path = "", body?: object, method?: string) => request<T>("alerts" + path, body, method),
     send: (phoneNumber: string, preferredLanguage: Locale) =>
       request<Challenge>("request-otp", { phoneNumber, preferredLanguage }),
     verify: (phoneNumber: string, challengeId: string, otp: string) =>

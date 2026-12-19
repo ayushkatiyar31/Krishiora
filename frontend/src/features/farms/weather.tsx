@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { CloudSun, Droplets, Wind } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSession } from "@/features/auth/session";
@@ -28,8 +29,9 @@ export function FarmerWeather({ locale }: { locale: Locale }) {
 function WeatherView({ locale }: { locale: Locale }) {
   const t = useTranslations("weather");
   const { store } = useSession();
+  const requestedFarm = useSearchParams().get("farmId") ?? "";
   const [farms, setFarms] = useState<FarmList["farms"]>([]);
-  const [farmId, setFarmId] = useState("");
+  const [farmId, setFarmId] = useState(requestedFarm);
   const [forecast, setForecast] = useState<Forecast>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -39,7 +41,7 @@ function WeatherView({ locale }: { locale: Locale }) {
     store.farms<FarmList>("/insights").then((data) => {
       if (!live) return;
       setFarms(data.farms);
-      setFarmId((old) => old || data.farms[0]?.id || "");
+      setFarmId((old) => data.farms.some((farm) => farm.id === old) ? old : data.farms[0]?.id || "");
       if (data.farms.length === 0) setLoading(false);
     }).catch(() => { if (live) { setError(true); setLoading(false); } });
     return () => { live = false; };

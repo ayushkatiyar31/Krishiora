@@ -147,3 +147,9 @@ ActivityType holds stable codes and Hindi/English labels for preparation, sowing
 `mandiprices` stores published market observations shared across accounts: commodity, variety, optional grade, state, district, mandi, min/max/modal price, `INR/QUINTAL`, ISO reporting date, source and ingestion time. A deterministic SHA-256 natural key covers source and normalized market/commodity identity, grade, date and unit. Idempotent upserts permit corrections for the same source observation and preserve other history. Compound indexes support location/commodity/date and commodity/variety/mandi/date lookups. Startup adds indexes and does not drop data.
 
 Only the backend `DataGovMandiProvider` ingests a bounded official data.gov.in batch, validating source values before storage. API credentials remain in backend environment configuration. See [market API and current source availability](MARKETS_API.md).
+
+## Step 8.3 farm alerts
+
+`farmeralerts` stores deterministic, owner-scoped platform notices. Each record has a unique stable dedupe key, farmer owner, farm ID, related crop codes and planned activity IDs, `WEATHER` or `MARKET` category, `INFO`/`WARNING`/`URGENT` severity, stable rule code, bounded rule data, source, explicit `PLATFORM_NOTICE` type, observed/created times, expiry and nullable read time. Compound owner/expiry/read indexes support scoped reads; an expiry TTL index is cleanup only. The service always applies `expiresAt > now` itself. Indexes are created at startup without synchronizing or dropping production data.
+
+The alert generator reads active owned farms, current crop/activity records, existing weather forecasts and stored mandi reports. It does not create sensor, forecast or market observations. See [alert API and deterministic threshold definitions](ALERTS_API.md).

@@ -22,6 +22,7 @@ const geocodes = new Map<string, { value: { latitude: number; longitude: number;
 const pendingGeocodes = new Map<string, Promise<{ latitude: number; longitude: number; label: string } | null>>();
 const TTL = 10 * 60_000;
 const finite = (v: unknown): number | null => typeof v === "number" && Number.isFinite(v) ? v : null;
+const indiaDate = (date: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 
 export class OpenWeatherProvider implements WeatherProvider {
   private readonly apiKey: string;
@@ -75,7 +76,7 @@ export class OpenWeatherProvider implements WeatherProvider {
       const min = finite(temp?.min), max = finite(temp?.max);
       if (stamp === null || hum === null || speed === null || min === null || max === null) return [];
       const pop = finite(row.pop);
-      return [{ date: new Date(stamp * 1000).toISOString().slice(0, 10), minC: min, maxC: max, humidityPercent: hum, precipitationProbability: pop === null ? null : Math.round(pop * 100), precipitationMm: finite(row.rain), windSpeedMs: speed }];
+      return [{ date: indiaDate(new Date(stamp * 1000)), minC: min, maxC: max, humidityPercent: hum, precipitationProbability: pop === null ? null : Math.round(pop * 100), precipitationMm: finite(row.rain), windSpeedMs: speed }];
     });
     if (!hourly.length || !daily.length) throw new AppError("WEATHER_UNAVAILABLE");
     const rain = current.rain as Record<string, unknown> | undefined;
@@ -128,12 +129,19 @@ export function createWeatherService(provider: WeatherProvider, now = () => Date
   };
 }
 
-export async function farmWeather(userId: string, farmId: string, language: "hi" | "en") {
+export async function farmWeather(userId: string, farmId: string, language: "hi" | "en", injected?: WeatherProvider) {
+  let farm: { name: string; village: string; district: string; state: string; latitude?: number | null; longitude?: number | null } | null;
   try {
-    const farm = await Farm.findOne({ _id: farmId, userId, status: "ACTIVE" }, "name village district state latitude longitude").lean();
-    if (!farm) throw new AppError("FARM_NOT_FOUND");
+    farm = await Farm.findOne({ _id: farmId, userId, status: "ACTIVE" }, "name village district state latitude longitude").lean();
+  } catch (error) { throw databaseError(error); }
+  if (!farm) throw new AppError("FARM_NOT_FOUND");
+  try {
+    if (injected) return await createWeatherService(injected)(farmId, farm, language);
     const key = process.env.OPENWEATHER_API_KEY;
     if (!key || !/^[A-Za-z0-9_-]{20,128}$/.test(key)) throw new AppError("WEATHER_PROVIDER_UNAVAILABLE");
     return await createWeatherService(new OpenWeatherProvider(key))(farmId, farm, language);
-  } catch (error) { throw databaseError(error); }
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    throw new AppError("WEATHER_UNAVAILABLE");
+  }
 }

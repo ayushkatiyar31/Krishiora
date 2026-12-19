@@ -10,6 +10,8 @@ import { health } from "./routes/health.ts";
 import { readiness } from "./routes/ready.ts";
 import { marketRoutes } from "./modules/markets/market.routes.ts";
 import type { MarketDataProvider } from "./modules/markets/provider.ts";
+import { alertRoutes } from "./modules/alerts/alert.routes.ts";
+import type { WeatherProvider } from "./modules/farms/weather.ts";
 
 export function createApp(
   origin: string,
@@ -17,6 +19,7 @@ export function createApp(
   auth?: AuthConfig,
   sms?: SmsProvider,
   marketProvider?: MarketDataProvider,
+  weatherProvider?: WeatherProvider,
 ) {
   const app = express();
   app.disable("x-powered-by");
@@ -45,6 +48,7 @@ export function createApp(
   if (auth) app.use("/api/v1/onboarding", onboardingRoutes(origin, auth));
   if (auth) app.use("/api/v1/farms", farmRoutes(origin, auth));
   if (auth) app.use("/api/v1/markets", marketRoutes(origin, auth, marketProvider));
+  if (auth) app.use("/api/v1/alerts", alertRoutes(origin, auth, weatherProvider));
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/v1/health", health);
   app.get("/api/v1/ready", readiness(checkReady));

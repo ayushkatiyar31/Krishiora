@@ -113,3 +113,9 @@ The [Step 5.5 review](SECURITY_AUDIT.md) covers transport, session coordination 
 - Keep storage credentials on the server for Cloudinary or S3-compatible storage.
 - Add TanStack Query for server data, Zustand for shared client state and Leaflet with OpenStreetMap for maps only when needed.
 - Require authorization and appropriate session scope before private workflows. Privileged authentication and commercial SMS remain separate work.
+
+### Farm alerts Â· Step 8.3
+
+`modules/alerts` contains a deterministic rules layer, persistence model, scoped generation/query service and authenticated routes. It consumes the existing farm, crop, activity, weather and mandi modules; it does not own or fabricate source observations. Existing farmer `farms:manage:self` permission, regular session, completed onboarding and database readiness guards apply. Forecast and mandi freshness gates suppress low-confidence notices. Unique stable dedupe keys plus the MongoDB unique index make repeated generation idempotent; read state is a single owner-filtered atomic update. See [alert API](ALERTS_API.md) for rules, freshness and limits.
+
+The localized alert centre lives in `features/alerts`; it uses the existing dashboard shell and auth session client. Server rule codes remain independent from `alerts` Hindi/English catalog strings. Platform notices are always labeled as non-official. The dashboard unread indicator is sourced from the protected API.

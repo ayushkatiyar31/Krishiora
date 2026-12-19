@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, CalendarDays, ChartNoAxesColumnIncreasing, Store } from "lucide-react";
 import { RequireAccess } from "@/features/auth/access";
@@ -27,9 +28,10 @@ export function FarmerMandi({ locale }: { locale: Locale }) {
 function MandiView({ locale }: { locale: Locale }) {
   const t = useTranslations("mandi");
   const auth = useTranslations("auth");
+  const requestedCommodity = useSearchParams().get("commodity") ?? "";
   const { store } = useSession();
-  const [draft, setDraft] = useState(blank);
-  const [filters, setFilters] = useState(blank);
+  const [draft, setDraft] = useState<Filters>(() => ({ ...blank, commodity: requestedCommodity }));
+  const [filters, setFilters] = useState<Filters>(() => ({ ...blank, commodity: requestedCommodity }));
   const [data, setData] = useState<Result>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<"error" | "unavailable" | false>(false);

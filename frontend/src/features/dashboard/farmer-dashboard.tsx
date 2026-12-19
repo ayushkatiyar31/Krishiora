@@ -3,7 +3,7 @@ import { useProfile } from "./use-profile";
 import { FarmSummary } from "@/features/farms/summary";
 import { WeatherSummary } from "@/features/farms/weather";
 import { MandiSummary } from "@/features/markets/mandi";
-import Link from "next/link";
+import { AlertSummary } from "@/features/alerts/farmer-alerts";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -13,9 +13,6 @@ import {
   UserRound,
   MapPin,
   CircleCheck,
-  CloudSun,
-  Store,
-  Bell,
   ChevronDown,
   Pencil,
   Settings,
@@ -120,6 +117,7 @@ function Dashboard({
           <FarmSummary locale={locale} />
           <WeatherSummary locale={locale} />
           <MandiSummary locale={locale} />
+          <AlertSummary locale={locale} />
           <section
             id="overview"
             className="relative overflow-hidden rounded-panel bg-secondary"
@@ -192,33 +190,6 @@ function Dashboard({
               ))}
             </dl>
           </section>
-          <ul className="grid gap-3 sm:grid-cols-3">
-            {(
-              [
-                [CloudSun, "weather"],
-                [Store, "mandi"],
-                [Bell, "notifications"],
-              ] as const
-            ).map(([Icon, key]) => (
-              <li
-                key={key}
-                className="flex flex-wrap items-center gap-2 rounded-control border border-border p-3"
-              >
-                <Icon aria-hidden className="text-primary" />
-                {key === "weather" ? (
-                  <Link className="font-semibold text-primary underline-offset-4 hover:underline" href={"/" + locale + "/farmer/weather"}>
-                    {t(key)}
-                  </Link>
-                ) : key === "mandi" ? (
-                  <Link className="font-semibold text-primary underline-offset-4 hover:underline" href={"/" + locale + "/farmer/mandi"}>
-                    {t(key)}
-                  </Link>
-                ) : (
-                  <>{t(key)}<Badge>{upcoming}</Badge></>
-                )}
-              </li>
-            ))}
-          </ul>
           <section id="services">
             <h2 className="card-title">{t("servicesTitle")}</h2>
             <p className="secondary-copy my-2">{t("serviceHint")}</p>
