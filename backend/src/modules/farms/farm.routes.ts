@@ -4,6 +4,7 @@ import { registerActivities } from "./activity.routes.ts";
 import { registerCrops } from "./crop.routes.ts";
 import { registerRecords } from "./records.routes.ts";
 import { farmInsights, insightFilters } from "./insights.ts";
+import { farmWeather } from "./weather.ts";
 import { browserRouter, requireAuth } from "../auth/auth.routes.ts";
 import {
   requirePermission,
@@ -48,6 +49,13 @@ export function farmRoutes(origin: string, c: AuthConfig) {
   registerCrops(router);
   router.get("/insights", async (req, res) => {
     res.json(await farmInsights(req.identity!.id, insightFilters(req.query)));
+  });
+  router.get("/:id/weather", async (req, res) => {
+    await limit(c, "weather-read", req.identity!.id, c.weatherRequests);
+    if (Object.keys(req.query).some((key) => key !== "lang") || (req.query.lang !== undefined && req.query.lang !== "hi" && req.query.lang !== "en"))
+      throw new AppError("VALIDATION_FAILED");
+    res.set("Cache-Control", "private, no-store");
+    res.json(await farmWeather(req.identity!.id, id(req.params.id), req.query.lang === "en" ? "en" : "hi"));
   });
   router.get("/", async (req, res) => {
     res.json(await listFarms(req.identity!.id, listing(req.query)));

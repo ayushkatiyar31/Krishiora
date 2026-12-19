@@ -56,6 +56,7 @@ export function readAuthConfig(env: NodeJS.ProcessEnv) {
     cooldown: number("OTP_RESEND_COOLDOWN_SECONDS", 60, 3600),
     attempts: number("OTP_MAX_ATTEMPTS", 5, 10),
     requests: number("OTP_MAX_REQUESTS_PER_HOUR", 5, 100),
+    weatherRequests: number("WEATHER_REQUESTS_PER_HOUR", 60, 600),
     failures: number("OTP_FAILURES_PER_HOUR", 15, 100),
     requestIp: number("OTP_REQUESTS_PER_IP_HOUR", 120),
     verifyIp: number("OTP_VERIFICATIONS_PER_IP_HOUR", 600),

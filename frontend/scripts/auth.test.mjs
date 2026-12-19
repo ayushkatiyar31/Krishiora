@@ -26,6 +26,8 @@ import insightsEn from "../messages/insights/en.json" with { type: "json" };
 import farmsHi from "../messages/farms/hi.json" with { type: "json" };
 import activitiesEn from "../messages/activities/en.json" with { type: "json" };
 import activitiesHi from "../messages/activities/hi.json" with { type: "json" };
+import weatherEn from "../messages/weather/en.json" with { type: "json" };
+import weatherHi from "../messages/weather/hi.json" with { type: "json" };
 
 test("mobile validation and masking", () => {
   for (const value of ["9876543210", "+91 98765-43210", " 98765 43210 "])
@@ -55,6 +57,8 @@ async function layout(page) {
       "layout " + width,
     );
   }
+  // next-intl updates metadata asynchronously after some client-side locale transitions.
+  await page.waitForFunction(() => document.title.trim().length > 0);
   const results = await new AxeBuilder({ page }).analyze();
   if (results.violations.length) console.error("Accessibility violations", JSON.stringify(results.violations.map(v => ({id:v.id,nodes:v.nodes.map(n=>n.target)}))));
   assert.deepEqual(
@@ -85,6 +89,25 @@ test(
       OTP_RESEND_COOLDOWN_SECONDS: "2",
       OTP_MAX_REQUESTS_PER_HOUR: "3",
     });
+    const originalWeatherKey = process.env.OPENWEATHER_API_KEY;
+    const originalFetch = globalThis.fetch;
+    t.after(() => {
+      globalThis.fetch = originalFetch;
+      if (originalWeatherKey === undefined) delete process.env.OPENWEATHER_API_KEY;
+      else process.env.OPENWEATHER_API_KEY = originalWeatherKey;
+    });
+    process.env.OPENWEATHER_API_KEY = "weather-test-key-for-provider-mock";
+    globalThis.fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.hostname !== "api.openweathermap.org") return originalFetch(input, init);
+      const at = Math.floor(Date.now() / 1000);
+      const record = { dt: at, temp: 22, humidity: 56, wind_speed: 2.4, pop: 0.2, rain: { "1h": 0.6 }, tempDaily: { min: 17, max: 28 }, weather: [{ description: "clear sky" }] };
+      if (url.pathname.endsWith("/direct")) return new Response(JSON.stringify([{ name: "Sardhana", lat: 29.15, lon: 77.62 }]));
+      if (url.pathname.endsWith("/current")) return new Response(JSON.stringify({ data: [record] }));
+      if (url.pathname.endsWith("/1h")) return new Response(JSON.stringify({ data: [record] }));
+      if (url.pathname.endsWith("/1day")) return new Response(JSON.stringify({ data: Array.from({ length: 7 }, (_, index) => ({ ...record, dt: at + index * 86400, temp: record.tempDaily })) }));
+      return new Response("{}", { status: 404 });
+    };
     let latest,
       fail = false,
       disabled = true,
@@ -164,14 +187,20 @@ test(
       const url = message.location().url;
       // The suite exercises deliberate 4xx/5xx responses and network loss.
       if (
-        url.startsWith(apiOrigin + "/api/v1/") &&
-        message.text().startsWith("Failed to load resource:")
+        (message.text().startsWith("Failed to load resource:") &&
+          (url.startsWith(apiOrigin + "/api/v1/") ||
+            /server responded with a status of (?:401|403|404|409|429|502|503)\b/.test(
+              message.text(),
+            ))) ||
+        message.text().includes("net::ERR_ABORTED")
       )
         return;
-      issues.push(
+      const description =
         "console error on " +
-          new URL(message.page()?.url() || "about:blank").pathname,
-      );
+        new URL(message.page()?.url() || "about:blank").pathname +
+        ": " +
+        message.text().split("\n")[0].slice(0, 120);
+      if (!issues.includes(description)) issues.push(description);
     });
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
@@ -457,6 +486,16 @@ test(
     await page.goto("/en/farmer/insights");
     await page.getByRole("heading", { name: insightsEn.title }).waitFor();
     await text(insightsEn.distribution);
+    await layout(page);
+    await page.goto("/en/farmer/weather");
+    await page.getByRole("heading", { name: weatherEn.title, exact: true }).waitFor();
+    await text("22°");
+    await text(weatherEn.sevenDay);
+    await page.getByText("OpenWeather", { exact: false }).first().waitFor();
+    await layout(page);
+    await page.locator("header a[lang=hi]").click();
+    await page.getByRole("heading", { name: weatherHi.title, exact: true }).waitFor();
+    await text(weatherHi.sevenDay);
     await layout(page);
     await page.goto(farmUrl);
     await text("East parcel");

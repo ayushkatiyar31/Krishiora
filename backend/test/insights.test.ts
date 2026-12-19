@@ -46,6 +46,26 @@ test("insights aggregate owned active data and enforce regular farmer access", {
   const second = await Farm.create({ userId: farmer.user._id, requestId: "two", name: "South", state: "UP", district: "Meerut", village: "Sardhana", ownershipType: "OWNED" });
   const alien = await Farm.create({ userId: foreign.user._id, requestId: "other", name: "Alien", state: "UP", district: "Meerut", village: "Sardhana", ownershipType: "OWNED" });
   const parcel = await LandParcel.create({ farmId: farm._id, name: "A", area: 2, unit: "ACRE" });
+  const weatherPath = `/api/v1/farms/${String(farm._id)}/weather?lang=hi`;
+  const weatherKey = process.env.OPENWEATHER_API_KEY;
+  delete process.env.OPENWEATHER_API_KEY;
+  try {
+    const unavailable = await fetch(`http://127.0.0.1:${address.port}${weatherPath}`, { headers: { origin, cookie: farmer.cookie } });
+    assert.equal(unavailable.status, 503);
+    assert.equal((await unavailable.json()).code, "WEATHER_PROVIDER_UNAVAILABLE");
+    assert.equal(unavailable.headers.get("cache-control"), "private, no-store");
+    const foreignWeather = await fetch(`http://127.0.0.1:${address.port}/api/v1/farms/${String(alien._id)}/weather`, { headers: { origin, cookie: farmer.cookie } });
+    assert.equal(foreignWeather.status, 404);
+    const retailerWeather = await fetch(`http://127.0.0.1:${address.port}${weatherPath}`, { headers: { origin, cookie: retailer.cookie } });
+    assert.equal(retailerWeather.status, 403);
+    const anonymousWeather = await fetch(`http://127.0.0.1:${address.port}${weatherPath}`, { headers: { origin } });
+    assert.equal(anonymousWeather.status, 401);
+    const invalidLanguage = await fetch(`http://127.0.0.1:${address.port}/api/v1/farms/${String(farm._id)}/weather?lang=fr`, { headers: { origin, cookie: farmer.cookie } });
+    assert.equal(invalidLanguage.status, 400);
+  } finally {
+    if (weatherKey === undefined) delete process.env.OPENWEATHER_API_KEY;
+    else process.env.OPENWEATHER_API_KEY = weatherKey;
+  }
   await LandParcel.create({ farmId: farm._id, name: "B", area: 3, unit: "BIGHA" });
   await LandParcel.create({ farmId: second._id, name: "C", area: 1, unit: "HECTARE" });
   await LandParcel.create({ farmId: alien._id, name: "Foreign", area: 100, unit: "HECTARE" });

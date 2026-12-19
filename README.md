@@ -27,12 +27,16 @@ For first-time setup in PowerShell, run `Copy-Item backend/.env.example backend/
 | MONGODB_URI | mongodb://127.0.0.1:27017/krishiora | MongoDB connection string including the application database name |
 | JWT_ACCESS_SECRET | Generate locally | Independent random 32-byte hex JWT signing key |
 | OTP_HMAC_SECRET | Generate separately | Independent random 32-byte hex OTP protection key |
+| OPENWEATHER_API_KEY | Optional; obtain from OpenWeather | Server-only One Call API v4 key; weather remains unavailable until configured |
+| WEATHER_REQUESTS_PER_HOUR | 60 | Persistent authenticated weather reads per user per hour (1–600) |
 
 Generate each key independently with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` in a private terminal. Add both to backend/.env even on upgrades. Keep SMS_PROVIDER=disabled. Tests inject a mock and use disposable MongoDB processes when mongod is on PATH. The normal server refuses OTP delivery until a commercial adapter is added. Set NODE_ENV=production and an HTTPS FRONTEND_ORIGIN for deployment. See the [authentication contract](docs/auth.openapi.json).
 
 Start MongoDB locally or configure an Atlas database before starting the API. See [database setup and index requirements](docs/DATABASE_DESIGN.md). If upgrading an existing backend/.env, add MONGODB_URI manually. The server checks the connection and unique phone index before listening. The frontend still works independently.
 
 The frontend runs locally without configuration. Before deployment, set `SITE_ORIGIN` to the actual public origin without a path or trailing slash for canonical, alternate and Open Graph URLs. See frontend/.env.example. Keep local environment files out of Git.
+
+Weather requires an OpenWeather account/API key subscribed to One Call. Add `OPENWEATHER_API_KEY` only to the backend environment; never expose it through frontend variables. The three current/hourly/daily requests on a cache miss each count against the shared daily allowance. OpenWeather currently provides the first 1,000 One Call calls per day at no charge and bills additional calls at the published per-call rate; configure the account's daily cap to control spending. See the current [official API documentation](https://openweathermap.org/api/one-call-4) and [pricing](https://openweathermap.org/price). Farm weather is served at `/{locale}/farmer/weather`.
 
 ## Development
 

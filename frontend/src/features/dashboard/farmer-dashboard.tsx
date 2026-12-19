@@ -1,6 +1,8 @@
 "use client";
 import { useProfile } from "./use-profile";
 import { FarmSummary } from "@/features/farms/summary";
+import { WeatherSummary } from "@/features/farms/weather";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -115,6 +117,7 @@ function Dashboard({
       ) : (
         <>
           <FarmSummary locale={locale} />
+          <WeatherSummary locale={locale} />
           <section
             id="overview"
             className="relative overflow-hidden rounded-panel bg-secondary"
@@ -200,8 +203,13 @@ function Dashboard({
                 className="flex flex-wrap items-center gap-2 rounded-control border border-border p-3"
               >
                 <Icon aria-hidden className="text-primary" />
-                {t(key)}
-                <Badge>{upcoming}</Badge>
+                {key === "weather" ? (
+                  <Link className="font-semibold text-primary underline-offset-4 hover:underline" href={"/" + locale + "/farmer/weather"}>
+                    {t(key)}
+                  </Link>
+                ) : (
+                  <>{t(key)}<Badge>{upcoming}</Badge></>
+                )}
               </li>
             ))}
           </ul>

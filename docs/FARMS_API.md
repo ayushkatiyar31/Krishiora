@@ -87,6 +87,17 @@ All responses use `Cache-Control: no-store`. POST and PUT require the exact conf
 | POST | `/{farmId}/parcels` | Create a parcel using `farmVersion`; 201 |
 | PUT | `/{farmId}/parcels/{parcelId}` | Replace a parcel using `version` and `farmVersion`; 200 |
 | POST | `/{farmId}/parcels/{parcelId}/archive` | Archive a parcel using `{version, farmVersion}`; 200 |
+| GET | `/{farmId}/weather?lang=hi|en` | Current conditions and available hourly/seven-day forecasts for an owned active farm; 200 |
+
+### Weather
+
+Weather is provided by the replaceable `WeatherProvider` interface in `modules/farms/weather.ts`; the current adapter uses OpenWeather One Call API v4. The API requires a server-only `OPENWEATHER_API_KEY`. It returns 503 `WEATHER_PROVIDER_UNAVAILABLE` when no key is configured, 422 `WEATHER_LOCATION_UNAVAILABLE` when the saved address cannot be resolved, and 502 `WEATHER_UNAVAILABLE` when provider data cannot be retrieved. It never substitutes sample values. The authenticated user is limited to 60 reads per hour by the existing persistent MongoDB rate-limit store.
+
+Provider selection was checked against OpenWeather's official [One Call v4 documentation](https://openweathermap.org/api/one-call-4), [geocoding documentation](https://openweathermap.org/api/geocoding-api) and [pricing/terms page](https://openweathermap.org/price) on 19 December 2026. One Call currently includes 1,000 calls/day at no charge and lists US$0.0015 per additional call; payment details support overage, and the account default daily cap is 2,000, which can be reduced to 1,000. The pricing page identifies commercial use as permitted with attribution under its listed ODbL license. This application links to OpenWeather attribution on the weather page. Recheck current pricing and applicable license terms before production launch.
+
+Only `lang=hi` or `lang=en` is accepted; it controls provider condition descriptions, not authorization. The farm must belong to the caller and be active. Saved farm coordinates take precedence. Otherwise, the server geocodes the saved village, district and state as an Indian location. The response marks `FARM_COORDINATES` or `DISTRICT` accuracy, returns provider source, provider observation time, retrieval/freshness timestamps and a stale flag. Weather data is cached for ten minutes in-process, geocoding for one day, and identical in-flight forecast requests are coalesced. When a refresh fails, expired cached data may be returned with `stale=true`; without cached data the API fails with a stable error. Each miss currently requests current, hourly and daily data (three metered provider calls). The cache is process-local and is not shared across API replicas.
+
+OpenWeather v4 hourly and daily endpoints return bounded records per response. The UI renders provider-returned rows only: up to 20 hourly records and up to seven daily records, which may be shorter if the provider omits data. Precipitation amount is null and shown as not reported when the provider has no measurement. Wind is metres/second and temperature is Celsius.
 
 Archival is the deletion operation. No physical delete endpoint, cascading deletion or restoration endpoint exists. An archived farm retains its parcels and blocks further farm/parcel writes. Archived parcels are excluded from totals. Use the ARCHIVED filter to read retained records.
 

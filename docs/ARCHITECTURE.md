@@ -4,6 +4,12 @@
 
 The farms router mounts `/insights` before its dynamic farm ID route. The existing regular farmer session, completed onboarding and farm permission guard apply. `modules/farms/insights.ts` validates only farm and season filters, selects owned active farm and parcel IDs, then runs bounded crop, activity and parcel-record aggregations. It does not load attachments or expose owner IDs. Regional areas and harvest units remain separate when no verified conversion is available. The localized Next.js insights page reuses the session store and dashboard layout. The farmer dashboard reads the same endpoint for a concise real-data summary.
 
+## Weather intelligence · Step 8.1
+
+The farms router exposes `GET /{farmId}/weather` behind the same regular-session, completed-onboarding and live farm-permission checks as farm records. Its handler validates the farm identifier and locale, enforces the persistent per-user weather read limit, and delegates ownership-scoped location lookup and forecast orchestration to `modules/farms/weather.ts`. A replaceable provider interface isolates the OpenWeather One Call v4 adapter. The API key is read only on the backend. Current, hourly and daily requests have seven-second abort timeouts; the service coalesces concurrent reads per rounded coordinate/language, caches successful responses for ten minutes, caches geocoding for one day, and can serve a previous response as explicitly stale after a provider outage. The cache is process-local. Farm GPS is preferred; otherwise only the owner's saved village/district/state is geocoded. No coordinates are accepted from the browser. Location accuracy, source, provider observation time and data freshness accompany returned data.
+
+The localized `/{locale}/farmer/weather` client uses the authenticated farm client and shared dashboard shell. The dashboard shows a small forecast summary and a working weather link. Neither page derives or predicts weather. Missing fields remain unavailable. No weather collection or new dependency is introduced. See [Farm API weather contract](FARMS_API.md).
+
 ## Crop cycles · Step 7.3
 
 The farms router registers crop routes before dynamic farm IDs and reuses the existing regular-session, farm permission, CSRF and transaction boundaries. Crop validation checks lifecycle, date and area rules. The farm repository checks the same capacity rules on parcel edits and prevents archiving active cultivation. The bilingual farmer crops page shares the dashboard shell, farm session client, reauthentication prompt and localized controls. Farm details and the farmer dashboard use scoped summary reads. See [API](FARMS_API.md) and [database design](DATABASE_DESIGN.md).
@@ -40,7 +46,7 @@ The dashboard requires a verified ACTIVE identity with completed onboarding, FAR
 
 - `GET /api/v1/onboarding/farmer` supplies the current farmer's profile, optional farm summary and edit version. The UI shows retry or missing-profile feedback when the read fails. Profile data stays in component memory keyed by user ID.
 - `?edit=1` reuses the farmer review form and requires the self-update permission. `PUT /api/v1/onboarding/farmer` sends a full versioned replacement with the existing CSRF header. Conflicts require reloading and reviewing the latest profile. Writes are never silently retried. See [OpenAPI](auth.openapi.json).
-- The shared dashboard layout places section links in a desktop sidebar or mobile bottom bar. The existing public service registry feeds nine informational disclosures. Weather, market prices and notifications have no data feeds yet.
+- The shared dashboard layout places section links in a desktop sidebar or mobile bottom bar. The existing public service registry feeds nine informational disclosures. Weather is available through Step 8.1; market prices and notifications still have no data feeds.
 
 The responsive Next.js client and Express REST service have separate npm lockfiles and build independently. Keep business logic in a modular monolith within the API. Introduce modules as their development steps arrive. Public homepage content remains available independently of optional account checks.
 
