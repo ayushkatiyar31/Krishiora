@@ -6,8 +6,10 @@ import { permissions } from "../authorization/policy.ts";
 import { AppError } from "../../utils/errors.ts";
 import { DataGovMandiProvider, type MarketDataProvider } from "./provider.ts";
 import { farmerMarketSummary, marketFilters, readMarketPrices } from "./market.service.ts";
+import type { RedisRuntime } from "../../config/redis.ts";
+import { RedisCircuitBreakers } from "../../config/circuit-breaker.ts";
 
-export function marketRoutes(origin: string, config: AuthConfig, injected?: MarketDataProvider) {
+export function marketRoutes(origin: string, config: AuthConfig, injected?: MarketDataProvider, redis?: RedisRuntime, breakers?: RedisCircuitBreakers) {
   const router = browserRouter(origin, [], ["/", "/summary"], [], true);
   const provider = injected ?? (config.dataGovApiKey ? new DataGovMandiProvider(config.dataGovApiKey) : undefined);
   router.use(requireAuth(config), requireCompletedOnboarding, requirePermission(permissions.manageFarms));
@@ -18,8 +20,8 @@ export function marketRoutes(origin: string, config: AuthConfig, injected?: Mark
   });
   router.get("/summary", async (req, res) => {
     if (Object.keys(req.query).length) throw new AppError("VALIDATION_FAILED");
-    res.json(await farmerMarketSummary(req.identity!.id, provider));
+    res.json(await farmerMarketSummary(req.identity!.id, provider, { cache: redis?.cache, scheduler: redis?.scheduler, breakers }));
   });
-  router.get("/", async (req, res) => res.json(await readMarketPrices(req.identity!.id, marketFilters(req.query), provider)));
+  router.get("/", async (req, res) => res.json(await readMarketPrices(req.identity!.id, marketFilters(req.query), provider, { cache: redis?.cache, scheduler: redis?.scheduler, breakers })));
   return router;
 }

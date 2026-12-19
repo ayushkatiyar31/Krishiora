@@ -7,12 +7,15 @@ import { CropCycle, CropMaster } from "../farms/crop.model.ts";
 import { FarmActivity } from "../farms/activity.model.ts";
 import { MandiPrice } from "../markets/market.model.ts";
 import { farmWeather, type WeatherProvider } from "../farms/weather.ts";
+import { cacheKeys, type JobScheduler } from "../../config/redis.ts";
+import type { RedisJsonCache } from "../../config/redis.ts";
+import type { RedisCircuitBreakers } from "../../config/circuit-breaker.ts";
 
 type Filter = { category?: "WEATHER" | "MARKET"; severity?: "INFO" | "WARNING" | "URGENT"; unread?: boolean };
 const indiaDate = (date: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 const cache = new Map<string, number>();
 
-async function generate(owner: string, config: AlertRuleConfig, weather?: WeatherProvider) {
+async function generate(owner: string, config: AlertRuleConfig, weather?: WeatherProvider, cache?: RedisJsonCache, breakers?: RedisCircuitBreakers) {
   const now = new Date();
   const ownerId = new Types.ObjectId(owner);
   const farms = await Farm.find({ userId: ownerId, status: "ACTIVE" }, "name state district").lean();
@@ -37,7 +40,7 @@ async function generate(owner: string, config: AlertRuleConfig, weather?: Weathe
       ids.push(String(item._id)); activityIdsByDate.set(item.scheduledDate, ids);
     }
     try {
-      const forecast = await farmWeather(owner, farmId, "en", weather);
+      const forecast = await farmWeather(owner, farmId, "en", weather, cache, breakers);
       candidates.push(...weatherCandidates({ ownerId: owner, farm: { id: farmId, name: farm.name, state: farm.state, district: farm.district }, forecast, cropCodes, cropNames, activityIdsByDate, config, now }));
     } catch (error) {
       // Unavailable weather is an expected source outage; never turn it into an alert.
@@ -67,16 +70,30 @@ async function generate(owner: string, config: AlertRuleConfig, weather?: Weathe
   }
 }
 
-export function createAlertService(config: AlertRuleConfig, weather?: WeatherProvider) {
+export function createAlertService(config: AlertRuleConfig, weather?: WeatherProvider, reliability?: { cache?: RedisJsonCache; breakers?: RedisCircuitBreakers; scheduler?: JobScheduler }) {
   return {
+    async refresh(owner: string, force = false) {
+      const load = async () => {
+        await generate(owner, config, weather, reliability?.cache, reliability?.breakers);
+        return { generatedAt: Date.now() };
+      };
+      if (reliability?.cache && !force) await reliability.cache.getOrLoad(cacheKeys.alerts(owner), 300, load);
+      else {
+        await load();
+        if (reliability?.cache) await reliability.cache.set(cacheKeys.alerts(owner), { generatedAt: Date.now() }, 300);
+      }
+    },
     async list(owner: string, filter: Filter) {
       try {
         const last = cache.get(owner) ?? 0;
-        if (Date.now() - last > 5 * 60_000) {
-          await generate(owner, config, weather);
+        const distributed = reliability?.cache ? await reliability.cache.get<{ generatedAt: number }>(cacheKeys.alerts(owner)) : undefined;
+        if (!distributed && Date.now() - last > 5 * 60_000) {
+          await this.refresh(owner);
           cache.set(owner, Date.now());
           if (cache.size > 10000) cache.delete(cache.keys().next().value!);
         }
+        const timeBucket = Math.floor(Date.now() / (5 * 60_000));
+        void reliability?.scheduler?.schedule("alerts.refresh", { ownerId: owner }, `alerts-${owner}-${timeBucket}`, 300_000).catch(() => undefined);
         const now = new Date();
         const base = { owner: new Types.ObjectId(owner), expiresAt: { $gt: now } };
         const query = { ...base, ...(filter.category ? { category: filter.category } : {}), ...(filter.severity ? { severity: filter.severity } : {}), ...(filter.unread ? { readAt: null } : {}) };

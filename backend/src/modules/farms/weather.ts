@@ -1,5 +1,8 @@
 import { AppError, databaseError } from "../../utils/errors.ts";
 import { Farm } from "./farm.model.ts";
+import { cacheKeys, type RedisJsonCache } from "../../config/redis.ts";
+import type { RedisCircuitBreakers } from "../../config/circuit-breaker.ts";
+import { createHash } from "node:crypto";
 
 export type WeatherLocation = { latitude: number; longitude: number; label: string; accuracy: "FARM_COORDINATES" | "DISTRICT" };
 export type WeatherData = {
@@ -84,44 +87,60 @@ export class OpenWeatherProvider implements WeatherProvider {
   }
 }
 
-export function createWeatherService(provider: WeatherProvider, now = () => Date.now()) {
+export function createWeatherService(provider: WeatherProvider, now = () => Date.now(), sharedCache?: RedisJsonCache, breakers?: RedisCircuitBreakers) {
   return async (farmId: string, farm: { name: string; village: string; district: string; state: string; latitude?: number | null; longitude?: number | null }, language: "hi" | "en" = "hi") => {
     let location: WeatherLocation;
     if (typeof farm.latitude === "number" && typeof farm.longitude === "number") {
       location = { latitude: farm.latitude, longitude: farm.longitude, label: `${farm.village}, ${farm.district}`, accuracy: "FARM_COORDINATES" };
     } else {
       const query = `${farm.village},${farm.district},${farm.state},IN`;
-      const cached = geocodes.get(query);
-      let found = cached && cached.expires > now() ? cached.value : undefined;
+      const geocodeKey = cacheKeys.geocode(createHash("sha256").update(query).digest("hex"));
+      const cached = sharedCache ? await sharedCache.get<{ latitude: number; longitude: number; label: string } | null>(geocodeKey) : undefined;
+      const local = geocodes.get(query);
+      let found = cached ?? (local && local.expires > now() ? local.value : undefined);
       if (!found) {
-        let request = pendingGeocodes.get(query);
-        if (!request) {
-          request = provider.geocode(query).finally(() => pendingGeocodes.delete(query));
-          pendingGeocodes.set(query, request);
+        const load = () => breakers ? breakers.run("weather", () => provider.geocode(query)) : provider.geocode(query);
+        if (sharedCache) found = (await sharedCache.getOrLoad(geocodeKey, 86400, load)) ?? undefined;
+        else {
+          let request = pendingGeocodes.get(query);
+          if (!request) {
+            request = load().finally(() => pendingGeocodes.delete(query));
+            pendingGeocodes.set(query, request);
+          }
+          found = (await request) ?? undefined;
         }
-        found = (await request) ?? undefined;
       }
       if (!found) throw new AppError("WEATHER_LOCATION_UNAVAILABLE");
-      if (!cached || cached.expires <= now()) {
+      if (sharedCache && !cached && found) await sharedCache.set(geocodeKey, found, 86400);
+      if (!local || local.expires <= now()) {
         if (geocodes.size >= 500) geocodes.delete(geocodes.keys().next().value!);
         geocodes.set(query, { value: found, expires: now() + 24 * 60 * 60_000 });
       }
       location = { ...found, accuracy: "DISTRICT" };
     }
     const key = `${language}:${location.latitude.toFixed(3)},${location.longitude.toFixed(3)}`;
+    const sharedKey = cacheKeys.weather(key);
+    const sharedExisting = sharedCache ? await sharedCache.get<WeatherResponse>(sharedKey) : undefined;
     const existing = cache.get(key);
     const decorate = (value: WeatherResponse) => ({ ...value, location: { ...value.location, farmId, farmName: farm.name } });
+    if (sharedExisting) return decorate(sharedExisting);
     if (existing && existing.expires > now()) return decorate(existing.value);
     const inflight = pending.get(key);
     if (inflight) return decorate(await inflight);
-    const task = provider.forecast(location, language).then((data) => {
+    const load = async () => {
+      const data = await (breakers ? breakers.run("weather", () => provider.forecast(location, language)) : provider.forecast(location, language));
       const fetched = now();
       const value: WeatherResponse = { ...data, location: { farmId, farmName: farm.name, label: location.label, accuracy: location.accuracy }, source: "OpenWeather", fetchedAt: new Date(fetched).toISOString(), freshUntil: new Date(fetched + TTL).toISOString(), stale: false };
       if (cache.size >= 500 && !cache.has(key)) cache.delete(cache.keys().next().value!);
       cache.set(key, { value, expires: fetched + TTL });
+      const sharedValue = { ...value, location: { ...value.location, farmId: "", farmName: "" } };
+      if (sharedCache) await sharedCache.set(sharedKey, sharedValue, 600);
+      if (sharedCache) await sharedCache.set(`${sharedKey}:stale`, sharedValue, 3600);
       return value;
-    }).catch((error: unknown) => {
-      if (existing) return { ...existing.value, location: { ...existing.value.location, farmId, farmName: farm.name }, stale: true };
+    };
+    const task = (sharedCache ? sharedCache.getOrLoad(sharedKey, 600, load) : load()).catch(async (error: unknown) => {
+      const stale = sharedCache ? await sharedCache.get<WeatherResponse>(`${sharedKey}:stale`) : existing?.value;
+      if (stale) return { ...stale, location: { ...stale.location, farmId, farmName: farm.name }, stale: true };
       throw error instanceof AppError ? error : new AppError("WEATHER_UNAVAILABLE");
     }).finally(() => pending.delete(key));
     pending.set(key, task);
@@ -129,17 +148,17 @@ export function createWeatherService(provider: WeatherProvider, now = () => Date
   };
 }
 
-export async function farmWeather(userId: string, farmId: string, language: "hi" | "en", injected?: WeatherProvider) {
+export async function farmWeather(userId: string, farmId: string, language: "hi" | "en", injected?: WeatherProvider, sharedCache?: RedisJsonCache, breakers?: RedisCircuitBreakers) {
   let farm: { name: string; village: string; district: string; state: string; latitude?: number | null; longitude?: number | null } | null;
   try {
     farm = await Farm.findOne({ _id: farmId, userId, status: "ACTIVE" }, "name village district state latitude longitude").lean();
   } catch (error) { throw databaseError(error); }
   if (!farm) throw new AppError("FARM_NOT_FOUND");
   try {
-    if (injected) return await createWeatherService(injected)(farmId, farm, language);
+    if (injected) return await createWeatherService(injected, undefined, sharedCache, breakers)(farmId, farm, language);
     const key = process.env.OPENWEATHER_API_KEY;
     if (!key || !/^[A-Za-z0-9_-]{20,128}$/.test(key)) throw new AppError("WEATHER_PROVIDER_UNAVAILABLE");
-    return await createWeatherService(new OpenWeatherProvider(key))(farmId, farm, language);
+    return await createWeatherService(new OpenWeatherProvider(key), undefined, sharedCache, breakers)(farmId, farm, language);
   } catch (error) {
     if (error instanceof AppError) throw error;
     throw new AppError("WEATHER_UNAVAILABLE");

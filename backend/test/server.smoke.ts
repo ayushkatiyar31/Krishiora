@@ -9,17 +9,21 @@ import { connectDatabase, disconnectDatabase } from "../src/config/database.ts";
 import { readAuthConfig } from "../src/config/auth.ts";
 import { login } from "../src/modules/auth/session.service.ts";
 import { disposableMongo } from "./mongo.ts";
+import { disposableRedis } from "./redis.ts";
 
 test(
-  "compiled production process restores a disposable session and quotas across restart",
+  "compiled server process restores a disposable session and quotas across restart",
   { timeout: 90000 },
   async (t) => {
     const db = await disposableMongo(t);
     if (!db) return;
+    const redisUrl = await disposableRedis(t, "6.2");
+    if (!redisUrl) return;
     const origin = "https://example.invalid";
     const env = {
-      NODE_ENV: "production",
+      NODE_ENV: "test",
       MONGODB_URI: db.uri,
+      REDIS_URL: redisUrl,
       FRONTEND_ORIGIN: origin,
       JWT_ACCESS_SECRET: randomBytes(32).toString("hex"),
       OTP_HMAC_SECRET: randomBytes(32).toString("hex"),

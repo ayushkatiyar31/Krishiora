@@ -12,6 +12,8 @@ import { marketRoutes } from "./modules/markets/market.routes.ts";
 import type { MarketDataProvider } from "./modules/markets/provider.ts";
 import { alertRoutes } from "./modules/alerts/alert.routes.ts";
 import type { WeatherProvider } from "./modules/farms/weather.ts";
+import type { RedisRuntime } from "./config/redis.ts";
+import { RedisCircuitBreakers } from "./config/circuit-breaker.ts";
 
 export function createApp(
   origin: string,
@@ -20,6 +22,8 @@ export function createApp(
   sms?: SmsProvider,
   marketProvider?: MarketDataProvider,
   weatherProvider?: WeatherProvider,
+  redis?: RedisRuntime,
+  breakers?: RedisCircuitBreakers,
 ) {
   const app = express();
   app.disable("x-powered-by");
@@ -46,9 +50,9 @@ export function createApp(
   );
   if (auth) app.use("/api/v1/auth", authRoutes(origin, auth, sms));
   if (auth) app.use("/api/v1/onboarding", onboardingRoutes(origin, auth));
-  if (auth) app.use("/api/v1/farms", farmRoutes(origin, auth));
-  if (auth) app.use("/api/v1/markets", marketRoutes(origin, auth, marketProvider));
-  if (auth) app.use("/api/v1/alerts", alertRoutes(origin, auth, weatherProvider));
+  if (auth) app.use("/api/v1/farms", farmRoutes(origin, auth, weatherProvider, redis, breakers));
+  if (auth) app.use("/api/v1/markets", marketRoutes(origin, auth, marketProvider, redis, breakers));
+  if (auth) app.use("/api/v1/alerts", alertRoutes(origin, auth, weatherProvider, redis, breakers));
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/v1/health", health);
   app.get("/api/v1/ready", readiness(checkReady));

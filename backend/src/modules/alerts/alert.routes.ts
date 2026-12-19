@@ -6,6 +6,8 @@ import { limit } from "../auth/security.ts";
 import { permissions } from "../authorization/policy.ts";
 import type { WeatherProvider } from "../farms/weather.ts";
 import { createAlertService } from "./alert.service.ts";
+import type { RedisRuntime } from "../../config/redis.ts";
+import { RedisCircuitBreakers } from "../../config/circuit-breaker.ts";
 
 function filters(query: Record<string, unknown>) {
   const allowed = ["category", "severity", "unread"];
@@ -16,9 +18,9 @@ function filters(query: Record<string, unknown>) {
   return { category: query.category as "WEATHER" | "MARKET" | undefined, severity: query.severity as "INFO" | "WARNING" | "URGENT" | undefined, unread: query.unread === "true" };
 }
 
-export function alertRoutes(origin: string, config: AuthConfig, weather?: WeatherProvider) {
+export function alertRoutes(origin: string, config: AuthConfig, weather?: WeatherProvider, redis?: RedisRuntime, breakers?: RedisCircuitBreakers) {
   const router = browserRouter(origin, [], ["/"], ["/:id/read"]);
-  const alerts = createAlertService(config.alertRules, weather);
+  const alerts = createAlertService(config.alertRules, weather, { cache: redis?.cache, scheduler: redis?.scheduler, breakers });
   router.use(requireAuth(config), requireCompletedOnboarding, requirePermission(permissions.manageFarms));
   router.use(async (req, _res, next) => {
     if (!(req.method === "GET" || req.method === "HEAD" || req.method === "PUT")) throw new AppError("METHOD_NOT_ALLOWED");

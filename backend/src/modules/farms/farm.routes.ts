@@ -4,7 +4,9 @@ import { registerActivities } from "./activity.routes.ts";
 import { registerCrops } from "./crop.routes.ts";
 import { registerRecords } from "./records.routes.ts";
 import { farmInsights, insightFilters } from "./insights.ts";
-import { farmWeather } from "./weather.ts";
+import { farmWeather, type WeatherProvider } from "./weather.ts";
+import type { RedisRuntime } from "../../config/redis.ts";
+import { RedisCircuitBreakers } from "../../config/circuit-breaker.ts";
 import { browserRouter, requireAuth } from "../auth/auth.routes.ts";
 import {
   requirePermission,
@@ -29,7 +31,7 @@ import {
   updateFarm,
 } from "./farm.repository.ts";
 
-export function farmRoutes(origin: string, c: AuthConfig) {
+export function farmRoutes(origin: string, c: AuthConfig, weatherProvider?: WeatherProvider, redis?: RedisRuntime, breakers?: RedisCircuitBreakers) {
   const router = browserRouter(origin, [], [], [], true);
   router.use(
     requireAuth(c),
@@ -55,7 +57,7 @@ export function farmRoutes(origin: string, c: AuthConfig) {
     if (Object.keys(req.query).some((key) => key !== "lang") || (req.query.lang !== undefined && req.query.lang !== "hi" && req.query.lang !== "en"))
       throw new AppError("VALIDATION_FAILED");
     res.set("Cache-Control", "private, no-store");
-    res.json(await farmWeather(req.identity!.id, id(req.params.id), req.query.lang === "en" ? "en" : "hi"));
+    res.json(await farmWeather(req.identity!.id, id(req.params.id), req.query.lang === "en" ? "en" : "hi", weatherProvider, redis?.cache, breakers));
   });
   router.get("/", async (req, res) => {
     res.json(await listFarms(req.identity!.id, listing(req.query)));

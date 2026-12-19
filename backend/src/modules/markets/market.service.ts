@@ -5,6 +5,8 @@ import { FarmerProfile } from "../onboarding/farmer.model.ts";
 import { CropCycle, CropMaster } from "../farms/crop.model.ts";
 import { MandiPrice } from "./market.model.ts";
 import type { MarketDataProvider, MarketQuery, ProviderPrice } from "./provider.ts";
+import { cacheKeys, type JobScheduler, type RedisJsonCache } from "../../config/redis.ts";
+import type { RedisCircuitBreakers } from "../../config/circuit-breaker.ts";
 
 const cache = new Map<string, { until: number; retrievedAt: string }>();
 const inflight = new Map<string, Promise<string>>();
@@ -40,21 +42,29 @@ export function marketFilters(query: Record<string, unknown>) {
 function providerKey(q: MarketQuery) { return JSON.stringify([q.state, q.district, q.mandi, q.commodity, q.variety]); }
 function priceId(row: ProviderPrice) { return createHash("sha256").update([row.source, row.state.toLocaleLowerCase(), row.district.toLocaleLowerCase(), row.mandi.toLocaleLowerCase(), row.commodity.toLocaleLowerCase(), row.variety.toLocaleLowerCase(), row.grade?.toLocaleLowerCase() ?? "", row.reportingDate, row.unit].join("\u001f")).digest("hex"); }
 
-async function ingest(provider: MarketDataProvider, q: MarketQuery): Promise<{ retrievedAt: string; reused: boolean }> {
+async function ingest(provider: MarketDataProvider, q: MarketQuery, sharedCache?: RedisJsonCache, breakers?: RedisCircuitBreakers): Promise<{ retrievedAt: string; reused: boolean }> {
   const key = providerKey(q), current = cache.get(key);
+  const sharedKey = cacheKeys.market(createHash("sha256").update(key).digest("hex"));
+  const sharedCurrent = sharedCache ? await sharedCache.get<{ retrievedAt: string }>(sharedKey) : undefined;
+  if (sharedCurrent) return { ...sharedCurrent, reused: true };
   if (current && current.until > Date.now()) return { retrievedAt: current.retrievedAt, reused: true };
   let work = inflight.get(key);
   if (!work) {
-    work = (async () => {
-      const batch = await provider.fetch(q);
+    const load = async () => {
+      const batch = await (breakers ? breakers.run("market", () => provider.fetch(q)) : provider.fetch(q));
       if (batch.records.length) await MandiPrice.bulkWrite(batch.records.map((row) => ({ updateOne: { filter: { _id: priceId(row) }, update: { $set: { ...row, ingestedAt: new Date(batch.retrievedAt) } }, upsert: true } })), { ordered: false });
       cache.set(key, { until: Date.now() + TTL, retrievedAt: batch.retrievedAt });
       if (cache.size > 500) cache.delete(cache.keys().next().value!);
       return batch.retrievedAt;
-    })().finally(() => inflight.delete(key));
+    };
+    work = (sharedCache ? sharedCache.getOrLoad(sharedKey, 600, load) : load()).finally(() => inflight.delete(key));
     inflight.set(key, work);
   }
   return { retrievedAt: await work, reused: false };
+}
+
+export async function refreshMarketPrices(provider: MarketDataProvider, query: MarketQuery, sharedCache?: RedisJsonCache, breakers?: RedisCircuitBreakers) {
+  return ingest(provider, query, sharedCache, breakers);
 }
 
 function mongoFilter(q: MarketQuery) {
@@ -71,14 +81,22 @@ async function farmerCrops(owner: string) {
   return [...new Set([...(profile?.majorCrops ?? []), ...masters.flatMap((item) => [item.en, item.hi])])].filter((value) => value.length > 2);
 }
 
-export async function readMarketPrices(owner: string, query: ReturnType<typeof marketFilters>, provider?: MarketDataProvider) {
+export async function readMarketPrices(owner: string, query: ReturnType<typeof marketFilters>, provider?: MarketDataProvider, reliability?: { cache?: RedisJsonCache; breakers?: RedisCircuitBreakers; scheduler?: JobScheduler }) {
   const profileLocation = await FarmerProfile.findOne({ userId: new Types.ObjectId(owner) }, "state district").lean();
   const effective = !query.state && !query.district && profileLocation
     ? { ...query, state: profileLocation.state, district: profileLocation.district }
     : query;
   let refresh: { retrievedAt: string; reused: boolean } | undefined;
   let providerFailed = !provider;
-  if (provider) try { refresh = await ingest(provider, effective); providerFailed = false; } catch { providerFailed = true; }
+  if (provider) try {
+    refresh = await ingest(provider, effective, reliability?.cache, reliability?.breakers);
+    providerFailed = false;
+  } catch {
+    providerFailed = true;
+    const timeBucket = Math.floor(Date.now() / (5 * 60_000));
+    const dedupeKey = createHash("sha256").update(providerKey(effective)).digest("hex");
+    void reliability?.scheduler?.schedule("market.refresh", { query: { state: effective.state, district: effective.district, mandi: effective.mandi, commodity: effective.commodity, variety: effective.variety } }, `market-${dedupeKey}-${timeBucket}`).catch(() => undefined);
+  }
   try {
     const filter = mongoFilter(effective);
     const total = await MandiPrice.countDocuments(filter);
@@ -108,11 +126,11 @@ export async function readMarketPrices(owner: string, query: ReturnType<typeof m
   } catch (error) { throw databaseError(error); }
 }
 
-export async function farmerMarketSummary(owner: string, provider?: MarketDataProvider) {
+export async function farmerMarketSummary(owner: string, provider?: MarketDataProvider, reliability?: { cache?: RedisJsonCache; breakers?: RedisCircuitBreakers; scheduler?: JobScheduler }) {
   const profile = await FarmerProfile.findOne({ userId: new Types.ObjectId(owner) }, "state district majorCrops").lean();
   if (!profile) return { items: [], sourceStatus: "UNAVAILABLE", stale: true };
   const filters = marketFilters({ state: profile.state, district: profile.district, page: "1", pageSize: "50" });
-  const response = await readMarketPrices(owner, filters, provider);
+  const response = await readMarketPrices(owner, filters, provider, reliability);
   const rows = response.items.filter((row) => row.matchesFarmerCrop);
   return { ...response, items: (rows.length ? rows : response.items).slice(0, 5), prioritization: rows.length ? "REGISTERED_CROPS" : "LOCAL_MARKET" };
 }

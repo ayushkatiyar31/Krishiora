@@ -10,11 +10,17 @@ import {
   requireDatabase,
 } from "./config/database.ts";
 import { AppError } from "./utils/errors.ts";
+import { readRedisConfig, createRedisRuntime } from "./config/redis.ts";
+import { RedisCircuitBreakers } from "./config/circuit-breaker.ts";
+import { DataGovMandiProvider } from "./modules/markets/provider.ts";
+import { OpenWeatherProvider } from "./modules/farms/weather.ts";
+import { refreshMarketPrices } from "./modules/markets/market.service.ts";
+import { createAlertService } from "./modules/alerts/alert.service.ts";
 
 async function start() {
   let config;
   try {
-    config = { ...readConfig(process.env), auth: readAuthConfig(process.env) };
+    config = { ...readConfig(process.env), auth: readAuthConfig(process.env), redis: readRedisConfig(process.env) };
   } catch (error) {
     console.error(
       error instanceof Error ? error.message : "Invalid server configuration",
@@ -23,12 +29,22 @@ async function start() {
     return;
   }
   const { port, origin, mongoUri } = config;
+  const redis = createRedisRuntime(config.redis);
+  const breakers = new RedisCircuitBreakers(redis.redis);
+  const marketProvider = config.auth.dataGovApiKey ? new DataGovMandiProvider(config.auth.dataGovApiKey) : undefined;
+  const weatherKey = process.env.OPENWEATHER_API_KEY;
+  const weatherProvider = weatherKey && /^[A-Za-z0-9_-]{20,128}$/.test(weatherKey) ? new OpenWeatherProvider(weatherKey) : undefined;
   let stopping = false;
   const server = createServer(
     createApp(
       origin,
-      async () => !stopping && (await isDatabaseReady()),
+      async () => !stopping && (await isDatabaseReady()) && (await redis.healthy()),
       config.auth,
+      undefined,
+      marketProvider,
+      weatherProvider,
+      redis,
+      breakers,
     ),
   );
 
@@ -42,6 +58,12 @@ async function start() {
       clearTimeout(timer);
     }
     try {
+      await redis.close();
+    } catch {
+      console.error("Redis shutdown failed");
+      process.exitCode = 1;
+    }
+    try {
       await disconnectDatabase();
     } catch {
       console.error("Database shutdown failed");
@@ -50,8 +72,19 @@ async function start() {
   }
 
   try {
+    await redis.initialize();
     await connectDatabase(mongoUri);
     await requireDatabase();
+    await redis.startWorker({
+      "market.refresh": async ({ query }) => {
+        if (!marketProvider) throw new Error("MARKET_PROVIDER_UNAVAILABLE");
+        await refreshMarketPrices(marketProvider, query, redis.cache, breakers);
+      },
+      "alerts.refresh": async ({ ownerId }) => {
+        await createAlertService(config.auth.alertRules, weatherProvider, { cache: redis.cache, scheduler: redis.scheduler, breakers }).refresh(ownerId, true);
+      },
+    });
+    if (!(await redis.healthy())) throw new AppError("REDIS_UNAVAILABLE");
     server.listen(port);
     await once(server, "listening");
     console.info(`Krishiora API listening on port ${port}`);

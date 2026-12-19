@@ -16,7 +16,9 @@ import { defaultAlertConfig, marketCandidates, readAlertConfig, weatherCandidate
 import type { WeatherData, WeatherProvider } from "../src/modules/farms/weather.ts";
 import { disposableMongo } from "./mongo.ts";
 
-const now = new Date("2026-12-19T08:00:00.000Z");
+// Keep integration fixtures current so rule expiry and freshness checks remain
+// meaningful when the suite is run in a later development environment.
+const now = new Date();
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 const forecast: WeatherData = {
   current: { at: now.toISOString(), temperatureC: 28, humidityPercent: 50, windSpeedMs: 4, description: "clear", precipitationMm: null },
