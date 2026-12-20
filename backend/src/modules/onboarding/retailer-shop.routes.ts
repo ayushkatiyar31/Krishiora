@@ -9,10 +9,9 @@ import { limit } from "../auth/security.ts";
 import { RetailerProfile } from "./retailer.model.ts";
 import { RetailerShop, RetailerShopAudit } from "./retailer-shop.model.ts";
 import { RetailerVerification } from "./retailer-verification.model.ts";
-import { businesses, products } from "./retailer.validation.ts";
+import { businesses, products, serviceCategories } from "./retailer.validation.ts";
 
 const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
-const serviceCategories = ["SEEDS", "FERTILISERS", "CROP_PROTECTION", "TOOLS", "IRRIGATION", "PLANTS", "ANIMAL_FEED", "OTHER", "CONSULTATION", "DELIVERY"];
 const availabilities = ["AVAILABLE", "LIMITED", "UNAVAILABLE"];
 const sensitiveKeys = ["shopName", "businessCategory", "contactNumber", "state", "district", "villageCity", "pinCode", "address", "productCategories", "registrationNumber", "licenceNumber"];
 
@@ -60,7 +59,7 @@ function parse(body: unknown) {
     if (typeof open !== "string" || typeof close !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(open) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(close) || close <= open) invalid();
     return { day: validDay, open, close, closed: false };
   });
-  if (!Array.isArray(p.serviceCategories) || p.serviceCategories.length > serviceCategories.length || new Set(p.serviceCategories).size !== p.serviceCategories.length || p.serviceCategories.some((v) => typeof v !== "string" || !serviceCategories.includes(v))) invalid();
+  if (!Array.isArray(p.serviceCategories) || p.serviceCategories.length > serviceCategories.length || new Set(p.serviceCategories).size !== p.serviceCategories.length || p.serviceCategories.some((v) => typeof v !== "string" || !serviceCategories.includes(v as (typeof serviceCategories)[number]))) invalid();
   if (typeof p.availability !== "string" || !availabilities.includes(p.availability)) invalid();
   if (typeof p.publicVisible !== "boolean") invalid();
   if (typeof p.shopName !== "string" || typeof p.businessCategory !== "string" || typeof p.contactNumber !== "string" || typeof p.state !== "string" || typeof p.district !== "string" || typeof p.villageCity !== "string" || typeof p.pinCode !== "string" || typeof p.address !== "string" || !Array.isArray(p.productCategories)) invalid();
@@ -89,7 +88,7 @@ function parse(body: unknown) {
 }
 
 export function retailerShopRoutes(origin: string, c: AuthConfig) {
-  const router = browserRouter(origin, ["/retailer/shop"], ["/retailer/shop"], ["/retailer/shop"], true);
+  const router = browserRouter(origin, ["/retailer/shop", "/retailer/shop/location"], ["/retailer/shop"], ["/retailer/shop", "/retailer/shop/location"], true);
   router.use(express.json({ limit: "16kb", inflate: false }));
   const read: RequestHandler = async (req, res) => {
     const userId = new Types.ObjectId(req.identity!.id);
@@ -119,8 +118,9 @@ export function retailerShopRoutes(origin: string, c: AuthConfig) {
         serviceCategories: shop.serviceCategories,
         availability: shop.availability,
         publicVisible: shop.publicVisible,
+        location: shop.location ? { latitude: shop.location.coordinates[1], longitude: shop.location.coordinates[0] } : null,
         shopVersion: shop.version,
-      } : { openingHours: [], serviceCategories: [], availability: "AVAILABLE", publicVisible: false, shopVersion: 1 },
+      } : { openingHours: [], serviceCategories: [], availability: "AVAILABLE", publicVisible: false, location: null, shopVersion: 1 },
     });
   };
   router.get("/retailer/shop", requireAuth(c), requirePermission(permissions.readRetailer), read);
@@ -180,6 +180,33 @@ export function retailerShopRoutes(origin: string, c: AuthConfig) {
     } finally {
       await session.endSession();
     }
+  });
+  router.put("/retailer/shop/location", requireAuth(c), requirePermission(permissions.updateRetailer), async (req, res) => {
+    const userId = new Types.ObjectId(req.identity!.id);
+    await limit(c, "retailer-shop-location", String(userId), 20);
+    const body = req.body as unknown;
+    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((key) => !["latitude", "longitude", "shopVersion"].includes(key))) invalid();
+    const value = body as Record<string, unknown>;
+    if (!Number.isSafeInteger(value.shopVersion) || Number(value.shopVersion) < 1 || typeof value.latitude !== "number" || typeof value.longitude !== "number" || !Number.isFinite(value.latitude) || !Number.isFinite(value.longitude) || Math.abs(value.latitude) > 90 || Math.abs(value.longitude) > 180) invalid();
+    const session = await mongoose.startSession();
+    try {
+      let version = 0;
+      await session.withTransaction(async () => {
+        let shop = await RetailerShop.findOne({ userId }).session(session).exec();
+        if (!shop) {
+          if (Number(value.shopVersion) !== 1) throw new AppError("RETAILER_SHOP_CONFLICT");
+          shop = new RetailerShop({ userId, version: 1 });
+          await shop.save({ session });
+        } else if (shop.version !== Number(value.shopVersion)) throw new AppError("RETAILER_SHOP_CONFLICT");
+        shop.location = { type: "Point", coordinates: [value.longitude as number, value.latitude as number] };
+        shop.publicVisible = false;
+        shop.version += 1;
+        await shop.save({ session });
+        version = shop.version;
+        await RetailerShopAudit.create([{ userId, event: "RETAILER_LOCATION_UPDATED" }], { session });
+      });
+      res.json({ shopVersion: version, publicVisible: false });
+    } finally { await session.endSession(); }
   });
   return router;
 }

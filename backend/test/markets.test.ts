@@ -12,7 +12,8 @@ import { MandiPrice } from "../src/modules/markets/market.model.ts";
 import { DataGovMandiProvider, normalizeDataGovRecord, type MarketDataProvider, type ProviderBatch, type ProviderPrice } from "../src/modules/markets/provider.ts";
 import { disposableMongo } from "./mongo.ts";
 
-const row = (values: Partial<ProviderPrice> = {}): ProviderPrice => ({ commodity: "Wheat", variety: "Common", state: "Uttar Pradesh", district: "Meerut", mandi: "Sardhana", minimumPrice: 2100, maximumPrice: 2400, modalPrice: 2250, unit: "INR/QUINTAL", reportingDate: "2026-12-18", source: "data.gov.in (AGMARKNET)", ...values });
+const indiaToday = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+const row = (values: Partial<ProviderPrice> = {}): ProviderPrice => ({ commodity: "Wheat", variety: "Common", state: "Uttar Pradesh", district: "Meerut", mandi: "Sardhana", minimumPrice: 2100, maximumPrice: 2400, modalPrice: 2250, unit: "INR/QUINTAL", reportingDate: indiaToday, source: "data.gov.in (AGMARKNET)", ...values });
 
 test("data.gov.in rows normalize safely and malformed prices are rejected", () => {
   const normalized = normalizeDataGovRecord({ state: " UP ", district: " Meerut ", market: "Sardhana", commodity: "Wheat", variety: "Common", grade: "FAQ", arrival_date: "18/12/2026", min_price: "2100", max_price: "2400", modal_price: "2250" });

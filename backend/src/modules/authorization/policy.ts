@@ -15,6 +15,7 @@ export const permissions = {
   selectRole: "onboarding:select-role:self",
   readAccount: "account:read:self",
   revokeSessions: "sessions:revoke:self",
+  discoverVerifiedShops: "shops:discover:verified",
 } as const;
 export type Permission = (typeof permissions)[keyof typeof permissions];
 const self = [permissions.readAccount, permissions.revokeSessions] as const;
@@ -67,6 +68,7 @@ export function effectivePermissions(
         permissions.readFarmer,
         permissions.updateFarmer,
         permissions.manageFarms,
+        permissions.discoverVerifiedShops,
       ];
   }
   if (

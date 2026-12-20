@@ -61,6 +61,7 @@ export function readAuthConfig(env: NodeJS.ProcessEnv) {
     requests: number("OTP_MAX_REQUESTS_PER_HOUR", 5, 100),
     weatherRequests: number("WEATHER_REQUESTS_PER_HOUR", 60, 600),
     marketRequests: number("MARKET_REQUESTS_PER_HOUR", 60, 600),
+    nearbyShopRequests: number("NEARBY_SHOP_REQUESTS_PER_HOUR", 60, 300),
     alertRequests: alertRules.requestsPerHour,
     alertRules,
     dataGovApiKey,

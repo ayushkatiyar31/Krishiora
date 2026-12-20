@@ -18,6 +18,7 @@ export const products = [
   "ANIMAL_FEED",
   "OTHER",
 ] as const;
+export const serviceCategories = ["SEEDS", "FERTILISERS", "CROP_PROTECTION", "TOOLS", "IRRIGATION", "PLANTS", "ANIMAL_FEED", "OTHER", "CONSULTATION", "DELIVERY"] as const;
 function invalid(): never {
   throw new AppError("INVALID_RETAILER_PROFILE");
 }

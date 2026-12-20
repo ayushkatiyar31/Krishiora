@@ -10,6 +10,18 @@ const hour = new Schema(
   { _id: false },
 );
 
+const point = new Schema(
+  {
+    type: { type: String, enum: ["Point"], required: true },
+    coordinates: {
+      type: [Number],
+      required: true,
+      validate: (value: number[]) => value.length === 2 && value.every(Number.isFinite) && value[0]! >= -180 && value[0]! <= 180 && value[1]! >= -90 && value[1]! <= 90,
+    },
+  },
+  { _id: false },
+);
+
 const shopSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true, unique: true, immutable: true },
@@ -20,17 +32,21 @@ const shopSchema = new Schema(
     },
     availability: { type: String, enum: ["AVAILABLE", "LIMITED", "UNAVAILABLE"], default: "AVAILABLE" },
     publicVisible: { type: Boolean, default: false },
+    location: { type: point, default: null },
     version: { type: Number, min: 1, required: true, default: 1 },
   },
   { strict: "throw", versionKey: false, autoIndex: false, autoCreate: false, timestamps: true },
 );
+
+shopSchema.index({ location: "2dsphere" }, { name: "location_2dsphere" });
+shopSchema.index({ publicVisible: 1, serviceCategories: 1 });
 
 export const RetailerShop = model("RetailerShop", shopSchema);
 
 const auditSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
-    event: { type: String, enum: ["RETAILER_SHOP_UPDATED", "RETAILER_SHOP_VISIBILITY_CHANGED", "RETAILER_SHOP_REVERIFICATION_TRIGGERED"], required: true },
+    event: { type: String, enum: ["RETAILER_SHOP_UPDATED", "RETAILER_SHOP_VISIBILITY_CHANGED", "RETAILER_SHOP_REVERIFICATION_TRIGGERED", "RETAILER_LOCATION_UPDATED"], required: true },
     at: { type: Date, required: true, default: Date.now },
   },
   { strict: "throw", versionKey: false, autoIndex: false, autoCreate: false },
