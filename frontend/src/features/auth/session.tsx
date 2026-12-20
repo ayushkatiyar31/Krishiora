@@ -54,6 +54,18 @@ function mark(value: string) {
 function exclusive<T>(work: () => Promise<T>) {
   return navigator.locks ? navigator.locks.request(key, work) : work();
 }
+function boundedExclusive<T>(work: () => Promise<T>) {
+  if (!navigator.locks) return work();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    navigator.locks.request(key, work),
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new AuthError("SESSION_LOCK_TIMEOUT")), 5000);
+    }),
+  ]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
 const unauthorized = (e: unknown) => e instanceof AuthError && e.status === 401;
 function failure(e: unknown): State {
   if (e instanceof AuthError && e.status === 403)
@@ -96,7 +108,7 @@ function session(origin: string) {
     // before deciding whether that marker represents a lost response.
     if (!navigator.locks || id !== version || !hint() || hint() === "out")
       return;
-    return exclusive(async () => {
+    return boundedExclusive(async () => {
       if (id !== version || hint() === "out") return;
       try {
         return await api.me();

@@ -24,7 +24,7 @@ export function RetailerShopManagement(props: Props) {
 
 function Shop({ locale, language }: Props & { user: Identity }) {
   const t = useTranslations("auth");
-  const { store } = useSession(true);
+  const { store } = useSession();
   const [data, setData] = useState<RetailerShop | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
