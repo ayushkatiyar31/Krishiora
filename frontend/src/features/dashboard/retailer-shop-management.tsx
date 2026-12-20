@@ -60,7 +60,7 @@ function Shop({ locale, language }: Props & { user: Identity }) {
       { href: root + "/dashboard", label: t("shopDashboard"), icon: Store },
       { href: root + "/management", label: t("shopManagement"), icon: Settings },
     ]}>
-      <main className="grid gap-6">
+      <div className="grid gap-6">
         <header><h1 className="page-title">{t("shopManagement")}</h1><p className="secondary-copy mt-2">{t("shopManagementIntro")}</p></header>
         {error && <p role="alert" className="text-error">{error}</p>}
         <form onSubmit={submit} className="grid gap-5 rounded-panel border border-border bg-card p-5 sm:p-6">
@@ -101,7 +101,7 @@ function Shop({ locale, language }: Props & { user: Identity }) {
           <p className="caption">{t("sensitiveChangeNote")}</p>
           <Button type="submit" loading={busy} mobileFull>{t("saveShop")}</Button>
         </form>
-      </main>
+      </div>
     </DashboardLayout>
   );
 }

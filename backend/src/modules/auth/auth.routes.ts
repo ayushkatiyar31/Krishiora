@@ -75,13 +75,25 @@ export function browserRouter(
   deferParsing = false,
 ) {
   const router = Router();
-  const postPaths = new Set(posts);
   router.use((req, res, next) => {
     res.set("Cache-Control", "no-store");
     const path = req.path.toLowerCase().replace(/\/$/, "");
+    const matches = (patterns: string[]) =>
+      patterns.some((pattern) => {
+        if (!pattern.includes(":")) return pattern === path;
+        const expression = pattern
+          .split("/")
+          .map((segment) =>
+            segment.startsWith(":")
+              ? "[^/]+"
+              : segment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+          )
+          .join("/");
+        return new RegExp("^" + expression + "$").test(path);
+      });
     const allowed = [
-      ...(reads.includes(path) ? ["GET", "HEAD"] : []),
-      ...(postPaths.has(path) ? ["POST"] : []),
+      ...(matches(reads) ? ["GET", "HEAD"] : []),
+      ...(matches(posts) ? ["POST"] : []),
       ...(puts.includes(path) ? ["PUT"] : []),
     ];
     if (allowed.length && !allowed.includes(req.method)) {

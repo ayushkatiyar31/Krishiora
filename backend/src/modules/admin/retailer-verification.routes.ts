@@ -27,6 +27,31 @@ function decrypt(cipherText: Uint8Array, iv: Uint8Array, authTag: Uint8Array, ke
   return Buffer.concat([decipher.update(Buffer.from(cipherText)), decipher.final()]);
 }
 
+function storedBuffer(value: unknown) {
+  if (Buffer.isBuffer(value)) return value;
+  if (value instanceof Uint8Array) return Buffer.from(value);
+  if (
+    value &&
+    typeof value === "object" &&
+    "value" in value &&
+    typeof (value as { value?: unknown }).value === "function"
+  ) {
+    const binary = value as { value: (asRaw?: boolean) => unknown };
+    const raw = binary.value(true);
+    if (Buffer.isBuffer(raw)) return raw;
+    if (raw instanceof Uint8Array) return Buffer.from(raw);
+    if (typeof raw === "string") return Buffer.from(raw, "base64");
+  }
+  if (value && typeof value === "object" && "buffer" in value) {
+    const binary = value as { buffer: Uint8Array | ArrayBuffer; position?: number; length?: number };
+    const backing = binary.buffer instanceof ArrayBuffer ? Buffer.from(binary.buffer) : Buffer.from(binary.buffer);
+    const start = binary.position ?? 0;
+    const length = binary.length ?? backing.length - start;
+    return backing.subarray(start, start + length);
+  }
+  return Buffer.from(value as Uint8Array);
+}
+
 export function adminRetailerVerificationRoutes(origin: string, auth: AuthConfig, config: AdminAuthConfig) {
   const router = Router();
   router.use((_req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
@@ -110,9 +135,9 @@ export function adminRetailerVerificationRoutes(origin: string, auth: AuthConfig
     let buffer: Buffer;
     try {
       buffer = decrypt(
-        document.cipherText as unknown as Uint8Array,
-        document.iv as unknown as Uint8Array,
-        document.authTag as unknown as Uint8Array,
+        storedBuffer(document.cipherText),
+        storedBuffer(document.iv),
+        storedBuffer(document.authTag),
         key,
       );
     } catch {

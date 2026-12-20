@@ -7,6 +7,7 @@
     "lint": "eslint src tests scripts *.mjs *.ts",
     "check:translations": "node --test scripts/translations.test.mjs",
     "test:auth": "node --test scripts/auth.test.mjs",
+    "test:retailer-management": "node --test scripts/retailer-management-isolation.test.mjs",
     "test": "npm run check:translations && playwright test",
     "typecheck": "next typegen && tsc --noEmit",
     "build": "next build",

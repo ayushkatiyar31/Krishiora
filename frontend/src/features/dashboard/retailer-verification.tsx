@@ -105,7 +105,7 @@ function Verification({ user, locale, language }: Props & { user: Identity }) {
       { href: root + "/dashboard", label: t("shopDashboard"), icon: Store },
       { href: root + "/verification", label: t("verificationTitle"), icon: ShieldCheck },
     ]}>
-      <main className="grid gap-6">
+      <div className="grid gap-6">
         <header>
           <h1 className="page-title">{t("verificationTitle")}</h1>
           <p className="secondary-copy mt-2">{t("verificationIntro")}</p>
@@ -148,7 +148,7 @@ function Verification({ user, locale, language }: Props & { user: Identity }) {
             <Button type="submit" loading={pending} mobileFull>{t("verificationSubmit")}</Button>
           </form>
         )}
-      </main>
+      </div>
     </DashboardLayout>
   );
 }

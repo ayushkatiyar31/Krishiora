@@ -4,6 +4,14 @@ import { RetailerShopManagement } from "@/features/dashboard/retailer-shop-manag
 import { isLocale } from "@/i18n/locales";
 import { notFound } from "next/navigation";
 
+export async function generateMetadata() {
+  const { auth, brand } = await getMessages();
+  return {
+    title: (auth.shopManagement ?? "Shop management") + " · " + brand.name,
+    robots: { index: false, follow: false },
+  };
+}
+
 export default async function Page() {
   const locale = await getLocale();
   if (!isLocale(locale)) notFound();

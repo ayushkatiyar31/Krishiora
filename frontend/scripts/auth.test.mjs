@@ -1125,13 +1125,13 @@ test(
       await page.goto(page.url());
       await page.getByRole("heading", { name: /दुकान प्रबंधन|Shop management/ }).waitFor();
       await page.goto("/hi/onboarding/retailer");
-      await text(hi.unverified);
+      await text(hi.statusUnknown);
       assert.equal(page.url(), origin + "/hi/retailer/dashboard");
       await page.goto("/hi/login");
       await text(hi.verificationNote);
       assert.equal(page.url(), origin + "/hi/retailer/dashboard");
       await page.getByRole("link", { name: hi.account, exact: true }).click();
-      await text(hi.unverified);
+      await text(hi.statusUnknown);
       assert.equal(page.url(), origin + "/hi/account");
       await page.getByRole("link", { name: hi.shopDashboard }).click();
       await text(hi.verificationNote);

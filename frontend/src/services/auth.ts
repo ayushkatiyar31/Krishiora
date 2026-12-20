@@ -151,6 +151,16 @@ export function authApi(origin: string) {
                     (a) =>
                       Array.isArray(a) && a.every((v) => typeof v === "string"),
                   )
+                : path === "retailer/shop" && method === "GET"
+                  ? response.status !== 200 ||
+                    !data?.profile ||
+                    !data?.shop ||
+                    !Number.isSafeInteger(data.profile.profileVersion) ||
+                    !Number.isSafeInteger(data.shop.shopVersion)
+                : path === "retailer/shop"
+                  ? response.status !== 200 ||
+                    typeof data?.status !== "string" ||
+                    typeof data?.reVerificationRequired !== "boolean"
                 : path === "me"
                   ? response.status !== 200 ||
                     !data?.id ||

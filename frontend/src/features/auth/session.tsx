@@ -54,18 +54,6 @@ function mark(value: string) {
 function exclusive<T>(work: () => Promise<T>) {
   return navigator.locks ? navigator.locks.request(key, work) : work();
 }
-function boundedExclusive<T>(work: () => Promise<T>) {
-  if (!navigator.locks) return work();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  return Promise.race([
-    navigator.locks.request(key, work),
-    new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new AuthError("SESSION_LOCK_TIMEOUT")), 5000);
-    }),
-  ]).finally(() => {
-    if (timer) clearTimeout(timer);
-  });
-}
 const unauthorized = (e: unknown) => e instanceof AuthError && e.status === 401;
 function failure(e: unknown): State {
   if (e instanceof AuthError && e.status === 403)
@@ -104,19 +92,15 @@ function session(origin: string) {
     } catch (e) {
       if (!unauthorized(e)) throw e;
     }
-    // Another tab may have marked rotation in progress. Wait for its lock
-    // before deciding whether that marker represents a lost response.
     if (!navigator.locks || id !== version || !hint() || hint() === "out")
       return;
-    return boundedExclusive(async () => {
+    return exclusive(async () => {
       if (id !== version || hint() === "out") return;
       try {
         return await api.me();
       } catch (e) {
         if (!unauthorized(e)) throw e;
       }
-      // A lost response can mean the server spent the refresh token. Leave
-      // this non-secret interlock in place until /me or fresh login succeeds.
       if (id !== version || hint() !== "active" || !mark("blocked")) return;
       try {
         await api.refresh();
