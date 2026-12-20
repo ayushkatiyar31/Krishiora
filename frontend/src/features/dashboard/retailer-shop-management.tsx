@@ -58,8 +58,11 @@ function Shop({ locale, language }: Props & { user: Identity }) {
     if (!data) return;
     setBusy(true); setError("");
     try {
+      const { businessVerificationStatus, ...profileInput } = data.profile;
+      // Verification status is server-owned; never submit it as editable profile data.
+      if (businessVerificationStatus !== "VERIFIED" && data.shop.publicVisible) return;
       await store.updateRetailerShop({
-        ...data.profile,
+        ...profileInput,
         openingHours: data.shop.openingHours,
         serviceCategories: data.shop.serviceCategories,
         availability: data.shop.availability,

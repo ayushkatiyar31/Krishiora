@@ -60,3 +60,7 @@ Photon is queried only on Search address, with minimum three characters, maximum
 Maps load only after an explicit button press. Farmer GPS is never used as a map centre or sent to Photon. The farmer map picker begins at an India-wide view. Retailer maps may show the owner's chosen shop point. Map areas and IP information are visible to the tile provider. Tile failures/slow loads show an unavailable message and leave manual coordinates usable. Address results and manual coordinates provide keyboard alternatives to map clicking. Google Maps directions open only on an explicit external link, with destination coordinates and no farmer origin, tokens or referrer. The user chooses their origin there.
 
 Live provider tile/geocoding connectivity and physical-device geolocation are not verified; provider response/failure behavior is tested with browser fixtures. Official provider documentation was reviewed.
+
+## Step 10.4 integration verification
+
+See [SHOP_DISCOVERY_VERIFICATION.md](SHOP_DISCOVERY_VERIFICATION.md) for reproducible authenticated browser tests, disposable infrastructure, known-coordinate geospatial checks, live provider probes and their limitations. Publishing excludes read-only verification status from the client payload. The saved-farm picker uses the existing farm API page contract. Fresh list/detail requests exclude suspended and re-verification-pending shops immediately; rendered pages are not updated by push notification.

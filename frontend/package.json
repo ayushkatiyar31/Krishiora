@@ -11,7 +11,9 @@
     "test": "npm run check:translations && playwright test",
     "typecheck": "next typegen && tsc --noEmit",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test:shops": "node --test scripts/shop-discovery.integration.test.mjs",
+    "test:maps-live": "node scripts/maps-connectivity.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",

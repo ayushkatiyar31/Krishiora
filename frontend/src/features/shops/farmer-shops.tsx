@@ -45,7 +45,7 @@ function ShopSearch({ locale }: { locale: Locale }) {
       let currentPage = 1;
       let total = Infinity;
       while (collected.length < total) {
-        const data = await store.farms<Listing<Farm>>(`?page=${currentPage}&pageSize=50`);
+        const data = await store.farms<Listing<Farm>>(`?page=${currentPage}`);
         collected.push(...data.items);
         total = data.total;
         if (!data.items.length) break;

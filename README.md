@@ -102,3 +102,7 @@ Stop development servers before using the same ports. Run each built application
 npm start --prefix frontend
 npm start --prefix backend
 ```
+
+### Shop discovery verification
+
+After building frontend, run `npm run test:shops --prefix frontend` for the real authenticated shop journey against disposable replica-set MongoDB and production Next. Run `node --test test/shop-performance.test.ts` from backend for the 300-shop geospatial fixture. Live map probes require the explicit `VERIFY_LIVE_MAPS=1` opt-in and `npm run test:maps-live --prefix frontend`. See [shop discovery verification](docs/SHOP_DISCOVERY_VERIFICATION.md) for infrastructure, privacy and interpretation of results.
