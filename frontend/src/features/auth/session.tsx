@@ -214,6 +214,9 @@ function session(origin: string) {
     async markets<T>(path = ""): Promise<T> {
       return readProfile(() => api.markets<T>(path), "farms:manage:self");
     },
+    async shops<T>(path = ""): Promise<T> {
+      return readProfile(() => api.shops<T>(path), "shops:discover:verified");
+    },
     async alerts<T>(path = "", body?: object, method?: string): Promise<T> {
       return readProfile(() => api.alerts<T>(path, body, method), "farms:manage:self");
     },
@@ -260,6 +263,7 @@ function session(origin: string) {
     readRetailer: () => readProfile(api.retailer, "retailer-profile:read:self"),
     readRetailerVerification: () => api.retailerVerification(),
     readRetailerShop: () => api.retailerShop(),
+    updateShopLocation: (data: { latitude: number; longitude: number; shopVersion: number }) => api.updateShopLocation(data),
     updateRetailerShop: (data: object) =>
       changeAccount(async () => { await api.retailerShop("PUT", data); }),
     submitRetailerVerification: (data: RetailerVerificationInput) =>

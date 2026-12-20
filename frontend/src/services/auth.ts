@@ -21,6 +21,7 @@ export type Identity = {
     | "retailer-profile:create:self"
     | "retailer-profile:read:self"
     | "retailer-profile:update:self"
+    | "shops:discover:verified"
   )[];
   preferredLanguage: Locale;
   accountStatus: "PENDING" | "ACTIVE";
@@ -56,7 +57,9 @@ export function authApi(origin: string) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const prefix = path.startsWith("farms")
+      const prefix = path.startsWith("shops")
+        ? "/api/v1/"
+        : path.startsWith("farms")
         ? "/api/v1/"
         : path.startsWith("markets")
           ? "/api/v1/"
@@ -66,7 +69,8 @@ export function authApi(origin: string) {
               path === "farmer" ||
               path === "retailer" ||
               path === "retailer/verification" ||
-              path === "retailer/shop"
+              path === "retailer/shop" ||
+              path === "retailer/shop/location"
             ? "/api/v1/onboarding/"
             : "/api/v1/auth/";
       const response = await fetch(origin + prefix + path, {
@@ -95,7 +99,11 @@ export function authApi(origin: string) {
           ),
         );
       if (
-        path.startsWith("farms")
+        path.startsWith("shops")
+          ? response.status !== 200 || !Array.isArray(data?.items) || !Number.isSafeInteger(data?.total)
+        : path === "retailer/shop/location"
+          ? response.status !== 200 || !Number.isSafeInteger(data?.shopVersion) || data?.publicVisible !== false
+        : path.startsWith("farms")
           ? !data || typeof data !== "object"
           : path.startsWith("alerts")
             ? response.status !== 200 || !data || typeof data !== "object"
@@ -183,6 +191,8 @@ export function authApi(origin: string) {
     farms: <T>(path = "", body?: object, method?: string) =>
       request<T>("farms" + path, body, method),
     markets: <T>(path = "") => request<T>("markets" + path),
+    shops: <T>(path = "") => request<T>("shops" + path),
+    updateShopLocation: (data: { latitude: number; longitude: number; shopVersion: number }) => request<{ shopVersion: number; publicVisible: false }>("retailer/shop/location", data, "PUT"),
     alerts: <T>(path = "", body?: object, method?: string) => request<T>("alerts" + path, body, method),
     send: (phoneNumber: string, preferredLanguage: Locale) =>
       request<Challenge>("request-otp", { phoneNumber, preferredLanguage }),
@@ -251,6 +261,7 @@ export type RetailerShop = {
     serviceCategories: string[];
     availability: "AVAILABLE" | "LIMITED" | "UNAVAILABLE";
     publicVisible: boolean;
+    location?: { latitude: number; longitude: number } | null;
     shopVersion: number;
   };
 };

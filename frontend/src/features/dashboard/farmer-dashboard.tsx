@@ -93,6 +93,7 @@ function Dashboard({
   const links = [
     { href: "#overview", label: t("overview"), icon: House },
     { href: "/" + locale + "/farmer/farms", label: t("myFarm"), icon: Wheat },
+    { href: "/" + locale + "/farmer/shops", label: t("nearbyShops"), icon: MapPin },
     { href: "#services", label: t("servicesTitle"), icon: LayoutGrid },
     { href: "#profile", label: t("myProfile"), icon: UserRound },
   ];

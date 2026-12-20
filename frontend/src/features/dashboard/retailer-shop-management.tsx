@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { TextInput, Select, Checkbox } from "@/components/ui/forms";
 import type { Locale } from "@/i18n/locales";
 import type { Identity, RetailerShop } from "@/services/auth";
+import { parseCoordinates } from "@/features/shops/coordinates";
 import { Store, Settings } from "lucide-react";
 
 type Props = { locale: Locale; language: string };
@@ -24,13 +25,32 @@ export function RetailerShopManagement(props: Props) {
 
 function Shop({ locale, language }: Props & { user: Identity }) {
   const t = useTranslations("auth");
+  const locationText = useTranslations("shops");
   const { store } = useSession();
   const [data, setData] = useState<RetailerShop | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [latitude, setLatitude] = useState("");
+  const [longitude, setLongitude] = useState("");
+  const [locationMessage, setLocationMessage] = useState("");
   useEffect(() => {
-    store.readRetailerShop().then(setData).catch((e) => setError(e instanceof Error ? e.message : "UNAVAILABLE"));
+    store.readRetailerShop().then((value) => { setData(value); setLatitude(value.shop.location ? String(value.shop.location.latitude) : ""); setLongitude(value.shop.location ? String(value.shop.location.longitude) : ""); }).catch((e) => setError(e instanceof Error ? e.message : "UNAVAILABLE"));
   }, [store]);
+
+  async function saveLocation(event: FormEvent) {
+    event.preventDefault();
+    if (!data) return;
+    const point = parseCoordinates(latitude, longitude);
+    if (!point) { setLocationMessage(locationText("invalid")); return; }
+    setBusy(true); setLocationMessage("");
+    try { await store.updateShopLocation({ ...point, shopVersion: data.shop.shopVersion }); setData(await store.readRetailerShop()); setLocationMessage(locationText("locationSaved")); }
+    catch { setLocationMessage(locationText("locationError")); }
+    finally { setBusy(false); }
+  }
+  function useDevice() {
+    if (!navigator.geolocation) { setLocationMessage(locationText("unavailable")); return; }
+    navigator.geolocation.getCurrentPosition(({ coords }) => { setLatitude(String(coords.latitude)); setLongitude(String(coords.longitude)); setLocationMessage(""); }, (failure) => setLocationMessage(locationText(failure.code === 1 ? "denied" : "unavailable")), { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -63,6 +83,13 @@ function Shop({ locale, language }: Props & { user: Identity }) {
       <div className="grid gap-6">
         <header><h1 className="page-title">{t("shopManagement")}</h1><p className="secondary-copy mt-2">{t("shopManagementIntro")}</p></header>
         {error && <p role="alert" className="text-error">{error}</p>}
+        <form onSubmit={saveLocation} className="grid gap-4 rounded-panel border border-border bg-card p-5 sm:p-6">
+          <div><h2 className="card-title">{locationText("shopLocation")}</h2><p className="mt-1 text-sm text-muted-foreground">{locationText("shopLocationHint")}</p></div>
+          <Button type="button" variant="outline" onClick={useDevice}><Store aria-hidden size={18} />{locationText("useDevice")}</Button>
+          <div className="grid gap-3 sm:grid-cols-2"><TextInput label={locationText("latitude")} inputMode="decimal" value={latitude} onChange={(e) => setLatitude(e.target.value)} required /><TextInput label={locationText("longitude")} inputMode="decimal" value={longitude} onChange={(e) => setLongitude(e.target.value)} required /></div>
+          <Button type="submit" loading={busy}>{locationText("saveLocation")}</Button>
+          {locationMessage && <p role="status">{locationMessage}</p>}
+        </form>
         <form onSubmit={submit} className="grid gap-5 rounded-panel border border-border bg-card p-5 sm:p-6">
           <h2 className="card-title">{t("shopIdentity")}</h2>
           <TextInput label={t("shopName")} value={p.shopName} onChange={(e) => setProfile("shopName", e.target.value)} required />

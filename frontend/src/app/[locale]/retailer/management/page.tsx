@@ -15,9 +15,9 @@ export async function generateMetadata() {
 export default async function Page() {
   const locale = await getLocale();
   if (!isLocale(locale)) notFound();
-  const { auth } = await getMessages();
+  const { auth, shops } = await getMessages();
   return (
-    <NextIntlClientProvider locale={locale} messages={{ auth }}>
+    <NextIntlClientProvider locale={locale} messages={{ auth, shops }}>
       <RetailerShopManagement locale={locale} language={locale === "hi" ? "हिन्दी" : "English"} />
     </NextIntlClientProvider>
   );

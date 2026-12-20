@@ -261,5 +261,6 @@
   "publicVisible": "Public shop visibility",
   "visibilityRequiresVerified": "Public visibility requires VERIFIED status.",
   "sensitiveChangeNote": "Changes to shop identity, location or contact details trigger re-verification and hide public visibility.",
-  "saveShop": "Save shop management"
+  "saveShop": "Save shop management",
+  "nearbyShops": "Nearby shops"
 }

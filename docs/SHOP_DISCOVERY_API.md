@@ -31,6 +31,14 @@ Body: `{ "latitude": 29.0, "longitude": 74.0, "shopVersion": 2 }`. Coordinates m
 
 Coordinates are stored as GeoJSON `[longitude, latitude]`. They remain private until the retailer explicitly enables public visibility.
 
+## Step 10.2 website integration
+
+The localized farmer pages `/hi/farmer/shops` and `/en/farmer/shops` call the existing nearby endpoint from an authenticated FARMER session. The page requests browser geolocation only after the farmer presses **Use my current location**; denial and unavailable-device errors leave saved-farm and manual-coordinate choices available. The page can also use an active registered farm with saved coordinates. Manual latitude and longitude are checked for bounds before sending. Radius and service filters reset pagination. Results display only the endpoint's allowlisted public business fields, approximate distance, availability and service categories. Loading, empty and retryable error views are explicit. The browser does not save a device location in local storage or a user profile; search coordinates are sent to the API for the query and the API coarsens them before database lookup.
+
+The localized retailer management page offers permission-based device location and manual coordinates. It submits `{ latitude, longitude, shopVersion }` to the existing owner-only location endpoint. The page explains that changing coordinates hides the listing until the retailer explicitly enables public visibility again. The saved coordinates are shown only to the owner in management, never in public discovery results. Discovery has no contact, inventory, order or commerce action.
+
+Browser geolocation requires a secure context (HTTPS or localhost). There is no geocoder or map picker, so users without a registered farm location or device location must know or obtain coordinates. The saved-farm selector reads the farmer's paginated farm list and offers only active farms with coordinates. A failed farm-list read leaves manual and device-location choices available.
+
 ## Indexes, errors and scope
 
 Startup creates indexes additively and never drops data. `retailershops.location` has a 2dsphere index; public visibility and service category have a supporting index. Verification/profile/account eligibility is checked in the aggregation. The geospatial aggregation has a 5-second execution bound. Verify deployed indexes with `db.retailershops.getIndexes()`. Coordinates are neither backfilled nor geocoded; shops without saved coordinates are not discoverable.
