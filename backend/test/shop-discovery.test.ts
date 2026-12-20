@@ -48,6 +48,17 @@ test("nearby shop discovery filters verified public eligible shops, sorts, pagin
   await UserModel.updateOne({ _id: suspended.id }, { $set: { accountStatus: "SUSPENDED" } });
 
   const headers = { origin, cookie: farmer.cookie };
+  const visible = await RetailerShop.findOne({ userId: (await RetailerProfile.findOne({ shopName: "Verified Nearby" }).orFail()).userId }).orFail();
+  const detail = await fetch(base + "/shops/" + visible.id, { headers });
+  assert.equal(detail.status, 200);
+  const publicDetail = await detail.json();
+  assert.equal(publicDetail.shopName, "Verified Nearby");
+  assert.deepEqual(publicDetail.location.coordinates, [74, 29]);
+  for (const forbidden of ["userId", "ownerName", "contactNumber", "phoneNumber", "documents", "licences", "account", "verification", "profile"]) assert.equal(forbidden in publicDetail, false);
+  assert.equal((await fetch(base + "/shops/" + visible.id)).status, 401);
+  await RetailerShop.updateOne({ _id: visible._id }, { $set: { publicVisible: false } });
+  assert.equal((await fetch(base + "/shops/" + visible.id, { headers })).status, 404);
+  await RetailerShop.updateOne({ _id: visible._id }, { $set: { publicVisible: true } });
   const filtered = await fetch(base + "/shops/nearby?latitude=29&longitude=74&radiusKm=10&serviceCategory=TOOLS&page=1&pageSize=1", { headers });
   assert.equal(filtered.status, 200);
   const first = await filtered.json() as { items: Record<string, unknown>[]; total: number; page: number; pageSize: number; radiusKm: number };

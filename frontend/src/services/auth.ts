@@ -99,7 +99,9 @@ export function authApi(origin: string) {
           ),
         );
       if (
-        path.startsWith("shops")
+        path.startsWith("shops/") && !path.startsWith("shops/nearby")
+          ? response.status !== 200 || typeof data?.id !== "string" || data?.businessVerificationStatus !== "VERIFIED"
+        : path.startsWith("shops")
           ? response.status !== 200 || !Array.isArray(data?.items) || !Number.isSafeInteger(data?.total)
         : path === "retailer/shop/location"
           ? response.status !== 200 || !Number.isSafeInteger(data?.shopVersion) || data?.publicVisible !== false

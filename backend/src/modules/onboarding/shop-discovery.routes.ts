@@ -9,6 +9,7 @@ import { RetailerShop } from "./retailer-shop.model.ts";
 import { RetailerVerification } from "./retailer-verification.model.ts";
 import { UserModel } from "../users/user.model.ts";
 import type { PipelineStage } from "mongoose";
+import { Types } from "mongoose";
 import { serviceCategories } from "./retailer.validation.ts";
 type ShopResult = {
   _id: unknown;
@@ -28,7 +29,23 @@ function queryNumber(value: unknown, fallback: number, min: number, max: number)
 }
 
 export function shopDiscoveryRoutes(origin: string, c: AuthConfig) {
-  const router = browserRouter(origin, [], ["/shops/nearby"]);
+  const router = browserRouter(origin, [], ["/shops/nearby", "/shops/:id"]);
+  router.get("/shops/:id", requireAuth(c), requirePermission(permissions.discoverVerifiedShops), async (req, res, next) => {
+    if (req.params.id === "nearby") return next();
+    if (typeof req.params.id !== "string" || !/^[a-f0-9]{24}$/i.test(req.params.id) || Object.keys(req.query).length) invalid();
+    await limit(c, "shop-details", req.identity!.id, c.nearbyShopRequests);
+    const [shop] = await RetailerShop.aggregate([
+      { $match: { _id: new Types.ObjectId(req.params.id), publicVisible: true } },
+      { $lookup: { from: RetailerProfile.collection.name, localField: "userId", foreignField: "userId", pipeline: [{ $match: { businessVerificationStatus: "VERIFIED" } }], as: "profile" } },
+      { $unwind: "$profile" },
+      { $lookup: { from: RetailerVerification.collection.name, localField: "userId", foreignField: "userId", pipeline: [{ $match: { status: "VERIFIED" } }], as: "verification" } },
+      { $lookup: { from: UserModel.collection.name, localField: "userId", foreignField: "_id", pipeline: [{ $match: { accountStatus: "ACTIVE", onboardingCompleted: true, roles: ["RETAILER"], phoneVerifiedAt: { $ne: null } } }], as: "account" } },
+      { $match: { verification: { $ne: [] }, account: { $ne: [] } } },
+      { $project: { _id: 0, id: { $toString: "$_id" }, shopName: "$profile.shopName", businessCategory: "$profile.businessCategory", state: "$profile.state", district: "$profile.district", villageCity: "$profile.villageCity", address: "$profile.address", serviceCategories: 1, availability: 1, openingHours: 1, location: { $ifNull: ["$location", null] }, businessVerificationStatus: { $literal: "VERIFIED" } } },
+    ]).option({ maxTimeMS: 5000 }).exec();
+    if (!shop) throw new AppError("SHOP_NOT_FOUND");
+    res.json(shop);
+  });
   router.get("/shops/nearby", requireAuth(c), requirePermission(permissions.discoverVerifiedShops), async (req, res) => {
     const q = req.query;
     const allowed = ["latitude", "longitude", "radiusKm", "serviceCategory", "page", "pageSize"];

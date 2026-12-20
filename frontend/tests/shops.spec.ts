@@ -14,6 +14,40 @@ const farmer = {
   scope: "regular",
 };
 
+test("shop details are bilingual, responsive and accessible", async ({ page }) => {
+  await page.route("**/api/v1/auth/me", (route) => route.fulfill({ json: farmer }));
+  await page.route("**/api/v1/shops/000000000000000000000001", (route) => route.fulfill({ json: {
+    id: "000000000000000000000001", shopName: "Village Seeds", address: "Market road", villageCity: "Hisar", district: "Hisar", state: "Haryana", serviceCategories: ["SEEDS"], availability: "AVAILABLE", businessVerificationStatus: "VERIFIED", openingHours: [{ day: "MON", open: "09:00", close: "18:00", closed: false }], location: null,
+  } }));
+  for (const locale of ["hi", "en"]) {
+    await page.goto(`/${locale}/farmer/shops/000000000000000000000001`);
+    await expect(page.getByRole("heading", { name: "Village Seeds" })).toBeVisible();
+    await expect(page.getByText(/09:00/)).toBeVisible();
+    for (const width of [320, 768, 1440]) {
+      await page.setViewportSize({ width, height: 820 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+    expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  }
+});
+
+test("published shop directions omit farmer location and maps load only on request", async ({ page }) => {
+  await page.route("**/api/v1/auth/me", (route) => route.fulfill({ json: farmer }));
+  await page.route("**/api/v1/shops/000000000000000000000001", (route) => route.fulfill({ json: {
+    id: "000000000000000000000001", shopName: "Village Seeds", address: "Market road", villageCity: "Hisar", district: "Hisar", state: "Haryana", serviceCategories: ["SEEDS"], availability: "AVAILABLE", businessVerificationStatus: "VERIFIED", openingHours: [], location: { type: "Point", coordinates: [75.72, 29.15] },
+  } }));
+  let tiles = 0;
+  await page.route("https://tile.openstreetmap.org/**", (route) => { tiles++; return route.abort(); });
+  await page.goto("/en/farmer/shops/000000000000000000000001");
+  const link = page.getByRole("link", { name: "Open directions in Google Maps" });
+  await expect(link).toHaveAttribute("href", "https://www.google.com/maps/dir/?api=1&destination=29.15,75.72");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  expect(tiles).toBe(0);
+  await page.getByRole("button", { name: "Load interactive map" }).click();
+  await expect.poll(() => tiles).toBeGreaterThan(0);
+  await expect(page.getByText("Map or address results are unavailable. Retry or use manual coordinates.")).toBeVisible();
+});
+
 test("nearby shops use a selected location and show only public details", async ({ page }) => {
   const queries: URL[] = [];
   await page.route("**/api/v1/auth/me", (route) => route.fulfill({ json: farmer }));
@@ -131,4 +165,26 @@ test("retailer can save a permission-based location through the owner API", asyn
   await page.getByRole("button", { name: "Save shop location" }).click();
   await expect(page.getByText("Location saved. Your shop is hidden until you enable public visibility again.")).toBeVisible();
   expect(location).toEqual({ latitude: 29.15, longitude: 75.72 });
+});
+
+test("retailer address search and map picker fail safely", async ({ page }) => {
+  await page.route("**/api/v1/auth/me", (route) => route.fulfill({ json: { ...farmer, roles: ["RETAILER"], permissions: ["retailer-profile:read:self"] } }));
+  await page.route("**/api/v1/onboarding/retailer/shop", (route) => route.fulfill({ json: {
+    profile: { shopName: "Shop", contactNumber: "+919876543210", state: "Haryana", district: "Hisar", villageCity: "Hisar", address: "Market", pinCode: "125001", productCategories: [], businessVerificationStatus: "VERIFIED", profileVersion: 1 },
+    shop: { openingHours: [], serviceCategories: [], availability: "AVAILABLE", publicVisible: false, location: null, shopVersion: 1 },
+  } }));
+  let searches = 0;
+  await page.route("https://photon.komoot.io/**", (route) => { searches++; expect(route.request().headers().cookie).toBeUndefined(); return route.fulfill({ json: { features: [{ geometry: { coordinates: [75.72, 29.15] }, properties: { name: "Hisar", country: "India" } }] } }); });
+  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.goto("/en/retailer/management");
+  await page.getByLabel("Search village, town or shop address").fill("Hisar");
+  expect(searches).toBe(0);
+  await page.getByRole("button", { name: "Search address", exact: true }).click();
+  await page.getByRole("button", { name: "Hisar, India" }).click();
+  await expect(page.getByLabel("Latitude")).toHaveValue("29.15");
+  await page.getByRole("button", { name: "Load interactive map" }).click();
+  await expect(page.getByText("Map or address results are unavailable. Retry or use manual coordinates.")).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 820 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(page.getByLabel("Longitude")).toBeEditable();
 });

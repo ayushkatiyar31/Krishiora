@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { TextInput, Select, Checkbox } from "@/components/ui/forms";
 import type { Locale } from "@/i18n/locales";
 import type { Identity, RetailerShop } from "@/services/auth";
+import { LocationMap } from "@/features/shops/location-map";
 import { parseCoordinates } from "@/features/shops/coordinates";
 import { Store, Settings } from "lucide-react";
 
@@ -83,6 +84,7 @@ function Shop({ locale, language }: Props & { user: Identity }) {
       <div className="grid gap-6">
         <header><h1 className="page-title">{t("shopManagement")}</h1><p className="secondary-copy mt-2">{t("shopManagementIntro")}</p></header>
         {error && <p role="alert" className="text-error">{error}</p>}
+        <LocationMap point={parseCoordinates(latitude, longitude)} onSelect={(point) => { setLatitude(String(point.latitude)); setLongitude(String(point.longitude)); }} />
         <form onSubmit={saveLocation} className="grid gap-4 rounded-panel border border-border bg-card p-5 sm:p-6">
           <div><h2 className="card-title">{locationText("shopLocation")}</h2><p className="mt-1 text-sm text-muted-foreground">{locationText("shopLocationHint")}</p></div>
           <Button type="button" variant="outline" onClick={useDevice}><Store aria-hidden size={18} />{locationText("useDevice")}</Button>

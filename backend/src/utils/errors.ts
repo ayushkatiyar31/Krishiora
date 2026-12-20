@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
 const statuses = {
+  SHOP_NOT_FOUND: 404,
   CROP_AREA: 409,
   CROP_PARENT_LOCKED: 409,
   INVALID_CYCLE: 400,
