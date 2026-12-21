@@ -24,6 +24,10 @@ const date = (value: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia
 const stamp = (value: unknown) => value instanceof Date ? value.toISOString() : typeof value === "string" && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : "";
 const safe = (value: unknown): string | undefined => typeof value === "string" && value.length <= 100 && /^[\p{L}\p{M}\p{N} ._/%()°,-]+$/u.test(value) && !refusal(value, "en") && redact(value) === value ? value : undefined;
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+// Known record dates are not telephone numbers. Preserve only exact, real ISO calendar dates;
+// arbitrary text and numeric identifiers still pass through the existing privacy guard.
+const dateFields = new Set(["testDate", "sowingDate", "actualHarvest", "scheduledDate", "completedDate", "reportingDate", "date"]);
+const recordDate = (key: string, value: unknown) => dateFields.has(key) && typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 function reference(kind: Reference["kind"], record: { _id: unknown; updatedAt?: unknown }): Reference { return { kind, id: String(record._id), updatedAt: stamp(record.updatedAt) }; }
 
 export function createContextService(dependencies: ContextDependencies = {}) {
@@ -39,7 +43,7 @@ export function createContextService(dependencies: ContextDependencies = {}) {
       const add = (category: Category, ref: Reference, raw: Record<string, unknown>, asOf = ref.updatedAt, maxAge = 90 * day, uncertainty = ["FARMER_REPORTED", "NOT_INDEPENDENTLY_VERIFIED"], validUntil?: string) => {
         const observed = Date.parse(asOf);
         if (!Number.isFinite(observed) || observed > time + 300000 || time - observed > maxAge) { gap(category, "STALE"); return; }
-        const values = Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, string | number | string[]] => finite(entry[1]) || (typeof entry[1] === "string" && Boolean(safe(entry[1]))) || (Array.isArray(entry[1]) && entry[1].length > 0 && entry[1].every((v) => Boolean(safe(v)))))) as Values;
+        const values = Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, string | number | string[]] => finite(entry[1]) || recordDate(entry[0], entry[1]) || (typeof entry[1] === "string" && Boolean(safe(entry[1]))) || (Array.isArray(entry[1]) && entry[1].length > 0 && entry[1].every((v) => Boolean(safe(v)))))) as Values;
         if (!Object.keys(values).length) { gap(category, "NO_RELEVANT_FIELDS"); return; }
         const text = factText(category, values, language);
         const expiry = Math.min(Date.parse(result.expiresAt), observed + maxAge, validUntil ? Date.parse(validUntil) : Infinity);

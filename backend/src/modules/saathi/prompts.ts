@@ -1,5 +1,5 @@
 import type { Language, Topic } from "./types.ts";
-export const promptVersion = "saathi-foundation-1";
+export const promptVersion = "saathi-foundation-2";
 export const responseSchema = {
   type: "object", additionalProperties: false,
   required: ["language", "kind", "explanation"],

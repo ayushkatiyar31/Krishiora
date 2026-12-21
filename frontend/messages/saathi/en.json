@@ -1,4 +1,5 @@
 {
+  "discovery": { "eyebrow": "Your AI assistant", "open": "Open Krishi Saathi", "checking": "Checking service availability…", "ready": "AI responses available", "records": "Farm records available · AI responses are not configured", "disabled": "AI responses are not configured yet. You can still explore Saathi.", "error": "Service status unavailable. Open Saathi to check again.", "safety": "Read-only assistance, with your consent. Check sources and consult an expert for high-risk decisions." },
   "safetyLabel": "Safety and privacy",
   "recordSource": "Farmer-maintained record", "platformSource": "Krishiora platform notice",
   "providerNone": "No AI provider is configured. Available record features depend on server settings.",

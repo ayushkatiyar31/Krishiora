@@ -1,10 +1,11 @@
 {
+  "saathiDiscovery": { "label": "Meet your AI assistant", "title": "Krishi Saathi", "description": "Understand farm records in Hindi or English, explore source excerpts and review dated farm information with your consent.", "status": "Farmer sign-in required. AI availability depends on service configuration; expert advice is not available.", "open": "Explore Krishi Saathi" },
   "highlights": "Explore Krishiora",
   "planSummary": "Compare crop choices, costs and local demand before sowing.",
-  "careSummary": "Discover plans for guidance in your language and expert review.",
+  "careSummary": "Explore Krishi Saathi and farm information in your language, with clear safety boundaries.",
   "tradeSummary": "See how growers, local shops and buyers could connect.",
   "skip": "Skip to content",
-  "serviceSeo": "Explore nine planned Krishiora services for crop planning, farm care, buying, selling and managing expenses.",
+  "serviceSeo": "Explore Krishi Saathi and the Krishiora services planned for crop planning, farm care and local connections.",
   "checklist": "Profile checklist",
   "farmerChecklist": "Have your name, village, district and state ready. You can add crops, activities and land size now or later.",
   "retailerChecklist": "Prepare the owner’s name, shop contact, address, PIN and product categories. Registration and licence references are optional. A profile does not verify a shop.",
@@ -23,7 +24,7 @@
   ],
   "intro": "Explore tools being built for India’s farmers and agricultural shops, from crop planning to selling the harvest.",
   "title": "What would you like help with?",
-  "status": "These services are in development. Select a topic to read what’s planned.",
+  "status": "Open Krishi Saathi or explore upcoming services. AI responses depend on server configuration.",
   "filters": {
     "all": "All services",
     "plan": "Crop planning",

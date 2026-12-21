@@ -4,6 +4,7 @@ import { FarmSummary } from "@/features/farms/summary";
 import { WeatherSummary } from "@/features/farms/weather";
 import { MandiSummary } from "@/features/markets/mandi";
 import { AlertSummary } from "@/features/alerts/farmer-alerts";
+import { SaathiDiscoveryCard } from "@/features/saathi/discovery-card";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -117,6 +118,7 @@ function Dashboard({
         <FarmerForm profile={profile} user={user} locale={locale} />
       ) : (
         <>
+          {hasPermission(user, "saathi:use:self") && <SaathiDiscoveryCard locale={locale} />}
           <FarmSummary locale={locale} />
           <WeatherSummary locale={locale} />
           <MandiSummary locale={locale} />

@@ -53,7 +53,7 @@ export function useChat(locale: Locale) {
   }, [store]);
   const initialize = useCallback(async () => {
     setLoading(true); setFailure(undefined);
-    try { const c = await api.capabilities(); if (!alive.current) return; setCaps(c); if (!c.available && c.personalization.available) setTopic("FARM_CONTEXT"); await readList(); }
+    try { const c = await api.capabilities(); if (!alive.current) return; setCaps(c); if (!c.available && c.personalization.available) setTopic("FARM_CONTEXT"); if (c.available || c.personalization.available) await readList(); else { setHistory([]); setTotal(0); } }
     catch (e) { if (alive.current) fail(e, "init"); }
     finally { if (alive.current) setLoading(false); }
   }, [api, fail, readList]);

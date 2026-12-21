@@ -2,6 +2,8 @@
 
 ## Routes and architecture
 
+For the visibility follow-up, actual running-site verification, screenshots and provider activation instructions, see [Saathi discovery and configuration](SAATHI_VISIBILITY.md). Public Home/Services links, a prominent dashboard card and shared farmer navigation now expose the existing routes even when AI is disabled. Fully disabled chat initialization avoids the unavailable history endpoint; consent and backend access controls remain unchanged.
+
 The private `/hi/farmer/saathi` and `/en/farmer/saathi` pages reuse Next App Router, next-intl, the dashboard frame, shared controls, global fonts and colour tokens. Metadata is localized and noindex. The farmer dashboard links to the interface and its Saathi service entry opens the working route. Access requires the existing `saathi:use:self` permission and a regular, ACTIVE, phone-verified, onboarded sole FARMER. Server authentication/ownership remain authoritative.
 
 `features/saathi` separates frontend API types, conversation state, composition and response/source rendering. `services/saathi.ts` validates response shapes; `services/auth.ts` and the existing session store supply credentialed, no-store requests, CSRF headers and session handling. No new backend endpoint, business permission, provider or authentication bypass is added. The only new runtime dependency is `react-markdown` (10.1.0 at installation); its dependency audit reported zero vulnerabilities at installation.

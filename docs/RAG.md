@@ -2,6 +2,8 @@
 
 ## Scope
 
+Step 11.5 adds the repeatable [bilingual evaluation protocol](SAATHI_EVALUATION.md) and [results](SAATHI_EVALUATION_RESULTS.md). General-source screening now rejects the tested imperative agricultural instructions through the shared safety policy, including at query-time revalidation of existing chunks. The existing before-model callback also checks conversation consent/lease eligibility. Gold fixture relevance/citation scores are distinct from live embedding quality, expert factual accuracy and real-world hallucination rates; those remain unverified.
+
 The backend supports ingestion, text extraction, versioned chunk/vector storage, multilingual semantic retrieval, metadata filters, ranking, bounded context and citation-based Saathi replies. Indexing is available only to separately MFA-authenticated administrators. Queries require an ACTIVE, verified, onboarded sole FARMER with a regular session and `saathi:use:self`. No RAG UI, crawler, RAG framework, voice, OCR, image diagnosis or high-risk recommendation workflow is introduced.
 
 The corpus starts empty. Tests use original synthetic fixtures, not copied ICAR publications. No licensed production corpus, external embedding/LLM credentials or production Atlas connection was supplied or used.

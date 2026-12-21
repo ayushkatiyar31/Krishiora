@@ -72,6 +72,8 @@ export function createSaathiService(auth: AuthConfig, dependencies?: SaathiDepen
           const controller = new AbortController(); let timer: NodeJS.Timeout | undefined;
           try {
             const call = async () => {
+              await confirmAccess();
+              await repository.confirmProcessingConsent(owner, id, lease);
               if (useContext) {
                 const filters = parseFilters(input.filters);
                 if (filters.language && filters.language !== input.language) throw new AppError("VALIDATION_FAILED");
@@ -79,13 +81,13 @@ export function createSaathiService(auth: AuthConfig, dependencies?: SaathiDepen
                 let result: Awaited<ReturnType<RagRuntime["generate"]>>;
                 if (useRag && context.facts.length) {
                   await limit(auth, "rag-retrieval", owner, 30);
-                  result = await dependencies!.rag!.generate(input.message, input.language, filters, provider, c.maxOutputTokens, controller.signal, context.facts.map((f) => ({ id: f.id, category: f.category, text: f.text })), async () => { await confirmAccess(); await confirmContext(owner, context); });
+                  result = await dependencies!.rag!.generate(input.message, input.language, filters, provider, c.maxOutputTokens, controller.signal, context.facts.map((f) => ({ id: f.id, category: f.category, text: f.text })), async () => { await confirmAccess(); await repository.confirmProcessingConsent(owner, id, lease); await confirmContext(owner, context); });
                 } else result = { answer: recordsOnly(input.language, useRag ? "NOT_QUERIED" : "NOT_CONFIGURED"), usage: null };
                 return { ...result, answer: result.answer ? personalize(result.answer, context) : undefined };
               }
               if (useRag) {
                 await limit(auth, "rag-retrieval", owner, 30);
-                return dependencies!.rag!.generate(input.message, input.language, input.filters, provider, c.maxOutputTokens, controller.signal);
+                return dependencies!.rag!.generate(input.message, input.language, input.filters, provider, c.maxOutputTokens, controller.signal, undefined, async () => { await confirmAccess(); await repository.confirmProcessingConsent(owner, id, lease); });
               }
               const generated = await provider!.generate({ system, messages, language: input.language, maxOutputTokens: c.maxOutputTokens, signal: controller.signal });
               return { ...generated, answer: undefined, error: undefined };

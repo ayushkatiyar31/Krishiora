@@ -6,6 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { FeatureCard } from "@/components/shared";
 import { Badge } from "@/components/ui/display";
 import type { HomeContent } from "./content";
+import { SaathiInvitation } from "./saathi-invitation";
 
 type Topic = keyof HomeContent["filters"];
 export function ServiceGuide({
@@ -17,9 +18,10 @@ export function ServiceGuide({
   modules,
   upcoming,
   count,
+  saathiDiscovery,
 }: Pick<
   HomeContent,
-  "filters" | "filter" | "modules" | "count" | "upcoming"
+  "filters" | "filter" | "modules" | "count" | "upcoming" | "saathiDiscovery"
 > & {
   path: string;
   locale: Locale;
@@ -54,6 +56,7 @@ export function ServiceGuide({
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 [&_article>div]:h-full">
         {visible.map(([key, , Icon]) => {
           const [title, description] = modules[key];
+          if (key === "saathi") return <article key={key} className="sm:col-span-2 lg:col-span-3"><SaathiInvitation locale={locale} copy={saathiDiscovery} /></article>;
           return (
             <article key={key} className="service-card">
               <FeatureCard title={title} icon={Icon}>

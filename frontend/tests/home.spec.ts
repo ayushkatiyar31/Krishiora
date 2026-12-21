@@ -121,6 +121,13 @@ for (const [locale, content] of [
       .click();
     await expect(entries).toHaveCount(9);
     for (const [key, [title, description]] of Object.entries(content.modules)) {
+      if (key === "saathi") {
+        const assistant = entries.filter({ hasText: content.saathiDiscovery.title });
+        await expect(assistant.getByText(content.saathiDiscovery.description, { exact: true })).toBeVisible();
+        await expect(assistant.getByRole("link", { name: content.saathiDiscovery.open, exact: true })).toHaveAttribute("href", `/${locale}/farmer/saathi`);
+        await expect(assistant.getByText(content.upcoming, { exact: true })).toHaveCount(0);
+        continue;
+      }
       const card = entries.filter({ hasText: title });
       await expect(card.getByText(description, { exact: true })).toBeVisible();
       await expect(card.getByText(content.upcoming)).toBeVisible();
@@ -267,7 +274,7 @@ for (const [locale, copy] of [
             ...copy.principleList.flat(),
             ...copy.questions.flat(),
           ],
-          services: [copy.status, ...Object.values(copy.modules).flat()],
+          services: [copy.status, ...Object.entries(copy.modules).filter(([key]) => key !== "saathi").flatMap(([, value]) => value), ...Object.values(copy.saathiDiscovery)],
         }[path];
         const main = await page.locator("main").textContent();
         for (const text of details) expect(main).toContain(text);

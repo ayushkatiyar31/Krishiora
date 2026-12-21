@@ -14,6 +14,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { HomeContent } from "./content";
 import type { Locale } from "@/i18n/locales";
 import { Landscape } from "./landscape";
+import { SaathiInvitation } from "./saathi-invitation";
 
 function Hero({
   content: t,
@@ -98,6 +99,7 @@ export function Homepage({
   return (
     <>
       <Hero content={t} locale={locale} />
+      <section aria-label={t.saathiDiscovery.title}><PageContainer><SaathiInvitation locale={locale} copy={t.saathiDiscovery} /></PageContainer></section>
       <section>
         <PageContainer>
           <div className="flex flex-wrap items-center justify-between gap-3">

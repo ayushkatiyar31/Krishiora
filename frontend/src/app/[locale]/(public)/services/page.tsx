@@ -32,6 +32,7 @@ export default async function Page({
           modules={t.modules}
           count={t.count}
           upcoming={t.upcoming}
+          saathiDiscovery={t.saathiDiscovery}
         />
       </PageContainer>
     </section>

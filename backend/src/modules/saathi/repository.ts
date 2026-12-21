@@ -39,6 +39,12 @@ export async function deleteConversation(owner: string, id: string) {
   // In-flight completions must match this document; deletion prevents late writes/recreation.
   await SaathiConversation.deleteOne({ _id: id, owner });
 }
+export async function confirmProcessingConsent(owner: string, id: string, lease: string) {
+  const conversation = await SaathiConversation.findOne(scope(owner, id)).select("lease leaseUntil consentVersion").maxTimeMS(2000).lean().exec();
+  if (!conversation) throw new AppError("SAATHI_CONVERSATION_NOT_FOUND");
+  if (conversation.consentVersion !== consentVersion) throw new AppError("SAATHI_CONSENT_REQUIRED");
+  if (conversation.lease !== lease || !conversation.leaseUntil || conversation.leaseUntil.getTime() <= Date.now()) throw new AppError("SAATHI_REQUEST_CONFLICT");
+}
 export async function findOperation(owner: string, requestId: string) {
   return SaathiOperation.findOne({ owner, requestId, expiresAt: { $gt: new Date() } }).exec();
 }

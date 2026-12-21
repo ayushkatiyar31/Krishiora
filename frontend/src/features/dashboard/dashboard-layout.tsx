@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { LogOut } from "lucide-react";
+import { LogOut, MessagesSquare } from "lucide-react";
 import { DashboardFrame, type FrameProps } from "./dashboard-frame";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Button } from "@/components/ui/button";
 import { languageLabels } from "@/config/messages";
 
 import { useSession } from "@/features/auth/session";
+import { hasAnyRole, hasPermission } from "@/features/auth/access";
 
 export function DashboardLayout({
   locale,
@@ -19,12 +20,18 @@ export function DashboardLayout({
   navigationLabel?: string;
 }) {
   const t = useTranslations("auth");
-  const { store } = useSession();
+  const { store, state } = useSession();
+  const saathiPath = `/${locale}/farmer/saathi`;
+  const showSaathi = state.user && hasAnyRole(state.user, ["FARMER"]) && hasPermission(state.user, "saathi:use:self");
+  // Keep the existing five-slot mobile dashboard navigation. Services remain a real page section.
+  const visibleLinks = showSaathi && !links.some((link) => link.href === saathiPath)
+    ? [...links.filter((link) => !link.href.endsWith("#services")), { href: saathiPath, label: t("saathiNavigation"), icon: MessagesSquare }]
+    : links;
   const [logout, setLogout] = useState<"idle" | "busy" | "failed">("idle");
   return (
     <DashboardFrame
       locale={locale}
-      links={links}
+      links={visibleLinks}
       navigationLabel={navigationLabel ?? t("dashboard")}
       actions={
         <>

@@ -16,7 +16,7 @@ export default async function Page() {
   if (!isLocale(locale)) notFound();
   const { auth, ui, landing, farms, activities, weather, mandi, alerts, saathi } = await getMessages();
   return (
-    <NextIntlClientProvider locale={locale} messages={{ auth, farms, activities, weather, mandi, alerts, saathi: { title: saathi.title, intro: saathi.intro } }}>
+    <NextIntlClientProvider locale={locale} messages={{ auth, farms, activities, weather, mandi, alerts, saathi }}>
       <FarmerDashboard
         locale={locale}
         language={ui.language}

@@ -1,5 +1,11 @@
 # Architecture
 
+## Saathi evaluation and safety verification - Step 11.5
+
+`backend/test/saathi-evaluation` contains a versioned bilingual gold dataset, explicit metric calculations, authenticated HTTP runner and opt-in CLI. It reuses the existing Express/provider seams and disposable replica-set MongoDB; it adds no runtime dependency, collection, endpoint or business permission. Controlled providers are the default. Optional live evaluation requires separate explicit authorization plus validated provider configuration and uses synthetic data only. See [evaluation protocol](SAATHI_EVALUATION.md) and [actual results](SAATHI_EVALUATION_RESULTS.md).
+
+Safety screening now also covers tested Hindi instruction overrides and imperative crop instructions across input, output and general corpus classification. Conversation consent/lease eligibility is rechecked before processing and before RAG model dispatch; completion fencing remains transactional. Known valid record dates are preserved without relaxing free-form privacy filtering. These controls reduce confirmed failures; they do not constitute an agricultural safety or prompt-injection certification. Existing restricted capabilities and disabled-by-default provider configuration remain unchanged.
+
 ## Farm overview and insights · Step 7.5
 
 The farms router mounts `/insights` before its dynamic farm ID route. The existing regular farmer session, completed onboarding and farm permission guard apply. `modules/farms/insights.ts` validates only farm and season filters, selects owned active farm and parcel IDs, then runs bounded crop, activity and parcel-record aggregations. It does not load attachments or expose owner IDs. Regional areas and harvest units remain separate when no verified conversion is available. The localized Next.js insights page reuses the session store and dashboard layout. The farmer dashboard reads the same endpoint for a concise real-data summary.

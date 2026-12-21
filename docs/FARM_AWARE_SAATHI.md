@@ -2,6 +2,8 @@
 
 ## Scope and boundaries
 
+Step 11.5 evaluation: [protocol](SAATHI_EVALUATION.md), [actual results](SAATHI_EVALUATION_RESULTS.md). Known valid ISO calendar dates in schema date fields now remain visible alongside the dated snapshots; the phone-number redactor previously removed these values. Free-form privacy screening is unchanged. Conversation consent and generation lease are rechecked immediately before processing and before RAG model dispatch, in addition to the existing private-record/session checks and transaction completion guard. Deletion during retrieval blocks the later model call; already-dispatched provider processing cannot be recalled.
+
 Personalization is a read-only, question-scoped extension of the existing authenticated Saathi service. It combines dated, server-rendered farm facts with the existing permission-reviewed RAG excerpts. It does not diagnose, recommend treatments, predict yields/prices, schedule irrigation or modify farm records. RAG remains optional and disabled by default; real provider credentials, content licences and expert safety evaluation are still deployment gates.
 
 `modules/saathi/context` contains strict consent validation, bilingual intent/category selection, bounded database projections, snapshot checks and localized fact rendering. It reuses the existing models and weather/cache/circuit-breaker integration. No new dependency, database collection or business permission is introduced. Existing `saathi:use:self`, sole ACTIVE/onboarded/phone-verified FARMER and regular-session requirements apply.
