@@ -12,7 +12,9 @@
     "admin:provision": "node --env-file-if-exists=.env src/modules/admin/provision.ts",
     "admin:reset": "node --env-file-if-exists=.env src/modules/admin/provision.ts reset",
     "build": "tsc -p tsconfig.build.json",
-    "start": "node --env-file-if-exists=.env dist/server.js"
+    "start": "node --env-file-if-exists=.env dist/server.js",
+    "rag:setup-index": "node --env-file-if-exists=.env src/modules/rag/setup-index.ts",
+    "test:rag:smoke": "node --test test/rag.smoke.ts"
   },
   "dependencies": {
     "bullmq": "^6.9.0",
@@ -23,6 +25,7 @@
     "jose": "^6.3.1",
     "libphonenumber-js": "^1.13.18",
     "mongoose": "^9.13.5",
+    "pdfjs-dist": "^6.5.438",
     "sharp": "^0.35.6"
   },
   "devDependencies": {

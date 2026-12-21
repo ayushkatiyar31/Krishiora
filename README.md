@@ -112,3 +112,9 @@ After building frontend, run `npm run test:shops --prefix frontend` for the real
 Saathi is disabled by default. See [Saathi API and deployment boundaries](docs/SAATHI_API.md) before enabling server-side OpenAI settings. Configure a dedicated random storage key, explicit external-processing enablement, provider key and compatible model in an ignored environment file or secret manager. Model and storage credentials must never be exposed to the frontend. No frontend assistant is included in Step 11.1.
 
 From backend, run `node --test test/saathi.test.ts` for mock-provider unit tests and real disposable-MongoDB HTTP tests. These tests never contact a live LLM provider. Existing npm lint, typecheck, test and build commands remain the verification gates.
+
+### Agricultural knowledge and RAG
+
+Step 11.2 adds optional source-reviewed indexing and grounded excerpt retrieval. It is disabled by default; no publisher grants or production corpus are seeded. Configure server-only RAG settings and record reuse/AI-processing rights before ingesting documents. See [RAG.md](docs/RAG.md) for ICAR/university/government policy findings, administrator APIs, supported text/PDF formats, embedding/vector configuration and safety limits.
+
+From backend, run `node --test test/rag.test.ts` for controlled fixtures with real disposable MongoDB. After building, run `npm run test:rag:smoke` to verify compiled PDF worker extraction. Atlas deployments additionally use the explicit additive `npm run rag:setup-index` command and must verify index readiness. Neither test command contacts a live embedding or LLM provider.

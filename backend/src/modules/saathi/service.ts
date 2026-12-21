@@ -9,7 +9,8 @@ import { redact } from "./privacy.ts";
 import { promptVersion, systemPrompt } from "./prompts.ts";
 import type { LlmProvider, Usage, ModelRequest } from "./types.ts";
 import type { parseMessage } from "./validation.ts";
-export type SaathiDependencies = { config: SaathiConfig; provider?: LlmProvider };
+import type { RagRuntime } from "../rag/runtime.ts";
+export type SaathiDependencies = { config: SaathiConfig; provider?: LlmProvider; rag?: RagRuntime };
 export function createSaathiService(auth: AuthConfig, dependencies?: SaathiDependencies) {
   if (auth.production && dependencies?.provider?.kind === "test") throw Error("Test LLM providers are forbidden in production");
   let active = 0;
@@ -30,6 +31,10 @@ export function createSaathiService(auth: AuthConfig, dependencies?: SaathiDepen
         if (existing.status !== "SUCCEEDED") throw new AppError(existing.status === "PROCESSING" ? "SAATHI_REQUEST_IN_PROGRESS" : "SAATHI_REQUEST_FAILED");
         const previous = conversation.turns.find((turn) => turn.requestId === input.requestId);
         if (!previous) throw new AppError("SAATHI_REQUEST_CONFLICT");
+        if (previous.response.citations?.length) {
+          if (!dependencies?.rag) throw new AppError("RAG_UNAVAILABLE");
+          await dependencies.rag.confirm(previous.response.citations);
+        }
         const { message: _message, ...result } = previous;
         void _message;
         return { ...result, replayed: true };
@@ -44,12 +49,14 @@ export function createSaathiService(auth: AuthConfig, dependencies?: SaathiDepen
         if (locked.version !== conversation.version) throw new AppError("SAATHI_REQUEST_CONFLICT");
         const blocked = refusal(input.message, input.language);
         const provider = blocked ? undefined : dependencies?.provider;
-        if (!blocked && !provider) throw new AppError("SAATHI_UNAVAILABLE");
+        const useRag = input.topic === "AGRICULTURAL_KNOWLEDGE";
+        if (!blocked && useRag && !dependencies?.rag) throw new AppError("RAG_UNAVAILABLE");
+        if (!blocked && !useRag && !provider) throw new AppError("SAATHI_UNAVAILABLE");
         const name = provider?.name ?? "platform-policy", model = provider?.model ?? "none";
         await repository.reserveOperation({ owner, conversationId: id, requestId: input.requestId, fingerprint, provider: name, model, promptVersion }, c); reserved = true;
         let answer = blocked;
-        if (!answer && provider) {
-          const messages: ModelRequest["messages"] = conversation.turns.slice(-3).flatMap((turn) => [
+        if (!answer && (provider || useRag)) {
+          const messages: ModelRequest["messages"] = conversation.turns.filter((turn) => !turn.response.citations?.length).slice(-3).flatMap((turn) => [
             { role: "user" as const, content: turn.message }, { role: "assistant" as const, content: JSON.stringify(turn.response) },
           ]);
           messages.push({ role: "user", content: redact(input.message) });
@@ -57,21 +64,33 @@ export function createSaathiService(auth: AuthConfig, dependencies?: SaathiDepen
           if (Buffer.byteLength(system + JSON.stringify(messages)) > 24000) throw new AppError("SAATHI_CONTEXT_LIMIT");
           const controller = new AbortController(); let timer: NodeJS.Timeout | undefined;
           try {
+            const call = async () => {
+              if (useRag) {
+                await limit(auth, "rag-retrieval", owner, 30);
+                return dependencies!.rag!.generate(input.message, input.language, input.filters, provider, c.maxOutputTokens, controller.signal);
+              }
+              const generated = await provider!.generate({ system, messages, language: input.language, maxOutputTokens: c.maxOutputTokens, signal: controller.signal });
+              return { ...generated, answer: undefined, error: undefined };
+            };
             const result = await Promise.race([
-              provider.generate({ system, messages, language: input.language, maxOutputTokens: c.maxOutputTokens, signal: controller.signal }),
+              call(),
               new Promise<never>((_resolve, reject) => { timer = setTimeout(() => { controller.abort(); reject(new AppError("SAATHI_TIMEOUT")); }, c.timeoutMs); }),
             ]);
             const reported = result.usage == null ? null : { inputTokens: result.usage.inputTokens, outputTokens: result.usage.outputTokens };
             if (reported && ![reported.inputTokens, reported.outputTokens].every((n) => Number.isSafeInteger(n) && n >= 0 && n <= 5000000)) throw new AppError("SAATHI_INVALID_RESPONSE");
             usage = reported;
             if (usage && usage.outputTokens > c.maxOutputTokens) throw new AppError("SAATHI_INVALID_RESPONSE");
-            answer = validateOutput(result.output, input.language);
+            if (result.error) throw result.error;
+            answer = useRag ? result.answer ?? null : validateOutput("output" in result ? result.output : null, input.language);
           } catch (error) { throw error instanceof AppError ? error : new AppError("SAATHI_PROVIDER_UNAVAILABLE"); }
           finally { clearTimeout(timer); }
         }
         if (!answer) throw new AppError("SAATHI_INVALID_RESPONSE");
         await confirmAccess();
-        return { ...(await repository.complete(owner, id, lease, input.requestId, blocked ? "[blocked input]" : redact(input.message), answer, usage, name, model, c)), replayed: false };
+        if (answer.citations?.length) await dependencies!.rag!.confirm(answer.citations);
+        const citations = answer.citations;
+        return { ...(await repository.complete(owner, id, lease, input.requestId, blocked ? "[blocked input]" : redact(input.message), answer, usage, name, model, c,
+          citations?.length ? (session) => dependencies!.rag!.commitGuard(citations, session) : undefined)), replayed: false };
       } catch (error) {
         const safe = databaseError(error);
         if (reserved) await repository.failOperation(owner, input.requestId, safe.code, usage).catch(() => console.error("SAATHI_USAGE_WRITE_FAILED"));

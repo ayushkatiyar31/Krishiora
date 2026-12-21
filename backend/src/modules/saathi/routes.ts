@@ -10,17 +10,28 @@ import { AppError } from "../../utils/errors.ts";
 import { createSaathiService, type SaathiDependencies } from "./service.ts";
 import { fields, id, language, parseMessage } from "./validation.ts";
 import * as repository from "./repository.ts";
+import { parseFilters, text } from "../rag/validation.ts";
+import { insufficient } from "../rag/runtime.ts";
 export function saathiRoutes(origin: string, auth: AuthConfig, dependencies?: SaathiDependencies) {
   const service = createSaathiService(auth, dependencies);
-  const router = browserRouter(origin, ["/conversations", "/conversations/:id/messages", "/conversations/:id/delete"], ["/capabilities", "/conversations", "/conversations/:id"], [], true);
+  const router = browserRouter(origin, ["/knowledge/search", "/conversations", "/conversations/:id/messages", "/conversations/:id/delete"], ["/capabilities", "/conversations", "/conversations/:id"], [], true);
   router.use(requireAuth(auth), requireCompletedOnboarding, requirePermission(permissions.useSaathi));
   router.use(async (req, _res, next) => { await limit(auth, "saathi-access", req.identity!.id, 120); next(); });
   router.use(express.json({ limit: "8kb", inflate: false }));
   router.get("/capabilities", (req, res) => {
     fields(req.query, []);
     res.json({ available: Boolean(dependencies?.config.storageKey && dependencies?.provider), provider: dependencies?.provider?.name ?? null,
-      topics: ["PLATFORM_HELP", "RECORD_TERMS"], retentionDays: dependencies?.config.retentionDays ?? null, consentVersion: repository.consentVersion,
+      topics: ["PLATFORM_HELP", "RECORD_TERMS", ...(dependencies?.rag ? ["AGRICULTURAL_KNOWLEDGE"] : [])], ragAvailable: Boolean(dependencies?.rag), retentionDays: dependencies?.config.retentionDays ?? null, consentVersion: repository.consentVersion,
       externalProcessing: dependencies?.provider?.kind === "external", expertAdviceAvailable: false });
+  });
+  router.post("/knowledge/search", async (req, res) => {
+    fields(req.query, []);
+    if (!dependencies?.rag) throw new AppError("RAG_UNAVAILABLE");
+    const data = fields(req.body, ["query", "language", "filters", "providerConsent"]);
+    if (data.providerConsent !== true) throw new AppError("SAATHI_CONSENT_REQUIRED");
+    await limit(auth, "rag-retrieval", req.identity!.id, 30);
+    const result = await dependencies.rag.retrieve(text(data.query, 1500), language(data.language), parseFilters(data.filters));
+    res.json({ items: result.passages.map((p) => ({ chunkId: p.chunkId, documentId: p.documentId, revision: p.revision, title: p.title, publisher: p.publisher, url: p.url, publishedAt: p.publishedAt, language: p.language, page: p.page, quote: p.text, relevance: p.score })), reason: result.reason, embeddingTokens: result.embeddingTokens });
   });
   router.post("/conversations", async (req, res) => {
     const c = service.config(); const data = fields(req.body, ["language", "storageConsent"]);
@@ -35,7 +46,17 @@ export function saathiRoutes(origin: string, auth: AuthConfig, dependencies?: Sa
   });
   router.get("/conversations/:id", async (req, res) => {
     const c = service.config(); fields(req.query, []);
-    res.json(await repository.readConversation(req.identity!.id, id(req.params.id), c.storageKey));
+    const conversation = await repository.readConversation(req.identity!.id, id(req.params.id), c.storageKey);
+    const citations = conversation.turns.flatMap((turn) => turn.response.citations ?? []);
+    if (citations.length) {
+      try {
+        if (!dependencies?.rag) throw new AppError("RAG_UNAVAILABLE");
+        await dependencies.rag.confirm(citations);
+      } catch {
+        for (const turn of conversation.turns) if (turn.response.citations?.length) turn.response = insufficient(turn.response.language);
+      }
+    }
+    res.json(conversation);
   });
   router.post("/conversations/:id/messages", async (req, res) => {
     fields(req.query, []);

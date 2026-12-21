@@ -61,10 +61,11 @@ export async function release(owner: string, id: string, lease: string) {
 export async function failOperation(owner: string, requestId: string, errorCode: string, usage: Usage) {
   await SaathiOperation.updateOne({ owner, requestId, status: "PROCESSING" }, { $set: { status: "FAILED", errorCode, inputTokens: usage?.inputTokens ?? null, outputTokens: usage?.outputTokens ?? null } });
 }
-export async function complete(owner: string, id: string, lease: string, requestId: string, input: string, answer: Answer, usage: Usage, provider: string, model: string, c: SaathiConfig) {
+export async function complete(owner: string, id: string, lease: string, requestId: string, input: string, answer: Answer, usage: Usage, provider: string, model: string, c: SaathiConfig, commitGuard?: (session: mongoose.ClientSession) => Promise<void>) {
   const context = `${owner}:${id}`;
   const turn = { requestId, input: encrypt(input, c.storageKey, context), output: encrypt(JSON.stringify(answer), c.storageKey, context), inputTokens: usage?.inputTokens ?? null, outputTokens: usage?.outputTokens ?? null, provider, model, promptVersion: answer.promptVersion, createdAt: new Date() };
   await mongoose.connection.transaction(async (session) => {
+    if (commitGuard) await commitGuard(session);
     const eligible = await UserModel.updateOne({ _id: new Types.ObjectId(owner), roles: ["FARMER"], accountStatus: "ACTIVE", onboardingCompleted: true, phoneVerifiedAt: { $type: "date" } }, { $currentDate: { updatedAt: true } }, { session });
     if (!eligible.matchedCount) throw new AppError("ACCESS_DENIED");
     const update = await SaathiConversation.updateOne({ ...scope(owner, id), lease, leaseUntil: { $gt: new Date() }, $expr: { $lt: [{ $size: "$turns" }, c.maxTurns] } }, { $push: { turns: turn }, $inc: { version: 1 }, $set: { lease: null, leaseUntil: null } }, { session });

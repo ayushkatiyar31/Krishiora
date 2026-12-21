@@ -19,11 +19,13 @@ import { refreshMarketPrices } from "./modules/markets/market.service.ts";
 import { createAlertService } from "./modules/alerts/alert.service.ts";
 import { readSaathiConfig } from "./config/saathi.ts";
 import { selectLlmProvider } from "./modules/saathi/provider.ts";
+import { readRagConfig } from "./config/rag.ts";
+import { selectRagRuntime } from "./modules/rag/runtime.ts";
 
 async function start() {
   let config;
   try {
-    config = { ...readConfig(process.env), auth: readAuthConfig(process.env), adminAuth: readAdminAuthConfig(process.env), redis: readRedisConfig(process.env), saathi: readSaathiConfig(process.env) };
+    config = { ...readConfig(process.env), auth: readAuthConfig(process.env), adminAuth: readAdminAuthConfig(process.env), redis: readRedisConfig(process.env), saathi: readSaathiConfig(process.env), rag: readRagConfig(process.env) };
   } catch (error) {
     console.error(
       error instanceof Error ? error.message : "Invalid server configuration",
@@ -49,7 +51,7 @@ async function start() {
       redis,
       breakers,
       config.adminAuth,
-      { config: config.saathi, provider: selectLlmProvider(config.saathi) },
+      { config: config.saathi, provider: selectLlmProvider(config.saathi), rag: selectRagRuntime(config.rag) },
     ),
   );
 

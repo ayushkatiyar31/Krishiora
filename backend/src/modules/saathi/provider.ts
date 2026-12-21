@@ -25,7 +25,7 @@ export class OpenAiProvider implements LlmProvider {
       method: "POST", redirect: "error", signal: request.signal,
       headers: { Authorization: `Bearer ${this.config.apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ model: this.model, store: false, instructions: request.system, input: request.messages,
-        max_output_tokens: request.maxOutputTokens, text: { format: { type: "json_schema", name: "saathi_answer", strict: true, schema: responseSchema } } }),
+        max_output_tokens: request.maxOutputTokens, text: { format: { type: "json_schema", name: "saathi_answer", strict: true, schema: request.schema ?? responseSchema } } }),
     });
     if (response.status === 429) throw new AppError("SAATHI_PROVIDER_RATE_LIMITED", 60);
     if (!response.ok || !response.body) throw new AppError("SAATHI_PROVIDER_UNAVAILABLE");

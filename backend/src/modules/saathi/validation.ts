@@ -15,10 +15,10 @@ export function id(value: unknown) {
   return value.toLowerCase();
 }
 export function parseMessage(value: unknown) {
-  const data = fields(value, ["requestId", "message", "language", "topic", "providerConsent"]);
+  const data = fields(value, ["requestId", "message", "language", "topic", "providerConsent", "filters"]);
   if (typeof data.requestId !== "string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(data.requestId) ||
     typeof data.message !== "string" || !data.message.trim() || data.message.length > 1500 || [...data.message].some((char) => { const n = char.charCodeAt(0); return n < 9 || (n > 10 && n < 32) || n === 127 || (n >= 0x202a && n <= 0x202e) || (n >= 0x2066 && n <= 0x2069) || (n >= 0x200b && n <= 0x200d); }) ||
-    !["PLATFORM_HELP", "RECORD_TERMS"].includes(String(data.topic))) throw new AppError("VALIDATION_FAILED");
+    !["PLATFORM_HELP", "RECORD_TERMS", "AGRICULTURAL_KNOWLEDGE"].includes(String(data.topic)) || (data.filters !== undefined && data.topic !== "AGRICULTURAL_KNOWLEDGE")) throw new AppError("VALIDATION_FAILED");
   if (data.providerConsent !== true) throw new AppError("SAATHI_CONSENT_REQUIRED");
-  return { requestId: data.requestId.toLowerCase(), message: data.message.trim(), language: language(data.language), topic: data.topic as Topic };
+  return { requestId: data.requestId.toLowerCase(), message: data.message.trim(), language: language(data.language), topic: data.topic as Topic, ...(data.filters === undefined ? {} : { filters: data.filters }) };
 }

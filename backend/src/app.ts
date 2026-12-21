@@ -22,6 +22,7 @@ import { retailerShopRoutes } from "./modules/onboarding/retailer-shop.routes.ts
 import { shopDiscoveryRoutes } from "./modules/onboarding/shop-discovery.routes.ts";
 import { saathiRoutes } from "./modules/saathi/routes.ts";
 import type { SaathiDependencies } from "./modules/saathi/service.ts";
+import { knowledgeAdminRoutes } from "./modules/rag/routes.ts";
 
 export function createApp(
   origin: string,
@@ -61,6 +62,7 @@ export function createApp(
   if (auth) app.use("/api/v1/auth", authRoutes(origin, auth, sms));
   if (auth && adminConfig) app.use("/api/v1/admin-auth", adminAuthRoutes(origin, auth, adminConfig));
   else if (auth) app.use("/api/v1/admin-auth", (_req, res) => res.status(503).set("Cache-Control", "no-store").json({ code: "ADMIN_AUTH_UNAVAILABLE" }));
+  if (auth && adminConfig) app.use("/api/v1/admin/knowledge", knowledgeAdminRoutes(origin, auth, adminConfig, saathi?.rag));
   if (auth && adminConfig) app.use("/api/v1/admin", adminRetailerVerificationRoutes(origin, auth, adminConfig));
   if (auth) {
     app.use("/api/v1/onboarding", onboardingRoutes(origin, auth));
