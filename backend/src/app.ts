@@ -23,6 +23,8 @@ import { shopDiscoveryRoutes } from "./modules/onboarding/shop-discovery.routes.
 import { saathiRoutes } from "./modules/saathi/routes.ts";
 import type { SaathiDependencies } from "./modules/saathi/service.ts";
 import { knowledgeAdminRoutes } from "./modules/rag/routes.ts";
+import { cropHealthRoutes } from "./modules/crop-health/routes.ts";
+import type { CropHealthDependencies } from "./modules/crop-health/service.ts";
 
 export function createApp(
   origin: string,
@@ -35,6 +37,7 @@ export function createApp(
   breakers?: RedisCircuitBreakers,
   adminConfig?: AdminAuthConfig,
   saathi?: SaathiDependencies,
+  cropHealth?: CropHealthDependencies,
 ) {
   const app = express();
   app.disable("x-powered-by");
@@ -74,6 +77,7 @@ export function createApp(
   if (auth) app.use("/api/v1/markets", marketRoutes(origin, auth, marketProvider, redis, breakers));
   if (auth) app.use("/api/v1/alerts", alertRoutes(origin, auth, weatherProvider, redis, breakers));
   if (auth) app.use("/api/v1/saathi", saathiRoutes(origin, auth, saathi ? { ...saathi, context: { weather: weatherProvider, cache: redis?.cache, breakers, ...saathi.context } } : undefined));
+  if (auth) app.use("/api/v1/crop-health", cropHealthRoutes(origin, auth, cropHealth));
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/v1/health", health);
   app.get("/api/v1/ready", readiness(checkReady));

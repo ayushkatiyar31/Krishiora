@@ -129,6 +129,10 @@ Saathi is discoverable from public Home/Services and the eligible farmer dashboa
 
 Eligible farmers can open /hi/farmer/saathi or /en/farmer/saathi from the dashboard. The interface uses existing server-side AI/RAG configuration and shows unavailable states when providers are disabled. Read [SAATHI_INTERFACE.md](docs/SAATHI_INTERFACE.md) for consent, privacy, Markdown/source controls and deployment limitations. After building the frontend, `npm run test:saathi` runs the isolated real-auth browser journey with mock AI/embedding/SMS providers; it does not call live models.
 
+### Crop health image foundation
+
+Step 12.1 adds protected private image upload/history and a configurable multimodal transport foundation. See [crop health configuration and safety gates](docs/CROP_HEALTH.md) and [API contracts](docs/CROP_HEALTH_API.md). Configure an independent server-only CROP_HEALTH_STORAGE_KEY to permit private uploads; unvalidated live analysis remains hard-disabled even with provider credentials. No image-analysis frontend is included. From backend, `node --test test/crop-health.test.ts` runs synthetic-provider tests with disposable MongoDB; full backend regressions include them.
+
 ### Saathi evaluation and safety
 
 From backend, `npm run eval:saathi` runs the versioned Hindi/English evaluation with actual disposable MongoDB and controlled providers. It never loads `.env` or uses production infrastructure. The ignored JSON report includes retrieval/citation/grounding metrics, latency, known/unknown token usage and security case results. The backend regression suite includes this evaluation. See [protocol and expert-review gates](docs/SAATHI_EVALUATION.md) and [actual results](docs/SAATHI_EVALUATION_RESULTS.md). Optional live evaluation requires a separate explicit opt-in and supplied provider configuration; mock results do not establish real-world agronomic accuracy or production readiness.

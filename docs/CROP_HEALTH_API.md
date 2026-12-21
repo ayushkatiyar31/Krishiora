@@ -1,0 +1,85 @@
+# Crop health image API - Step 12.1
+
+Backend foundation only. All endpoints use existing HttpOnly-cookie authentication, completed onboarding and `crop-health:use:self`: ACTIVE, phone-verified, onboarded sole FARMER accounts with regular sessions. Retailers, privileged/mixed roles and limited onboarding sessions are excluded. The owner comes from the session, never the body.
+
+Base: `/api/v1/crop-health`. Responses use `Cache-Control: no-store`. Writes require the exact trusted `Origin`, `X-Krishiora-CSRF: 1` and JSON content type. Existing credentialed CORS applies. Multipart, compressed JSON and unknown fields are unsupported. Database readiness/authentication happen before image-body parsing.
+
+| Method | Path | Purpose / response |
+| --- | --- | --- |
+| GET | `/capabilities` | Protected availability, consent and limits; 200 even when storage is disabled |
+| POST | `/images` | Validate, normalize and encrypt; 201 new, 200 matching upload replay |
+| GET | `/images?page=1` | Owner history; `items,total,page,pageSize` (20), newest first |
+| GET | `/images/:id` | Private crop details, metadata, result and attempt history |
+| GET | `/images/:id/image` | Private normalized JPEG bytes, no public URL/cache |
+| POST | `/images/:id/analyze` | Explicit consented attempt; 200 result/replay, 503 disabled/unvalidated analysis |
+| POST | `/images/:id/delete` | Delete image/details/result/history together; repeatable 204 |
+
+IDs must be ObjectId strings. Page is a positive decimal integer, at most four digits; unknown query fields are rejected. Foreign, nonexistent and expired reads/analysis return the same 404. A foreign delete returns 204 without deleting the actual owner's data. Logical expiry does not depend on TTL cleanup.
+
+## Upload contract
+
+```json
+{
+  "requestId": "15423722-4640-432a-9886-e361773167e6",
+  "image": "data:image/jpeg;base64,<actual canonical base64 bytes>",
+  "language": "hi",
+  "cropDetails": {
+    "cropName": "गेहूँ",
+    "variety": "HD 2967",
+    "growthStage": "VEGETATIVE",
+    "observedSince": "2026-12-01"
+  },
+  "storageConsent": true,
+  "consentVersion": "crop-health-privacy-1"
+}
+```
+
+Illustrative values are not a variety recommendation or diagnosis. Supply actual farmer-reported data; keep unavailable optional information absent. UUIDv4 and `hi`/`en` are required. The record language is fixed. Crop name is required, variety optional; each is at most 60 characters with constrained letters/marks/numbers/basic punctuation and existing privacy/injection screening. No notes, GPS, identity documents, client roles/status or arbitrary prompts are accepted.
+
+Optional growth stage: `SEEDLING`, `VEGETATIVE`, `FLOWERING`, `FRUITING`, `MATURING`, `UNKNOWN`. Optional observed date: real ISO calendar date, not later than today's India date. These values are not independently verified agronomic facts.
+
+Optional `farmId`, `parcelId`, `cropCycleId` go inside cropDetails. A parcel requires its farm; a cycle requires its parcel/farm. IDs must belong to the caller, match each other and remain active/non-archived as applicable. References are rechecked before analysis and inside its successful transaction. No linked farm records are changed.
+
+JPEG/PNG canonical base64 data URIs only; URLs, paths, filenames, SVG/GIF/other declared formats are rejected. Original bytes max **2MiB**, body max **3MiB**, source max **12 million pixels**, minimum **64px per dimension**. Magic bytes, file ending and decoder format are checked; decoder-reported multiple pages are rejected. Sharp rotates, resizes inside **1600×1600** without enlargement, flattens transparency and writes a single JPEG capped at 2MiB without EXIF/GPS metadata, ICC or XMP. Originals are not retained. This is not malware certification or personal-data redaction inside pixels.
+
+Response allowlist: `id,language,cropDetails,width,height,bytes,contentType,status,consentVersion,consentAt,expiresAt,createdAt,analysis,analysisHistory`, with `replayed` for upload/analysis. No owner ID, ciphertext, key, fingerprint, lease, raw model response or internal database version is returned. A matching owner/upload UUID replays; changed normalized image/details or an expired-but-not-yet-deleted record conflicts. Deduplication is scoped to the owner and retained record, not permanent after deletion/TTL cleanup.
+
+## Analysis contract and safety
+
+```json
+{
+  "requestId": "1d15c8df-78d4-40c0-8fba-7a07c0014fae",
+  "processingConsent": true,
+  "consentVersion": "crop-health-privacy-1"
+}
+```
+
+Each attempt/retry requires explicit processing consent. A future client must disclose private storage/retention and external image-processing/privacy policies before consent. EXIF stripping does not remove a person, sign or sensitive information in the image itself. Do not upload unnecessary personal information. Upload/storage consent does not imply provider-processing consent.
+
+**External analysis cannot run in Step 12.1**, even with configured credentials. Capabilities report `liveAnalysisValidated:false`; setting `CROP_HEALTH_LIVE_ANALYSIS_ENABLED=true` fails startup. Only an injected non-production test provider can exercise analysis. No environment-selectable mock or public test bypass exists.
+
+Output is a closed schema: language, image-quality code, symptom codes and at least one limitation. Unknown fields, diagnoses, disease/treatment/product/dosage text, numeric confidence, URLs, OCR text and tool instructions are rejected. Contradictory or unsupported codes fail closed with 502 and no saved result.
+
+| Field | Allowed codes |
+| --- | --- |
+| imageQuality | `ASSESSABLE`, `BLURRY`, `DARK`, `TOO_DISTANT`, `NON_CROP`, `UNASSESSABLE` |
+| visibleSymptoms | `YELLOWING`, `BROWNING`, `SPOTS`, `HOLES`, `WILTING`, `DISCOLORATION`, `NO_CLEAR_SYMPTOMS` |
+| limitations | `LIGHTING`, `PARTIAL_VIEW`, `SIMILAR_APPEARANCE`, `INSUFFICIENT_CONTEXT` |
+
+Non-assessable images cannot receive symptom guesses; no-clear-symptoms cannot be mixed with another symptom and does not establish health. Server-rendered Hindi/English results contain `status:VISUAL_OBSERVATIONS` or `IMAGE_NOT_ASSESSABLE`, `verification:UNVALIDATED_VISUAL_OBSERVATIONS`, `uncertainty:HIGH`, localized labels/observations/limitations, `IMAGE_ONLY_NOT_A_DIAGNOSIS`, versioned prompt and an expert-consultation/no-treatment disclaimer. This is not expert-approved perception or diagnosis. Results are encrypted.
+
+## History and recovery
+
+State: UPLOADED → PROCESSING → COMPLETED or FAILED. Maximum three explicit attempts per image. Attempt history contains the owner's request ID, state, consent/completion times, stable error code and reported usage; unknown token usage stays null. It never stores raw upstream text or secrets.
+
+A transaction acquires a database lease; concurrent requests cannot consume the current attempt twice. A completed matching UUID replays without another model call. Failed/unfinished UUIDs cannot start another generation; explicit new consent and UUID are required. Expired leases allow new attempts, marking the interrupted operation failed. Completed images cannot be overwritten with another analysis UUID; create a new image record instead. There are no automatic provider retries.
+
+Session, record expiry/lease and optional references are checked before dispatch/commit. Successful result and account eligibility commit in a replica-set transaction. Deletion, suspension and revocation fence late writes. Already-sent provider work cannot be recalled; pre-dispatch checks leave a small check-to-dispatch race and are not atomic external cancellation.
+
+Persistent per-owner defaults: 5 uploads/hour, 5 new analysis attempts/hour, 120 API accesses/hour, max 20 unexpired stored images. Counters use existing MongoDB atomic hourly windows across instances. Account-serialized transactions enforce storage caps under concurrency. Upload/decode and generation each admit two requests per process by default. Windows can allow boundary bursts; these controls are not a global cost budget or network WAF. Stable retries/known token counts do not establish billing after interrupted provider calls.
+
+## Stable errors
+
+400: `CROP_HEALTH_INVALID_IMAGE`, `CROP_HEALTH_CONSENT_REQUIRED`, existing validation/JSON errors. 401/403: existing session/account/RBAC/CSRF errors. 404: `CROP_HEALTH_NOT_FOUND`, `CROP_HEALTH_REFERENCE_NOT_FOUND`. 409: `CROP_HEALTH_CONFLICT`, `CROP_HEALTH_STORAGE_LIMIT`. 413: `PAYLOAD_TOO_LARGE`. 415: `UNSUPPORTED_MEDIA_TYPE`. 429: `CROP_HEALTH_BUSY`, `CROP_HEALTH_ATTEMPTS_EXCEEDED`, `RATE_LIMIT_EXCEEDED`, with retry information where available. 502: `CROP_HEALTH_UNSAFE_RESPONSE`. 503: `CROP_HEALTH_UNAVAILABLE`, `CROP_HEALTH_STORAGE_UNAVAILABLE`, `CROP_HEALTH_ANALYSIS_UNAVAILABLE`, `CROP_HEALTH_PROVIDER_UNAVAILABLE` and existing database errors. 504: `CROP_HEALTH_TIMEOUT`. Codes are locale-independent; raw image data, stack traces, credentials and driver/provider messages are not returned.
+
+See [configuration, implementation and testing](CROP_HEALTH.md).

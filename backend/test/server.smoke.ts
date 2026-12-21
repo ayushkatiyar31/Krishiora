@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
+import sharp from "sharp";
+import { UserModel } from "../src/modules/users/user.model.ts";
 import { once } from "node:events";
 import { createServer } from "node:net";
 import { test } from "node:test";
@@ -15,7 +17,7 @@ test(
   "compiled server process restores a disposable session and quotas across restart",
   { timeout: 90000 },
   async (t) => {
-    const db = await disposableMongo(t);
+    const db = await disposableMongo(t, true);
     if (!db) return;
     const redisUrl = await disposableRedis(t, "6.2");
     if (!redisUrl) return;
@@ -30,6 +32,9 @@ test(
       SMS_PROVIDER: "disabled",
       OTP_REQUESTS_PER_IP_HOUR: "1",
       TRUSTED_PROXY_IPS: "",
+      CROP_HEALTH_STORAGE_KEY: randomBytes(32).toString("hex"),
+      CROP_HEALTH_PROVIDER: "disabled",
+      CROP_HEALTH_LIVE_ANALYSIS_ENABLED: "false",
     };
     // Prepare the session only in the disposable database, without adding a route.
     await connectDatabase(db.uri);
@@ -38,6 +43,11 @@ test(
       phoneNumber: "+919876543210",
       preferredLanguage: "hi",
     });
+    await UserModel.create({ phoneNumber: "+919876543211", roles: ["FARMER"], accountStatus: "ACTIVE", phoneVerifiedAt: new Date(), onboardingCompleted: true });
+    const farmerTokens = await login(readAuthConfig(env), { phoneNumber: "+919876543211", preferredLanguage: "hi" });
+    const image = (await sharp({ create: { width: 96, height: 96, channels: 3, background: "green" } }).jpeg().withMetadata({ orientation: 6 }).toBuffer()).toString("base64");
+    const upload = { requestId: randomUUID(), image: "data:image/jpeg;base64," + image, language: "hi", cropDetails: { cropName: "गेहूँ" }, storageConsent: true, consentVersion: "crop-health-privacy-1" };
+    let imageId: string | undefined;
     await disconnectDatabase();
     for (const expected of [503, 429]) {
       const reservation = createServer().listen(0, "127.0.0.1");
@@ -75,6 +85,14 @@ test(
         });
         assert.equal(identity.status, 200);
         assert.equal((await identity.json()).accountStatus, "PENDING");
+        assert.equal((await fetch(base + "crop-health/capabilities")).status, 401);
+        assert.equal((await fetch(base + "crop-health/capabilities", { headers: { cookie: "kr_access=" + tokens.access } })).status, 403);
+        const farmerHeaders = { cookie: "kr_access=" + farmerTokens.access, origin, "x-krishiora-csrf": "1", "content-type": "application/json" };
+        const caps = await fetch(base + "crop-health/capabilities", { headers: farmerHeaders }); assert.equal(caps.status, 200); const capability = await caps.json(); assert.equal(capability.uploadAvailable, true); assert.equal(capability.analysisAvailable, false); assert.equal(capability.liveAnalysisValidated, false);
+        const stored = await fetch(base + "crop-health/images", { method: "POST", headers: farmerHeaders, body: JSON.stringify(upload) }); assert.equal(stored.status, expected === 503 ? 201 : 200); const storedImage = await stored.json(); if (imageId) assert.equal(storedImage.id, imageId); imageId = storedImage.id; assert.equal(storedImage.cropDetails.cropName, "गेहूँ");
+        const privateImage = await fetch(base + `crop-health/images/${imageId}/image`, { headers: { cookie: farmerHeaders.cookie } }); assert.equal(privateImage.status, 200); assert.equal((await sharp(Buffer.from(await privateImage.arrayBuffer())).metadata()).exif, undefined);
+        const blocked = await fetch(base + `crop-health/images/${imageId}/analyze`, { method: "POST", headers: farmerHeaders, body: JSON.stringify({ requestId: randomUUID(), processingConsent: true, consentVersion: "crop-health-privacy-1" }) }); assert.equal(blocked.status, 503); assert.equal((await blocked.json()).code, "CROP_HEALTH_ANALYSIS_UNAVAILABLE");
+        if (expected === 429) { const deleted = await fetch(base + `crop-health/images/${imageId}/delete`, { method: "POST", headers: farmerHeaders, body: "{}" }); assert.equal(deleted.status, 204); assert.equal((await fetch(base + `crop-health/images/${imageId}/image`, { headers: { cookie: farmerHeaders.cookie } })).status, 404); }
         const res = await fetch(base + "auth/request-otp", {
           method: "POST",
           headers: {
@@ -101,6 +119,10 @@ test(
           tokens.refresh,
           env.JWT_ACCESS_SECRET,
           env.OTP_HMAC_SECRET,
+          env.CROP_HEALTH_STORAGE_KEY,
+          farmerTokens.access,
+          farmerTokens.refresh,
+          image,
           db.uri,
           "9876543210",
         ])

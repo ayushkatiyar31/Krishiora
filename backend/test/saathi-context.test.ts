@@ -21,7 +21,7 @@ import { SaathiConversation } from "../src/modules/saathi/model.ts";
 import { parseMessage } from "../src/modules/saathi/validation.ts";
 import { RagRuntime } from "../src/modules/rag/runtime.ts";
 import { KnowledgeSource } from "../src/modules/rag/model.ts";
-import { createContextService, confirmContext } from "../src/modules/saathi/context/service.ts";
+import { createContextService, confirmContext, soilObservationTime } from "../src/modules/saathi/context/service.ts";
 import { relevantCategories, parseContext } from "../src/modules/saathi/context/validation.ts";
 import { categories, contextConsentVersion, type FarmContext } from "../src/modules/saathi/context/types.ts";
 import type { LlmProvider } from "../src/modules/saathi/types.ts";
@@ -32,6 +32,14 @@ const hex = () => randomBytes(32).toString("hex");
 const day = 86400000;
 const today = () => new Date(Date.now() + 19800000).toISOString().slice(0, 10);
 const consent = (extra: object = {}) => ({ consent: true, consentVersion: contextConsentVersion, categories: [...categories], ...extra });
+
+test("soil date-only freshness uses India midnight, including the UTC/India date boundary", () => {
+  assert.equal(soilObservationTime("2026-12-22"), "2026-12-21T18:30:00.000Z");
+  const shortlyAfterIndiaMidnight = Date.parse("2026-12-21T18:40:00.000Z");
+  assert.ok(Date.parse(soilObservationTime("2026-12-22")) <= shortlyAfterIndiaMidnight);
+  assert.ok(Date.parse(soilObservationTime("2026-12-23")) > shortlyAfterIndiaMidnight);
+  assert.equal(soilObservationTime("2026-02-30"), "");
+});
 
 test("farm context requires versioned, category-scoped consent and bounded configuration", () => {
   assert.throws(() => parseContext(consent({ consent: false })), /SAATHI_CONTEXT_CONSENT_REQUIRED/);

@@ -13,6 +13,7 @@ import { MandiPrice } from "../modules/markets/market.model.ts";
 import { FarmerAlert } from "../modules/alerts/alert.model.ts";
 import { SaathiConversation, SaathiOperation } from "../modules/saathi/model.ts";
 import { KnowledgeSource, KnowledgeHead, KnowledgeDocument, KnowledgeChunk } from "../modules/rag/model.ts";
+import { CropHealthImage } from "../modules/crop-health/model.ts";
 
 const connection = mongoose.connection;
 let startup: Promise<void> | undefined;
@@ -75,6 +76,7 @@ async function open(uri: string) {
     await KnowledgeHead.createIndexes();
     await KnowledgeDocument.createIndexes();
     await KnowledgeChunk.createIndexes();
+    await CropHealthImage.createIndexes();
     initialized = true;
   } catch {
     throw new AppError("DATABASE_INDEX_ERROR");

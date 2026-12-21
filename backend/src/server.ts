@@ -21,11 +21,13 @@ import { readSaathiConfig } from "./config/saathi.ts";
 import { selectLlmProvider } from "./modules/saathi/provider.ts";
 import { readRagConfig } from "./config/rag.ts";
 import { selectRagRuntime } from "./modules/rag/runtime.ts";
+import { readCropHealthConfig } from "./config/crop-health.ts";
+import { selectVisionProvider } from "./modules/crop-health/provider.ts";
 
 async function start() {
   let config;
   try {
-    config = { ...readConfig(process.env), auth: readAuthConfig(process.env), adminAuth: readAdminAuthConfig(process.env), redis: readRedisConfig(process.env), saathi: readSaathiConfig(process.env), rag: readRagConfig(process.env) };
+    config = { ...readConfig(process.env), auth: readAuthConfig(process.env), adminAuth: readAdminAuthConfig(process.env), redis: readRedisConfig(process.env), saathi: readSaathiConfig(process.env), rag: readRagConfig(process.env), cropHealth: readCropHealthConfig(process.env) };
   } catch (error) {
     console.error(
       error instanceof Error ? error.message : "Invalid server configuration",
@@ -52,6 +54,7 @@ async function start() {
       breakers,
       config.adminAuth,
       { config: config.saathi, provider: selectLlmProvider(config.saathi), rag: selectRagRuntime(config.rag) },
+      { config: config.cropHealth, provider: selectVisionProvider(config.cropHealth) },
     ),
   );
 

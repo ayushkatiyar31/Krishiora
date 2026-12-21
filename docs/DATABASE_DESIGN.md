@@ -1,5 +1,13 @@
 # MongoDB and user data · Step 5.1
 
+## Crop health private images - Step 12.1
+
+`CropHealthImage` links to its immutable owner and owner-scoped upload UUID. It stores language, storage consent version/time, fixed expiry, normalized width/height/byte count, UPLOADED/PROCESSING/COMPLETED/FAILED state, a private request fingerprint, separately encrypted image/crop-details/result fields and at most three processing-consent/attempt/usage/error records. Optional farm/parcel/cycle associations live in private crop details; ownership/relationships are resolved through existing models. Image/result fields and leases are excluded from ordinary projection/serialization. APIs use explicit owner-safe views and a separate authenticated JPEG byte route.
+
+Additive indexes: unique owner+uploadRequestId; owner+createdAt descending+ID descending for history; expiresAt TTL with zero expiry delay. Logical expiry is enforced on every data read/analysis independently of TTL scheduling. Existing replica-set farmer-eligibility transactions serialize upload/cap checks and generation lease/result writes; network calls occur outside transactions. Late writes require the current unexpired owner record/lease and live eligibility. Failed/expired leases require explicit new consent/request IDs; accepted result history cannot be overwritten.
+
+The independently keyed encrypted MongoDB document is private storage, not a public file server or shared knowledge corpus. Re-encoding strips image metadata before retention. Default retention 14 days and cap 20 live images per farmer are configurable; ciphertext/base64 overhead adds storage cost. Owner deletion removes blobs/details/results/attempts atomically. Original files, filenames and free-form notes/GPS are not stored. Backups, TTL cleanup, key migration and future production sizing still need operational governance. No production collection/index is dropped or synchronized. See CROP_HEALTH.md and CROP_HEALTH_API.md.
+
 ## Crop master and cycles · Step 7.3
 
 Startup upserts 16 bilingual CropMaster entries by stable string _id. Each entry holds English and Hindi names. Language changes never create a second crop. CropCycle stores that code and immutable owner, farmId and parcelId references, an owner-scoped request UUID, variety, season, area and unit, date strings, optional yield with unit, lifecycle status, version, archive flag and timestamps. See [contracts](FARMS_API.md).

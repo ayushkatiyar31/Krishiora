@@ -28,6 +28,7 @@ const finite = (value: unknown): value is number => typeof value === "number" &&
 // arbitrary text and numeric identifiers still pass through the existing privacy guard.
 const dateFields = new Set(["testDate", "sowingDate", "actualHarvest", "scheduledDate", "completedDate", "reportingDate", "date"]);
 const recordDate = (key: string, value: unknown) => dateFields.has(key) && typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+export const soilObservationTime = (value: string) => recordDate("testDate", value) ? new Date(value + "T00:00:00.000+05:30").toISOString() : "";
 function reference(kind: Reference["kind"], record: { _id: unknown; updatedAt?: unknown }): Reference { return { kind, id: String(record._id), updatedAt: stamp(record.updatedAt) }; }
 
 export function createContextService(dependencies: ContextDependencies = {}) {
@@ -102,7 +103,7 @@ export function createContextService(dependencies: ContextDependencies = {}) {
             const soilTypes = ["clay", "sand", "silt", "loam", "sandy", "clayey", "मटियार", "दोमट", "रेतीली"];
             if (record.soilType && soilTypes.includes(record.soilType.toLowerCase())) values.soilType = record.soilType;
             for (const key of ["organicCarbon", "nitrogen", "phosphorus", "potassium"] as const) if (record[key] && finite(record[key]!.value)) values[key] = `${record[key]!.value} ${record[key]!.unit}`;
-            add(category, reference("soil", record), values, record.testDate + "T00:00:00.000Z", 180 * day, [record.source === "LAB" ? "LAB_REPORTED_NOT_VERIFIED" : "FARMER_REPORTED", "HISTORICAL_TEST_NOT_CURRENT_CONDITION"]);
+            add(category, reference("soil", record), values, soilObservationTime(record.testDate), 180 * day, [record.source === "LAB" ? "LAB_REPORTED_NOT_VERIFIED" : "FARMER_REPORTED", "HISTORICAL_TEST_NOT_CURRENT_CONDITION"]);
           } else {
             // Free-form notes and schedules are not prompt material. Only recognized factual labels qualify.
             const allowed = /^(?:drip|sprinkler|flood|furrow|rainfed|canal|well|borewell|river|pond|rain|available|limited|seasonal|unavailable|daily|weekly|monthly|ड्रिप|टपक|फव्वारा|नहर|कुआँ|बोरवेल|नदी|तालाब|वर्षा|उपलब्ध|सीमित|मौसमी|दैनिक|साप्ताहिक|मासिक)$/i;

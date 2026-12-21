@@ -39,6 +39,8 @@ Consent authorizes reading the selected domains, sending the minimized fact text
 
 ## Scope, selection and freshness
 
+Soil test dates are India calendar dates: nominal day-start is interpreted at +05:30 and normalized to UTC for freshness comparisons. This avoids classifying today's test as a future observation during the UTC/India date boundary. It is not an exact laboratory sampling time. Invalid dates and genuinely future/stale records remain excluded under the existing age rules; see the fixed boundary regression added in Step 12.1.
+
 An explicit farm must be owned and ACTIVE; an explicit parcel must belong to it and be ACTIVE. Absent a farm ID, a unique active farm can be selected; multiple active farms require a selection, never an arbitrary first farm. Caller-supplied owner IDs and unrecognized fields are rejected. Profile reads use the authenticated owner; parcel records traverse authorized farm/parcel relationships. Crop and activity reads additionally filter owner and farm. Related crop cycles must belong to the activity's parcel. Archived and cancelled records are omitted.
 
 | Domain | Included facts and conservative eligibility |

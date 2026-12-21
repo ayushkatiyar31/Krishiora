@@ -1,5 +1,11 @@
 # Architecture
 
+## Crop health images - Step 12.1
+
+`modules/crop-health` adds private image upload/history and a replaceable multimodal transport. A separate independently keyed encrypted MongoDB collection stores normalized JPEGs, constrained crop details and accepted enum-only observations; no public file URL, shared embeddings or original uploads are retained. Existing cookie/CSRF/RBAC, farmer transactions, owner scopes, persistent quotas and bounded cancellation are reused. Sharp validates/rotates/re-encodes images and strips metadata. Startup adds indexes and configuration without import-time connections.
+
+Live analysis is hard-disabled regardless of credentials; only injected non-production fixtures can exercise generation. Output permits visible-appearance, quality and limitation codes with deterministic bilingual uncertainty/expert-consultation text, never diagnoses/chemical instructions or record-writing tools. No new frontend page or dependency is included. See [configuration/limits](CROP_HEALTH.md) and [API](CROP_HEALTH_API.md).
+
 ## Saathi evaluation and safety verification - Step 11.5
 
 `backend/test/saathi-evaluation` contains a versioned bilingual gold dataset, explicit metric calculations, authenticated HTTP runner and opt-in CLI. It reuses the existing Express/provider seams and disposable replica-set MongoDB; it adds no runtime dependency, collection, endpoint or business permission. Controlled providers are the default. Optional live evaluation requires separate explicit authorization plus validated provider configuration and uses synthetic data only. See [evaluation protocol](SAATHI_EVALUATION.md) and [actual results](SAATHI_EVALUATION_RESULTS.md).

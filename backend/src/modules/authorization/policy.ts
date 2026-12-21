@@ -5,6 +5,7 @@ import {
 } from "../users/user.types.ts";
 
 export const permissions = {
+  useCropHealth: "crop-health:use:self",
   useSaathi: "saathi:use:self",
   manageFarms: "farms:manage:self",
   createRetailer: "retailer-profile:create:self",
@@ -71,6 +72,7 @@ export function effectivePermissions(
         permissions.manageFarms,
         permissions.discoverVerifiedShops,
         permissions.useSaathi,
+        permissions.useCropHealth,
       ];
   }
   if (

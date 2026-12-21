@@ -23,6 +23,7 @@ export type Identity = {
     | "retailer-profile:update:self"
     | "shops:discover:verified"
     | "saathi:use:self"
+    | "crop-health:use:self"
   )[];
   preferredLanguage: Locale;
   accountStatus: "PENDING" | "ACTIVE";
