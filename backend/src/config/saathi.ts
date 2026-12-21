@@ -23,5 +23,6 @@ export function readSaathiConfig(env: NodeJS.ProcessEnv) {
     retentionDays: integer("SAATHI_RETENTION_DAYS", 30, 1, 90),
     maxTurns: integer("SAATHI_MAX_TURNS", 12, 1, 20),
     maxConcurrent: integer("SAATHI_MAX_CONCURRENT", 4, 1, 16),
+    contextTokens: integer("SAATHI_CONTEXT_MAX_TOKENS", 2000, 256, 4000),
   };
 }

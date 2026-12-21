@@ -118,3 +118,7 @@ From backend, run `node --test test/saathi.test.ts` for mock-provider unit tests
 Step 11.2 adds optional source-reviewed indexing and grounded excerpt retrieval. It is disabled by default; no publisher grants or production corpus are seeded. Configure server-only RAG settings and record reuse/AI-processing rights before ingesting documents. See [RAG.md](docs/RAG.md) for ICAR/university/government policy findings, administrator APIs, supported text/PDF formats, embedding/vector configuration and safety limits.
 
 From backend, run `node --test test/rag.test.ts` for controlled fixtures with real disposable MongoDB. After building, run `npm run test:rag:smoke` to verify compiled PDF worker extraction. Atlas deployments additionally use the explicit additive `npm run rag:setup-index` command and must verify index readiness. Neither test command contacts a live embedding or LLM provider.
+
+### Farm-aware Saathi
+
+Step 11.3 adds read-only, consent-scoped record snapshots alongside RAG excerpts. See [FARM_AWARE_SAATHI.md](docs/FARM_AWARE_SAATHI.md) before integrating the context preview or FARM_CONTEXT message topic. Configure SAATHI_CONTEXT_MAX_TOKENS on the server (default 2000). No additional provider or dependency is required; existing Saathi/RAG/weather configuration remains server-only. Run `node --test test/saathi-context.test.ts` from backend for isolated integration tests.
