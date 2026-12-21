@@ -122,3 +122,7 @@ From backend, run `node --test test/rag.test.ts` for controlled fixtures with re
 ### Farm-aware Saathi
 
 Step 11.3 adds read-only, consent-scoped record snapshots alongside RAG excerpts. See [FARM_AWARE_SAATHI.md](docs/FARM_AWARE_SAATHI.md) before integrating the context preview or FARM_CONTEXT message topic. Configure SAATHI_CONTEXT_MAX_TOKENS on the server (default 2000). No additional provider or dependency is required; existing Saathi/RAG/weather configuration remains server-only. Run `node --test test/saathi-context.test.ts` from backend for isolated integration tests.
+
+### Krishi Saathi conversations
+
+Eligible farmers can open /hi/farmer/saathi or /en/farmer/saathi from the dashboard. The interface uses existing server-side AI/RAG configuration and shows unavailable states when providers are disabled. Read [SAATHI_INTERFACE.md](docs/SAATHI_INTERFACE.md) for consent, privacy, Markdown/source controls and deployment limitations. After building the frontend, `npm run test:saathi` runs the isolated real-auth browser journey with mock AI/embedding/SMS providers; it does not call live models.

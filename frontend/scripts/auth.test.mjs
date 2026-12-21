@@ -700,7 +700,9 @@ test(
     await text(hi.profileSaved);
     await page.setViewportSize({ width: 320, height: 800 });
     await page.locator('nav a[href="#services"]').click();
-    assert.equal(await page.locator("details").count(), 9);
+    // Saathi now has a real route; the other eight modules remain upcoming.
+    assert.equal(await page.locator("#services details").count(), 8);
+    assert.equal(await page.locator('#services a[href="/hi/farmer/saathi"]').count(), 1);
     await page.locator("summary").first().press("Enter");
     await page.locator("details[open] p").waitFor();
     await page.locator("header a[lang=en]").click();
@@ -927,8 +929,15 @@ test(
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "hidden" });
     await button(en.all).click();
+    const logoutAllResponse = page.waitForResponse((response) => response.url().endsWith("/auth/logout-all") && response.request().method() === "POST");
     await dialog.getByRole("button", { name: en.all }).click();
-    await phone.waitFor();
+    assert.equal((await logoutAllResponse).status(), 204, "logout-all must be acknowledged before the session is cleared");
+    try { await phone.waitFor(); }
+    catch (error) {
+      await page.screenshot({ path: ".local-checks/auth-logout-all-failure.png", fullPage: true });
+      console.error("LOGOUT_ALL_STATE", JSON.stringify({ path: new URL(page.url()).pathname, phoneFields: await phone.count(), alerts: await page.getByRole("alert").count() }));
+      throw error;
+    }
     await synced.locator("input[type=tel]").waitFor();
     await synced.close();
     assert.equal(await Session.countDocuments({ revokedAt: null }), 0);

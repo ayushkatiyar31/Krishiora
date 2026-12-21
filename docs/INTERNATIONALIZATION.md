@@ -66,3 +66,7 @@ Register the locale and regional format in `src/i18n/locales.ts`. Add matching s
 Future REST clients should send the selected regional language tag in Accept-Language. When accounts exist, an authenticated preference may supply an initial choice without overriding an explicit locale URL. Keep API error codes stable across languages. Map them to translated display messages in the client and keep sensitive data out of logs.
 
 Future Krishiora Saathi requests should carry the active language as structured context. Responses and any later speech output should use that language. Expert review for high-risk guidance applies in every language. This step adds no AI, speech, account or database service.
+
+## Saathi interface - Step 11.4
+
+messages/saathi/hi.json and en.json provide chat, consent, safety, errors, sources and freshness strings; the catalog consistency tests include this namespace. The website language and immutable conversation language are distinct. Existing conversations and record/source text retain their original language with explicit lang attributes; starting a new chat selects its response language. Switching the website language preserves existing routing/session behavior but discards unsent in-memory draft/consent. No automatic translation or provider request is implied. Date formatting uses India time; source publication dates stay as supplied.

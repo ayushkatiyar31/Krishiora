@@ -18,6 +18,7 @@ import {
   Settings,
   Sprout,
   LandPlot,
+  MessagesSquare,
 } from "lucide-react";
 import {
   RequireAccess,
@@ -67,6 +68,7 @@ function Dashboard({
 }: Props & { user: Identity }) {
   const { store } = useSession();
   const t = useTranslations("auth");
+  const s = useTranslations("saathi");
   const edit = useSearchParams().get("edit") === "1";
   const canEdit = hasPermission(user, "farmer-profile:update:self");
   const { result, retry } = useProfile(store.readFarmer, edit);
@@ -147,6 +149,7 @@ function Dashboard({
             aria-label={t("quickActions")}
             className="flex flex-wrap gap-2"
           >
+            {hasPermission(user, "saathi:use:self") && <a className={buttonVariants({ variant: "outline" })} href={`/${locale}/farmer/saathi`}><MessagesSquare size={18} aria-hidden />{s("title")}</a>}
             {canEdit && (
               <a className={buttonVariants()} href={root + "?edit=1"}>
                 <Pencil aria-hidden size={18} />
@@ -195,7 +198,7 @@ function Dashboard({
             <h2 className="card-title">{t("servicesTitle")}</h2>
             <p className="secondary-copy my-2">{t("serviceHint")}</p>
             <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {services.map(([key, , Icon]) => (
+              {services.map(([key, , Icon]) => key === "saathi" && hasPermission(user, "saathi:use:self") ? <a key={key} className="grid gap-3 rounded-panel border border-border bg-card p-4 transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2" href={`/${locale}/farmer/saathi`}><Icon className="text-primary" aria-hidden /><strong>{s("title")}</strong><p>{s("intro")}</p></a> : (
                 <details
                   key={key}
                   className="group rounded-panel border border-border bg-card"

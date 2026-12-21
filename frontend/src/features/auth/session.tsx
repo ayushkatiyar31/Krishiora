@@ -200,6 +200,12 @@ function session(origin: string) {
   }
   return {
     listen,
+    async saathi<T>(path = "", body?: object): Promise<T> {
+      if (!body) return readProfile(() => api.saathi<T>(path), "saathi:use:self");
+      // Never replay a generation write automatically after refreshing a session.
+      try { return await api.saathi<T>(path, body); }
+      catch (error) { if (error instanceof AuthError && [401, 403].includes(error.status)) await check(); throw error; }
+    },
     async farms<T>(path = "", body?: object, method?: string): Promise<T> {
       if (!body)
         return readProfile(() => api.farms<T>(path), "farms:manage:self");

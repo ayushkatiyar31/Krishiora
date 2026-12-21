@@ -14,9 +14,9 @@ export async function generateMetadata() {
 export default async function Page() {
   const locale = await getLocale();
   if (!isLocale(locale)) notFound();
-  const { auth, ui, landing, farms, activities, weather, mandi, alerts } = await getMessages();
+  const { auth, ui, landing, farms, activities, weather, mandi, alerts, saathi } = await getMessages();
   return (
-    <NextIntlClientProvider locale={locale} messages={{ auth, farms, activities, weather, mandi, alerts }}>
+    <NextIntlClientProvider locale={locale} messages={{ auth, farms, activities, weather, mandi, alerts, saathi: { title: saathi.title, intro: saathi.intro } }}>
       <FarmerDashboard
         locale={locale}
         language={ui.language}

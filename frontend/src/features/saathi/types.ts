@@ -1,0 +1,13 @@
+import type { Locale } from "@/i18n/locales";
+export const categories = ["PROFILE", "FARMS", "CROPS", "SOIL", "IRRIGATION", "ACTIVITIES", "WEATHER", "MANDI", "ALERTS"] as const;
+export type Category = typeof categories[number];
+export type Topic = "PLATFORM_HELP" | "RECORD_TERMS" | "AGRICULTURAL_KNOWLEDGE" | "FARM_CONTEXT";
+export type Capabilities = { available: boolean; provider: string | null; externalProcessing: boolean; topics: Topic[]; ragAvailable: boolean; retentionDays: number | null; consentVersion: string; expertAdviceAvailable: false; personalization: { available: boolean; consentVersion: string; categories: Category[]; maxContextTokens: number | null } };
+export type Metadata = { id: string; language: Locale; version: number; createdAt: string; expiresAt: string; turnCount: number };
+export type Citation = { chunkId: string; documentId: string; revision: number; title: string; publisher: string; url: string; publishedAt: string | null; language: Locale; page: number; quote: string };
+export type FarmContext = { language: Locale; selectedAt: string; expiresAt: string; scope: { farmId: string | null; parcelId: string | null }; facts: { id: string; category: Category; text: string; source: string; asOf: string; validUntil: string; uncertainty: string[] }[]; gaps: { category: Category; reason: string }[]; truncated: boolean; uncertainty: string[] };
+export type Answer = { language: Locale; status: string; verification: string; explanation: string; disclaimer: string; citations?: Citation[]; context?: FarmContext; knowledge?: { status: string } };
+export type Turn = { requestId: string; message?: string; response: Answer; createdAt: string };
+export type Conversation = Metadata & { turns: (Turn & { message: string })[] };
+export type Message = { requestId: string; message: string; language: Locale; topic: Topic; providerConsent: true; personalization?: { consent: true; consentVersion: string; categories: Category[]; farmId: string; weatherConsent: boolean } };
+export type Pending = { conversationId: string; payload: Message; uncertain: boolean };

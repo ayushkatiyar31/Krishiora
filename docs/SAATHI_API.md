@@ -111,3 +111,7 @@ Only current permitted source versions enter context. Ordinary prompts exclude p
 ## Step 11.3 extension: farm-aware context
 
 Capabilities now advertise FARM_CONTEXT and versioned personalization consent. POST /api/v1/saathi/context/preview provides a protected, unpersisted dated fact selection. Existing conversation messages accept topic FARM_CONTEXT plus explicit personalization consent/categories and optional owned farm/parcel IDs; weather requires a separate consent flag. Replies separate server-rendered recorded facts/freshness/uncertainty from validated public RAG quotations. No private corpus ingestion or automatic record mutation is available. Stale/changed snapshots cannot replay and are hidden on history reads. See [FARM_AWARE_SAATHI.md](FARM_AWARE_SAATHI.md) for full schemas, permissions, errors, limits and deployment constraints.
+
+## Conversational UI - Step 11.4
+
+The implemented /hi/farmer/saathi and /en/farmer/saathi pages consume these contracts through the existing cookie/session client. They display provider/storage/context disclosures, obtain separate per-question processing and farm/location consent, show citations/freshness/uncertainty and never persist transcripts in browser storage. The interface handles unavailable providers and lost replies without automatically creating new paid requests. See [SAATHI_INTERFACE.md](SAATHI_INTERFACE.md) for exact retry, rendering, privacy and test boundaries. The foundation scope statements above describe Step 11.1; RAG, farm context and the UI were added by the later step sections.

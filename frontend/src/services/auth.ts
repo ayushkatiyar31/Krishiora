@@ -22,6 +22,7 @@ export type Identity = {
     | "retailer-profile:read:self"
     | "retailer-profile:update:self"
     | "shops:discover:verified"
+    | "saathi:use:self"
   )[];
   preferredLanguage: Locale;
   accountStatus: "PENDING" | "ACTIVE";
@@ -55,9 +56,9 @@ export function authApi(origin: string) {
     method = body ? "POST" : "GET",
   ): Promise<T> {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
+    const timeout = setTimeout(() => controller.abort(), path.startsWith("saathi") ? 45000 : 15000);
     try {
-      const prefix = path.startsWith("shops")
+      const prefix = path.startsWith("saathi") ? "/api/v1/" : path.startsWith("shops")
         ? "/api/v1/"
         : path.startsWith("farms")
         ? "/api/v1/"
@@ -99,7 +100,8 @@ export function authApi(origin: string) {
           ),
         );
       if (
-        path.startsWith("shops/") && !path.startsWith("shops/nearby")
+        path.startsWith("saathi") ? response.status !== 204 && (!data || typeof data !== "object")
+        : path.startsWith("shops/") && !path.startsWith("shops/nearby")
           ? response.status !== 200 || typeof data?.id !== "string" || data?.businessVerificationStatus !== "VERIFIED"
         : path.startsWith("shops")
           ? response.status !== 200 || !Array.isArray(data?.items) || !Number.isSafeInteger(data?.total)
@@ -190,6 +192,7 @@ export function authApi(origin: string) {
     }
   }
   return {
+    saathi: <T>(path = "", body?: object, method?: string) => request<T>("saathi" + path, body, method),
     farms: <T>(path = "", body?: object, method?: string) =>
       request<T>("farms" + path, body, method),
     markets: <T>(path = "") => request<T>("markets" + path),

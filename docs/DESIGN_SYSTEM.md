@@ -96,3 +96,7 @@ import { Dialog } from "@/components/ui/interactive";
 ```
 
 Check keyboard focus, error associations, touch sizes, long Hindi labels and both language fonts after changes. Run the Playwright tests in README.md. Automated accessibility checks supplement manual screen reader and device testing.
+
+## Saathi conversation patterns - Step 11.4
+
+The private Saathi workspace reuses DashboardLayout, native labelled controls, Skeleton, Button and ConfirmationDialog. It uses restrained secondary user bubbles and card surfaces for replies, with explicit unverified/record/source labels. Named safety/history landmarks and live status text support navigation. Inert Markdown formatting is confined to answer text; external citations, publication dates, uncertain data and expired-record states are separate components. Keep touch targets and mobile bottom-nav clearance; never show an expert-verification checkmark for generated or recorded facts. No voice/image placeholders or decorative animation were introduced. See SAATHI_INTERFACE.md.

@@ -13,6 +13,7 @@
     "build": "next build",
     "start": "next start",
     "test:shops": "node --test scripts/shop-discovery.integration.test.mjs",
+    "test:saathi": "node --test scripts/saathi.integration.test.mjs",
     "test:maps-live": "node scripts/maps-connectivity.mjs"
   },
   "dependencies": {
@@ -27,6 +28,7 @@
     "radix-ui": "^1.8.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
