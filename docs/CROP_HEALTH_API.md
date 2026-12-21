@@ -1,4 +1,44 @@
-# Crop health image API - Step 12.1
+# Crop health image and assessment API - Steps 12.1–12.2
+
+## Step 12.2 grouped assessments
+
+These routes share every authentication, ownership, readiness, no-store and CSRF restriction below. Unvalidated live analysis remains disabled. See [symptom identification](CROP_SYMPTOM_IDENTIFICATION.md) for safety, consent, persistence and release gates.
+
+| Method | Path under `/api/v1/crop-health` | Response |
+| --- | --- | --- |
+| POST | `/assessments` | 200 structured finding or matching completed replay; 503 for disabled supported-crop analysis |
+| GET | `/assessments?page=1` | Owner-only metadata history, 20 per page, newest first |
+| GET | `/assessments/:id` | Metadata and eligible findings; stale evidence yields `result:null`, `needsReassessment:true` |
+| POST | `/assessments/:id/delete` | Repeatable 204, removes derived assessment only |
+
+Example request (IDs must be replaced with actual owned images):
+
+```json
+{
+  "requestId": "4deee840-e5cd-4a13-929e-3fbd32f68050",
+  "imageIds": ["012345678901234567890123", "012345678901234567890124"],
+  "language": "hi",
+  "storageConsent": true,
+  "processingConsent": true,
+  "consentVersion": "crop-health-privacy-1",
+  "context": {
+    "consent": true,
+    "consentVersion": "crop-health-context-1",
+    "categories": ["CROPS", "SOIL", "IRRIGATION", "WEATHER"],
+    "weatherConsent": true
+  }
+}
+```
+
+UUIDv4, language and 1–3 distinct image IDs are required. Body max 4KiB; unknown fields are rejected. `context` is optional, not implicitly inherited. Its categories must be 1–4 unique members of the shown list; WEATHER requires explicit weather permission. Optional context `farmId`, `parcelId` select owned active records and must match linked images (parcel requires farm). Unscoped parcel categories remain missing. No free prompt, roles, model choice, confidence or diagnoses may be supplied.
+
+The response includes `id,imageIds,requestId,language,state,errorCode,createdAt,expiresAt,consentAt,contextConsent,usage,result,evidenceAvailable,needsReassessment,replayed`; a newly completed response also identifies `promptVersion`. `usage` is measured input/output tokens or null. Result fields include `findingState,findingLabel,verification,uncertainty,confidenceScore,images,possibleCauses,followUpQuestions,context,limitations,disclaimer`. Images have index, quality and bilingual observed symptoms; causes have category, tentative text, image indexes and validated context fact references. Context includes dated original units, source citations, explicit gaps and expiry. `HIGH` uncertainty and null numeric confidence are mandatory. The three finding states do not establish disease or its absence. Unsupported crops return local insufficient-evidence/NOT_ASSESSED, without model inspection.
+
+Capabilities now also expose `assessmentAvailable:false` in deployed/unvalidated configurations, `maxImagesPerAssessment:3`, `supportedAssessmentCrops:["wheat","rice","tomato"]`, `contextConsentVersion` and allowed `contextCategories`. This catalog is experimental, not a validated diagnostic capability.
+
+Stable errors extend the existing table: `CROP_HEALTH_EVIDENCE_CONFLICT` (409 incompatible/duplicate evidence or scope), `CROP_HEALTH_EVIDENCE_CHANGED` (409 changed/revoked evidence), `CROP_HEALTH_CONFLICT` (409 UUID reuse/incomplete/failed replay), `CROP_HEALTH_BUSY` (429 in-flight dedup/concurrency with Retry-After), `CROP_HEALTH_UNSAFE_RESPONSE` (502), `CROP_HEALTH_PROVIDER_UNAVAILABLE` (503), `CROP_HEALTH_TIMEOUT` (504). Existing 400 validation/consent, 401/403 authentication/CSRF/RBAC, 404 private lookup, 429 quota, 409 storage-cap and 503 database/storage errors remain. Foreign deletion returns 204 without deleting another account's data.
+
+Deleting any source image also deletes derived grouped assessments transactionally. Completed requests replay only while their source evidence and context remain eligible. Historical metadata never exposes encrypted payloads; stale findings are hidden, not silently regenerated. Frontend callers must ask for fresh consent and use a new request UUID after failure or evidence change. Do not automatically retry inference after ambiguous network delivery; query the original request through owned history first.
 
 Backend foundation only. All endpoints use existing HttpOnly-cookie authentication, completed onboarding and `crop-health:use:self`: ACTIVE, phone-verified, onboarded sole FARMER accounts with regular sessions. Retailers, privileged/mixed roles and limited onboarding sessions are excluded. The owner comes from the session, never the body.
 

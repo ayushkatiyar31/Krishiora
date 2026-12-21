@@ -77,7 +77,7 @@ export function createApp(
   if (auth) app.use("/api/v1/markets", marketRoutes(origin, auth, marketProvider, redis, breakers));
   if (auth) app.use("/api/v1/alerts", alertRoutes(origin, auth, weatherProvider, redis, breakers));
   if (auth) app.use("/api/v1/saathi", saathiRoutes(origin, auth, saathi ? { ...saathi, context: { weather: weatherProvider, cache: redis?.cache, breakers, ...saathi.context } } : undefined));
-  if (auth) app.use("/api/v1/crop-health", cropHealthRoutes(origin, auth, cropHealth));
+  if (auth) app.use("/api/v1/crop-health", cropHealthRoutes(origin, auth, cropHealth ? { ...cropHealth, context: { weather: weatherProvider, cache: redis?.cache, breakers, ...cropHealth.context } } : undefined));
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/v1/health", health);
   app.get("/api/v1/ready", readiness(checkReady));

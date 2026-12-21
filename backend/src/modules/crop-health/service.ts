@@ -12,10 +12,13 @@ import { readUsage } from "../saathi/provider.ts";
 import type { Usage } from "../saathi/types.ts";
 import { bounded } from "../rag/bounded.ts";
 import { CropHealthImage } from "./model.ts";
+import { CropHealthAssessment } from "./assessment.model.ts";
+import type { AssessmentProvider } from "./assessment.types.ts";
+import type { ContextDependencies } from "../saathi/context/service.ts";
 import { consentVersion, promptVersion, type CropDetails, type VisionProvider } from "./types.ts";
 import { cleanImage, type upload } from "./validation.ts";
 import { validateObservation, renderObservation } from "./prompts.ts";
-export type CropHealthDependencies = { config: CropHealthConfig; provider?: VisionProvider };
+export type CropHealthDependencies = { config: CropHealthConfig; provider?: VisionProvider; assessmentProvider?: AssessmentProvider; context?: ContextDependencies };
 const scope = (owner: string, id?: string) => ({ owner, ...(id ? { _id: id } : {}), expiresAt: { $gt: new Date() } });
 type ImageRow = InstanceType<typeof CropHealthImage>;
 export function createCropHealthService(auth: AuthConfig, deps: CropHealthDependencies) {
@@ -38,6 +41,7 @@ export function createCropHealthService(auth: AuthConfig, deps: CropHealthDepend
   async function readImage(owner: string, id: string) { requireStorage(); const row = await CropHealthImage.findOne(scope(owner, id)).select("+imageCiphertext").maxTimeMS(2000).exec(); if (!row) throw new AppError("CROP_HEALTH_NOT_FOUND"); return Buffer.from(decode<string>(row.imageCiphertext, owner, id, "image"), "base64"); }
   return {
     available, requireStorage,
+    async evidence(owner: string, id: string) { requireStorage(); const row = await CropHealthImage.findOne(scope(owner, id)).select("+detailsCiphertext").maxTimeMS(2000).exec(); if (!row) throw new AppError("CROP_HEALTH_NOT_FOUND"); const data = details(row, owner); await references(owner, data); return { id: row.id as string, cropDetails: data, expiresAt: row.expiresAt }; },
     async upload(owner: string, input: ReturnType<typeof upload>, confirm: () => Promise<void>) {
       requireStorage();
       // Keep native decoder admission until it settles, even if the HTTP client disconnects.
@@ -60,7 +64,7 @@ export function createCropHealthService(auth: AuthConfig, deps: CropHealthDepend
     async read(owner: string, id: string) { requireStorage(); return view(await find(owner, id), owner); },
     async list(owner: string, page: number) { requireStorage(); const [items, total] = await Promise.all([CropHealthImage.find(scope(owner)).select("+detailsCiphertext +resultCiphertext").sort({ createdAt: -1, _id: -1 }).skip((page - 1) * 20).limit(20).maxTimeMS(2000).exec(), CropHealthImage.countDocuments(scope(owner)).maxTimeMS(2000)]); return { items: items.map((r) => view(r, owner)), total, page, pageSize: 20 }; },
     image: readImage,
-    async remove(owner: string, id: string) { await CropHealthImage.deleteOne({ owner, _id: id }); },
+    async remove(owner: string, id: string) { await transaction(owner, async (session) => { await CropHealthAssessment.deleteMany({ owner, imageIds: id }).session(session); await CropHealthImage.deleteOne({ owner, _id: id }).session(session); }); },
     async analyze(owner: string, id: string, requestId: string, confirm: () => Promise<void>) {
       requireStorage();
       const initial = await find(owner, id);

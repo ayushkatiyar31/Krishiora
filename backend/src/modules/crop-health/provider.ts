@@ -14,6 +14,10 @@ export class OpenAiVisionProvider implements VisionProvider {
   constructor(config: CropHealthConfig, transport: typeof fetch = fetch) { this.config = config; this.model = config.model; this.transport = transport; }
   async analyze(input: Parameters<VisionProvider["analyze"]>[0]) {
     const response = await this.transport("https://api.openai.com/v1/responses", { method: "POST", redirect: "error", signal: input.signal, headers: { Authorization: `Bearer ${this.config.apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: this.model, store: false, instructions: visionPrompt, max_output_tokens: 768, input: [{ role: "user", content: [{ type: "input_text", text: JSON.stringify({ language: input.language, farmerReportedCrop: input.cropName }) }, { type: "input_image", image_url: `data:image/jpeg;base64,${input.image.toString("base64")}`, detail: "auto" }] }], text: { format: { type: "json_schema", name: "crop_visual_observations", strict: true, schema: visionSchema } } }) });
+    return readVisionResponse(response);
+  }
+}
+export async function readVisionResponse(response: Response) {
     if (response.status === 429) throw new AppError("RATE_LIMIT_EXCEEDED", 60);
     if (!response.ok || !response.body) throw new AppError("CROP_HEALTH_PROVIDER_UNAVAILABLE");
     const reader = response.body.getReader(), chunks: Uint8Array[] = []; let size = 0;
@@ -26,6 +30,5 @@ export class OpenAiVisionProvider implements VisionProvider {
       for (const value of body.output) { const m = object(value); if (m.type !== "message" || m.role !== "assistant" || !Array.isArray(m.content)) continue; for (const part of m.content) { const p = object(part); if (p.type === "refusal") return { output: null, usage }; if (p.type === "output_text" && typeof p.text === "string") texts.push(p.text); } }
       return { output: texts.length === 1 ? JSON.parse(texts[0]!) as unknown : null, usage };
     } catch { throw new AppError("CROP_HEALTH_UNSAFE_RESPONSE"); }
-  }
 }
 export const selectVisionProvider = (config: CropHealthConfig) => config.provider === "openai" ? new OpenAiVisionProvider(config) : undefined;

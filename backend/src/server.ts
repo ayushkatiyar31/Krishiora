@@ -23,6 +23,7 @@ import { readRagConfig } from "./config/rag.ts";
 import { selectRagRuntime } from "./modules/rag/runtime.ts";
 import { readCropHealthConfig } from "./config/crop-health.ts";
 import { selectVisionProvider } from "./modules/crop-health/provider.ts";
+import { selectAssessmentProvider } from "./modules/crop-health/assessment.provider.ts";
 
 async function start() {
   let config;
@@ -54,7 +55,7 @@ async function start() {
       breakers,
       config.adminAuth,
       { config: config.saathi, provider: selectLlmProvider(config.saathi), rag: selectRagRuntime(config.rag) },
-      { config: config.cropHealth, provider: selectVisionProvider(config.cropHealth) },
+      { config: config.cropHealth, provider: selectVisionProvider(config.cropHealth), assessmentProvider: selectAssessmentProvider(config.cropHealth) },
     ),
   );
 
