@@ -72,3 +72,7 @@ POST /api/v1/onboarding/select-role checks the live grant and onboarding scope. 
 Step 5.5 retained exactly the two self permissions. The [security audit](SECURITY_AUDIT.md) distinguishes tests against disposable users and sessions from synthetic ownership and membership fixtures. Keep test handlers outside the production build.
 
 Run `npm test --prefix backend` with mongod on PATH. backend/test/authorization.test.ts mounts synthetic resource routes only on its own loopback Express instance. MongoDB supplies the users and sessions. Owner records and memberships are test fixtures. Run `npm run build --prefix frontend` and `npm run test:auth --prefix frontend` for browser coverage using an injected SMS adapter. Check for skipped database tests. No test routes are part of the production app.
+
+## Saathi foundation - Step 11.1
+
+`saathi:use:self` is registered only for ACTIVE, verified-phone, onboarded sole FARMER accounts. The Saathi router independently requires a regular session; an onboarding session is not upgraded by completing a profile. Owner IDs always come from live authentication. Conversations/usage cannot be selected by a client-supplied owner. All message/storage consent is explicit. Existing cookie/origin/CSRF and persistent rate-limit controls apply. Before persisting an answer, session state is read again and account eligibility is transactionally rechecked. No expert, retailer, administrator, commerce or high-risk recommendation grant is implied. See SAATHI_API.md for contracts and limitations.

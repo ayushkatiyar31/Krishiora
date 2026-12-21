@@ -29,8 +29,8 @@ function queryNumber(value: unknown, fallback: number, min: number, max: number)
 }
 
 export function shopDiscoveryRoutes(origin: string, c: AuthConfig) {
-  const router = browserRouter(origin, [], ["/shops/nearby", "/shops/:id"]);
-  router.get("/shops/:id", requireAuth(c), requirePermission(permissions.discoverVerifiedShops), async (req, res, next) => {
+  const router = browserRouter(origin, [], ["/nearby", "/:id"]);
+  router.get("/:id", requireAuth(c), requirePermission(permissions.discoverVerifiedShops), async (req, res, next) => {
     if (req.params.id === "nearby") return next();
     if (typeof req.params.id !== "string" || !/^[a-f0-9]{24}$/i.test(req.params.id) || Object.keys(req.query).length) invalid();
     await limit(c, "shop-details", req.identity!.id, c.nearbyShopRequests);
@@ -46,7 +46,7 @@ export function shopDiscoveryRoutes(origin: string, c: AuthConfig) {
     if (!shop) throw new AppError("SHOP_NOT_FOUND");
     res.json(shop);
   });
-  router.get("/shops/nearby", requireAuth(c), requirePermission(permissions.discoverVerifiedShops), async (req, res) => {
+  router.get("/nearby", requireAuth(c), requirePermission(permissions.discoverVerifiedShops), async (req, res) => {
     const q = req.query;
     const allowed = ["latitude", "longitude", "radiusKm", "serviceCategory", "page", "pageSize"];
     if (Object.keys(q).some((key) => !allowed.includes(key) || Array.isArray(q[key]) || typeof q[key] === "object")) invalid();

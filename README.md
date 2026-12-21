@@ -106,3 +106,9 @@ npm start --prefix backend
 ### Shop discovery verification
 
 After building frontend, run `npm run test:shops --prefix frontend` for the real authenticated shop journey against disposable replica-set MongoDB and production Next. Run `node --test test/shop-performance.test.ts` from backend for the 300-shop geospatial fixture. Live map probes require the explicit `VERIFY_LIVE_MAPS=1` opt-in and `npm run test:maps-live --prefix frontend`. See [shop discovery verification](docs/SHOP_DISCOVERY_VERIFICATION.md) for infrastructure, privacy and interpretation of results.
+
+### Krishi Saathi backend foundation
+
+Saathi is disabled by default. See [Saathi API and deployment boundaries](docs/SAATHI_API.md) before enabling server-side OpenAI settings. Configure a dedicated random storage key, explicit external-processing enablement, provider key and compatible model in an ignored environment file or secret manager. Model and storage credentials must never be exposed to the frontend. No frontend assistant is included in Step 11.1.
+
+From backend, run `node --test test/saathi.test.ts` for mock-provider unit tests and real disposable-MongoDB HTTP tests. These tests never contact a live LLM provider. Existing npm lint, typecheck, test and build commands remain the verification gates.

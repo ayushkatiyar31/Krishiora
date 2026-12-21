@@ -11,6 +11,7 @@ import { UserModel } from "../modules/users/user.model.ts";
 import { AppError } from "../utils/errors.ts";
 import { MandiPrice } from "../modules/markets/market.model.ts";
 import { FarmerAlert } from "../modules/alerts/alert.model.ts";
+import { SaathiConversation, SaathiOperation } from "../modules/saathi/model.ts";
 
 const connection = mongoose.connection;
 let startup: Promise<void> | undefined;
@@ -67,6 +68,8 @@ async function open(uri: string) {
     await initActivities();
     await MandiPrice.createIndexes();
     await FarmerAlert.createIndexes();
+    await SaathiConversation.createIndexes();
+    await SaathiOperation.createIndexes();
     initialized = true;
   } catch {
     throw new AppError("DATABASE_INDEX_ERROR");

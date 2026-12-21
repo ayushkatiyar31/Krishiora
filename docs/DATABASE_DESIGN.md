@@ -172,3 +172,11 @@ The discovery aggregation requires public visibility, VERIFIED retailer profile 
 ### Step 10.3 shop detail publication
 
 No new collections or indexes. The farmer-authorized detail aggregation checks the existing shop, profile, verification and account records. Published shop coordinates and opening hours are allowlisted for maps/directions. Public visibility opt-in controls exposure; hidden or ineligible shops cannot be retrieved by ID. Exact farmer origin is neither required nor stored by detail reads.
+
+## Krishi Saathi foundation - Step 11.1
+
+saathiconversations: immutable owner User reference, language, consent version, created/updated timestamps, version, fixed expiry, generation lease/fence and bounded turn array. Each turn contains request UUID, encrypted redacted input/reply, provider/model/prompt version, provider-reported input/output tokens (nullable) and timestamp. AES-256-GCM authenticates owner plus canonical conversation ID. No unencrypted conversation text is stored. Indexes: owner+createdAt; expiresAt TTL. Expiry is also checked on reads/writes. Deletion physically removes the conversation and prevents late reply writes.
+
+saathioperations: owner, conversation reference, immutable request UUID and keyed input fingerprint, PROCESSING/SUCCEEDED/FAILED, provider/model/prompt version, nullable token counts, stable error code, timestamps and retention expiry. Unique owner+requestId prevents duplicate generation across processes. The fingerprint does not store raw input; API responses do not expose it. expiresAt has a TTL index. Operation metadata contains no prompt or response text and expires separately after content deletion. An interrupted PROCESSING operation remains indeterminate and is not automatically retried.
+
+Startup creates these indexes additively. No existing indexes are dropped. Successful turn append and usage completion share a replica-set transaction with a live User eligibility write. External model calls occur outside transactions. Conversation leases, version checks and fencing prevent concurrent or stale appends, including after timeout/deletion. Persistent hourly request counters reuse the existing auth counter store. Records share the existing managed Mongoose connection. See SAATHI_API.md for privacy, unknown-usage accounting and key migration limitations.

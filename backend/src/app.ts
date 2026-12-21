@@ -20,6 +20,8 @@ import { adminRetailerVerificationRoutes } from "./modules/admin/retailer-verifi
 import { retailerVerificationRoutes } from "./modules/onboarding/retailer-verification.routes.ts";
 import { retailerShopRoutes } from "./modules/onboarding/retailer-shop.routes.ts";
 import { shopDiscoveryRoutes } from "./modules/onboarding/shop-discovery.routes.ts";
+import { saathiRoutes } from "./modules/saathi/routes.ts";
+import type { SaathiDependencies } from "./modules/saathi/service.ts";
 
 export function createApp(
   origin: string,
@@ -31,6 +33,7 @@ export function createApp(
   redis?: RedisRuntime,
   breakers?: RedisCircuitBreakers,
   adminConfig?: AdminAuthConfig,
+  saathi?: SaathiDependencies,
 ) {
   const app = express();
   app.disable("x-powered-by");
@@ -63,11 +66,12 @@ export function createApp(
     app.use("/api/v1/onboarding", onboardingRoutes(origin, auth));
     app.use("/api/v1/onboarding", retailerVerificationRoutes(origin, auth));
     app.use("/api/v1/onboarding", retailerShopRoutes(origin, auth));
-    app.use("/api/v1", shopDiscoveryRoutes(origin, auth));
+    app.use("/api/v1/shops", shopDiscoveryRoutes(origin, auth));
   }
   if (auth) app.use("/api/v1/farms", farmRoutes(origin, auth, weatherProvider, redis, breakers));
   if (auth) app.use("/api/v1/markets", marketRoutes(origin, auth, marketProvider, redis, breakers));
   if (auth) app.use("/api/v1/alerts", alertRoutes(origin, auth, weatherProvider, redis, breakers));
+  if (auth) app.use("/api/v1/saathi", saathiRoutes(origin, auth, saathi));
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/v1/health", health);
   app.get("/api/v1/ready", readiness(checkReady));
