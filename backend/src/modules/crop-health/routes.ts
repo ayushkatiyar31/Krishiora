@@ -15,15 +15,18 @@ import { consentVersion } from "./types.ts";
 import { createAssessmentService } from "./assessment.service.ts";
 import { assessmentInput } from "./assessment.validation.ts";
 import { contextConsentVersion, contextCategories } from "./assessment.types.ts";
+import { createGuidanceService } from "./guidance.service.ts";
+import { guidanceInput, guidanceVersion } from "./guidance.policy.ts";
 export function cropHealthRoutes(origin: string, auth: AuthConfig, input?: CropHealthDependencies) {
   const deps = input ?? { config: readCropHealthConfig({}) }, c = deps.config;
   const service = createCropHealthService(auth, deps);
   const assessments = createAssessmentService(auth, deps);
-  const router = browserRouter(origin, ["/images", "/images/:id/analyze", "/images/:id/delete", "/assessments", "/assessments/:id/delete"], ["/capabilities", "/images", "/images/:id", "/images/:id/image", "/assessments", "/assessments/:id"], [], true);
+  const guidance = createGuidanceService(auth, deps);
+  const router = browserRouter(origin, ["/images", "/images/:id/analyze", "/images/:id/delete", "/assessments", "/assessments/:id/delete", "/assessments/:id/guidance"], ["/capabilities", "/images", "/images/:id", "/images/:id/image", "/assessments", "/assessments/:id"], [], true);
   router.use(requireAuth(auth), requireCompletedOnboarding, requirePermission(permissions.useCropHealth));
   router.use(async (req, _res, next) => { await limit(auth, "crop-health-access", req.identity!.id, 120); next(); });
   let uploading = 0;
-  router.get("/capabilities", (req, res) => { fields(req.query, []); res.json({ uploadAvailable: Boolean(c.storageKey), analysisAvailable: service.available(), assessmentAvailable: assessments.available(), maxImagesPerAssessment: 3, supportedAssessmentCrops: ["wheat", "rice", "tomato"], contextConsentVersion, contextCategories, liveAnalysisValidated: false, consentVersion, supportedLanguages: ["hi", "en"], imageTypes: ["image/jpeg", "image/png"], maxImageBytes: 2097152, maxStoredImages: c.maxImages, retentionDays: c.retentionDays, expertDiagnosisAvailable: false }); });
+  router.get("/capabilities", (req, res) => { fields(req.query, []); res.json({ uploadAvailable: Boolean(c.storageKey), analysisAvailable: service.available(), assessmentAvailable: assessments.available(), guidanceAvailable: guidance.available(), guidanceConsentVersion: guidanceVersion, maxImagesPerAssessment: 3, supportedAssessmentCrops: ["wheat", "rice", "tomato"], contextConsentVersion, contextCategories, liveAnalysisValidated: false, consentVersion, supportedLanguages: ["hi", "en"], imageTypes: ["image/jpeg", "image/png"], maxImageBytes: 2097152, maxStoredImages: c.maxImages, retentionDays: c.retentionDays, expertDiagnosisAvailable: false }); });
   router.post("/images", async (req, res, next) => {
     service.requireStorage(); await limit(auth, "crop-health-upload", req.identity!.id, c.uploadsPerHour);
     if (uploading >= c.maxConcurrent) throw new AppError("CROP_HEALTH_BUSY", 5);
@@ -38,6 +41,7 @@ export function cropHealthRoutes(origin: string, auth: AuthConfig, input?: CropH
   router.post("/images/:id/analyze", express.json({ limit: "2kb", inflate: false }), async (req, res) => { fields(req.query, []); const body = analysis(req.body); res.json(await service.analyze(req.identity!.id, id(req.params.id), body.requestId, confirm(req.headers.cookie))); });
   router.post("/images/:id/delete", express.json({ limit: "1kb", inflate: false }), async (req, res) => { fields(req.query, []); fields(req.body, []); await service.remove(req.identity!.id, id(req.params.id)); res.status(204).end(); });
   router.post("/assessments", express.json({ limit: "4kb", inflate: false }), async (req, res) => { fields(req.query, []); res.json(await assessments.assess(req.identity!.id, assessmentInput(req.body), confirm(req.headers.cookie))); });
+  router.post("/assessments/:id/guidance", express.json({ limit: "1kb", inflate: false }), async (req, res) => { fields(req.query, []); res.json(await guidance.generate(req.identity!.id, id(req.params.id), guidanceInput(req.body), confirm(req.headers.cookie))); });
   router.get("/assessments", async (req, res) => { const q = fields(req.query, ["page"]); if (q.page !== undefined && (typeof q.page !== "string" || !/^[1-9]\d{0,3}$/.test(q.page))) throw new AppError("VALIDATION_FAILED"); res.json(await assessments.list(req.identity!.id, Number(q.page ?? 1))); });
   router.get("/assessments/:id", async (req, res) => { fields(req.query, []); res.json(await assessments.read(req.identity!.id, id(req.params.id))); });
   router.post("/assessments/:id/delete", express.json({ limit: "1kb", inflate: false }), async (req, res) => { fields(req.query, []); fields(req.body, []); await assessments.remove(req.identity!.id, id(req.params.id)); res.status(204).end(); });

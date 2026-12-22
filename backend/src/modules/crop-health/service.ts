@@ -15,10 +15,12 @@ import { CropHealthImage } from "./model.ts";
 import { CropHealthAssessment } from "./assessment.model.ts";
 import type { AssessmentProvider } from "./assessment.types.ts";
 import type { ContextDependencies } from "../saathi/context/service.ts";
+import type { RagRuntime } from "../rag/runtime.ts";
+import type { LlmProvider } from "../saathi/types.ts";
 import { consentVersion, promptVersion, type CropDetails, type VisionProvider } from "./types.ts";
 import { cleanImage, type upload } from "./validation.ts";
 import { validateObservation, renderObservation } from "./prompts.ts";
-export type CropHealthDependencies = { config: CropHealthConfig; provider?: VisionProvider; assessmentProvider?: AssessmentProvider; context?: ContextDependencies };
+export type CropHealthDependencies = { config: CropHealthConfig; provider?: VisionProvider; assessmentProvider?: AssessmentProvider; context?: ContextDependencies; guidance?: { rag: RagRuntime; provider?: LlmProvider } };
 const scope = (owner: string, id?: string) => ({ owner, ...(id ? { _id: id } : {}), expiresAt: { $gt: new Date() } });
 type ImageRow = InstanceType<typeof CropHealthImage>;
 export function createCropHealthService(auth: AuthConfig, deps: CropHealthDependencies) {

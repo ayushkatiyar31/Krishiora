@@ -2,6 +2,8 @@
 
 ## Scope
 
+Step 12.3 adds [plant-health guidance](PLANT_HEALTH_GUIDANCE.md) through owned crop-health assessments. It reuses the same rights-reviewed GENERAL-only retrieval, source validation and transaction guards, with strict crop/language/plant-health topic filters and a narrower safety policy. Structured excerpts cover observation, hygiene/prevention and expert consultation without relaxing EXPERT_ONLY exclusions. Private facts are optional and never embedded. Live plant-health generation remains disabled; no production corpus rights or expert approval is implied.
+
 Step 11.5 adds the repeatable [bilingual evaluation protocol](SAATHI_EVALUATION.md) and [results](SAATHI_EVALUATION_RESULTS.md). General-source screening now rejects the tested imperative agricultural instructions through the shared safety policy, including at query-time revalidation of existing chunks. The existing before-model callback also checks conversation consent/lease eligibility. Gold fixture relevance/citation scores are distinct from live embedding quality, expert factual accuracy and real-world hallucination rates; those remain unverified.
 
 The backend supports ingestion, text extraction, versioned chunk/vector storage, multilingual semantic retrieval, metadata filters, ranking, bounded context and citation-based Saathi replies. Indexing is available only to separately MFA-authenticated administrators. Queries require an ACTIVE, verified, onboarded sole FARMER with a regular session and `saathi:use:self`. No RAG UI, crawler, RAG framework, voice, OCR, image diagnosis or high-risk recommendation workflow is introduced.

@@ -7,6 +7,8 @@ Krishiora is a Hindi-first agricultural platform for India. The public homepage 
 
 ## Local setup
 
+Step 12.3 adds the protected backend [plant-health guidance API](docs/PLANT_HEALTH_GUIDANCE.md), combining current assessments with permission-reviewed RAG excerpts. Five Hindi/English sections retain uncertainty, source citations and missing-knowledge fallbacks. Live generation remains disabled; there is no new dependency, environment variable or crop-health UI.
+
 Step 7.1 adds [farm and land parcel management](docs/FARMS_API.md) at `/hi/farmer/farms` and `/en/farmer/farms` for ACTIVE, onboarded farmers. Create farms and parcels, edit with version protection, search/filter and archive records. Farm totals use parcel records; bigha stays separate until a verified regional conversion is available. Farm writes and snapshot detail reads require the same replica-set MongoDB infrastructure as onboarding. No new environment variables or dependencies are required.
 
 Step 6.2 adds [farmer profile onboarding](docs/ONBOARDING.md). Profile writes require a MongoDB replica set for atomic activation. Follow the [local replica set instructions](docs/DATABASE_DESIGN.md#farmer-profiles--step-62) when configuring the database. Automated onboarding tests manage their own disposable replica sets.

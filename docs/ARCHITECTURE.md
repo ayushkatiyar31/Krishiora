@@ -1,5 +1,9 @@
 # Architecture
 
+## Plant-health RAG guidance - Step 12.3
+
+`crop-health/guidance.service.ts` links owned current assessments to the existing Saathi RagRuntime/provider seams; `guidance.policy.ts` owns versioned consent, strict extractive output, narrower safety filters and bilingual rendering. The additive guidance endpoint preserves the existing farmer, CSRF, session, source permission and ownership boundaries. Crop/symptom/cause/stage/category descriptors drive crop/topic/language-filtered retrieval; only explicitly authorized current facts reach the model and never embeddings/shared storage. Source citations and assessment eligibility are checked before dispatch and around transactional completion. Responses are ephemeral, bounded and educational rather than prescriptions. Live multimodal and guidance generation remain disabled. No new dependency, collection, index, frontend route or permission is introduced. See PLANT_HEALTH_GUIDANCE.md and CROP_HEALTH_API.md.
+
 ## Crop health images - Step 12.1
 
 `modules/crop-health` adds private image upload/history and a replaceable multimodal transport. A separate independently keyed encrypted MongoDB collection stores normalized JPEGs, constrained crop details and accepted enum-only observations; no public file URL, shared embeddings or original uploads are retained. Existing cookie/CSRF/RBAC, farmer transactions, owner scopes, persistent quotas and bounded cancellation are reused. Sharp validates/rotates/re-encodes images and strips metadata. Startup adds indexes and configuration without import-time connections.
