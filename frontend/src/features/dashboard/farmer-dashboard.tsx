@@ -5,6 +5,7 @@ import { WeatherSummary } from "@/features/farms/weather";
 import { MandiSummary } from "@/features/markets/mandi";
 import { AlertSummary } from "@/features/alerts/farmer-alerts";
 import { SaathiDiscoveryCard } from "@/features/saathi/discovery-card";
+import { CropHealthInvitation } from "@/features/crop-health/invitation";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -119,6 +120,7 @@ function Dashboard({
       ) : (
         <>
           {hasPermission(user, "saathi:use:self") && <SaathiDiscoveryCard locale={locale} />}
+          {hasPermission(user, "crop-health:use:self") && <CropHealthInvitation locale={locale} />}
           <FarmSummary locale={locale} />
           <WeatherSummary locale={locale} />
           <MandiSummary locale={locale} />

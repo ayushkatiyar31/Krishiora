@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { LogOut, MessagesSquare } from "lucide-react";
+import { Leaf, LogOut, MessagesSquare } from "lucide-react";
 import { DashboardFrame, type FrameProps } from "./dashboard-frame";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Button } from "@/components/ui/button";
-import { languageLabels } from "@/config/messages";
+import { languageLabels, messages } from "@/config/messages";
 
 import { useSession } from "@/features/auth/session";
 import { hasAnyRole, hasPermission } from "@/features/auth/access";
@@ -24,9 +24,11 @@ export function DashboardLayout({
   const saathiPath = `/${locale}/farmer/saathi`;
   const showSaathi = state.user && hasAnyRole(state.user, ["FARMER"]) && hasPermission(state.user, "saathi:use:self");
   // Keep the existing five-slot mobile dashboard navigation. Services remain a real page section.
-  const visibleLinks = showSaathi && !links.some((link) => link.href === saathiPath)
+  const assistantLinks = showSaathi && !links.some((link) => link.href === saathiPath)
     ? [...links.filter((link) => !link.href.endsWith("#services")), { href: saathiPath, label: t("saathiNavigation"), icon: MessagesSquare }]
     : links;
+  const cropPath = `/${locale}/farmer/crop-health`;
+  const visibleLinks = state.user && hasAnyRole(state.user, ["FARMER"]) && hasPermission(state.user, "crop-health:use:self") && !assistantLinks.some((link) => link.href === cropPath) ? [...assistantLinks, { href: cropPath, label: messages[locale].cropHealth.title, icon: Leaf }] : assistantLinks;
   const [logout, setLogout] = useState<"idle" | "busy" | "failed">("idle");
   return (
     <DashboardFrame

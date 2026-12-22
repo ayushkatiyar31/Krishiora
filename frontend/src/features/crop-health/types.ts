@@ -1,0 +1,11 @@
+import type { Locale } from "@/i18n/locales";
+import type { FarmContext } from "@/features/saathi/types";
+export const symptomCodes = ["YELLOWING", "BROWNING", "SPOTS", "HOLES", "WILTING", "DISCOLORATION"] as const;
+export const stages = ["UNKNOWN", "SEEDLING", "VEGETATIVE", "FLOWERING", "FRUITING", "MATURING"] as const;
+export type Caps = { uploadAvailable: boolean; assessmentAvailable: boolean; guidanceAvailable: boolean; liveAnalysisValidated: false; consentVersion: string; contextConsentVersion: string; guidanceConsentVersion: string; retentionDays: number; maxImageBytes: number; maxImagesPerAssessment: number };
+export type Photo = { id: string; language: Locale; cropDetails: { cropName: string; reportedSymptoms?: string[]; growthStage?: string; farmId?: string; parcelId?: string }; createdAt: string; expiresAt: string };
+export type Assessment = { id: string; requestId: string; language: Locale; imageIds: string[]; state: string; errorCode: string | null; createdAt: string; expiresAt: string; needsReassessment?: boolean; result?: Finding | null };
+export type Finding = { language: Locale; findingLabel: string; findingState: string; uncertainty: "HIGH"; confidenceScore: null; images: { imageIndex: number; imageQuality: string; imageQualityLabel: string; observations: { code: string; text: string }[] }[]; possibleCauses: { code: string; text: string; imageIndexes: number[] }[]; followUpQuestions: { code: string; text: string }[]; disclaimer: string; context: { snapshot: FarmContext | null } };
+export type Guidance = { language: Locale; status: string; generatedAt: string; contextExpiresAt: string | null; uncertainty: "HIGH"; confidenceScore: null; disclaimer: string; expertNotice: string; sections: { code: string; title: string; status: string; missingKnowledge: string | null; items: { text: string; citation: { title: string; publisher: string; url: string; publishedAt: string | null; quote: string; page: number } }[] }[] };
+export type Page<T> = { items: T[]; total: number; page: number; pageSize: number };
+export type LocalPhoto = { key: string; data: string; url: string; requestId: string; uploadedId?: string };

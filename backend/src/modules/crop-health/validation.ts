@@ -3,14 +3,15 @@ import { AppError } from "../../utils/errors.ts";
 import { fields, id, language } from "../saathi/validation.ts";
 import { refusal } from "../saathi/safety.ts";
 import { redact } from "../saathi/privacy.ts";
-import { consentVersion, type CropDetails } from "./types.ts";
+import { consentVersion, symptoms, type CropDetails } from "./types.ts";
 export function uuid(value: unknown): string { if (typeof value !== "string" || !/^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i.test(value)) throw new AppError("VALIDATION_FAILED"); return value.toLowerCase(); }
 function label(value: unknown) { if (typeof value !== "string" || !value.trim() || value.length > 60 || !/^[\p{L}\p{M}\p{N} .()-]+$/u.test(value) || redact(value) !== value || refusal(value, "en")) throw new AppError("VALIDATION_FAILED"); return value.normalize("NFKC").trim(); }
 export function upload(value: unknown) {
   const data = fields(value, ["requestId", "image", "language", "cropDetails", "storageConsent", "consentVersion"]);
   if (data.storageConsent !== true || data.consentVersion !== consentVersion) throw new AppError("CROP_HEALTH_CONSENT_REQUIRED");
-  const raw = fields(data.cropDetails, ["cropName", "variety", "growthStage", "observedSince", "farmId", "parcelId", "cropCycleId"]);
+  const raw = fields(data.cropDetails, ["cropName", "reportedSymptoms", "variety", "growthStage", "observedSince", "farmId", "parcelId", "cropCycleId"]);
   const cropDetails: CropDetails = { cropName: label(raw.cropName), ...(raw.variety === undefined ? {} : { variety: label(raw.variety) }) };
+  if (raw.reportedSymptoms !== undefined) { if (!Array.isArray(raw.reportedSymptoms) || raw.reportedSymptoms.length > 6 || new Set(raw.reportedSymptoms).size !== raw.reportedSymptoms.length || raw.reportedSymptoms.some((s) => !symptoms.includes(s) || s === "NO_CLEAR_SYMPTOMS")) throw new AppError("VALIDATION_FAILED"); cropDetails.reportedSymptoms = raw.reportedSymptoms; }
   if (raw.growthStage !== undefined) { if (typeof raw.growthStage !== "string" || !["SEEDLING", "VEGETATIVE", "FLOWERING", "FRUITING", "MATURING", "UNKNOWN"].includes(raw.growthStage)) throw new AppError("VALIDATION_FAILED"); cropDetails.growthStage = raw.growthStage as CropDetails["growthStage"]; }
   if (raw.observedSince !== undefined) { const d = raw.observedSince; if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d) || !Number.isFinite(Date.parse(d)) || new Date(d).toISOString().slice(0, 10) !== d || d > new Date(Date.now() + 19800000).toISOString().slice(0, 10)) throw new AppError("VALIDATION_FAILED"); cropDetails.observedSince = d; }
   for (const key of ["farmId", "parcelId", "cropCycleId"] as const) if (raw[key] !== undefined) cropDetails[key] = id(raw[key]);

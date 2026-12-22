@@ -699,7 +699,10 @@ test(
     await page.goto("/hi/farmer/dashboard");
     await text(hi.profileSaved);
     await page.setViewportSize({ width: 320, height: 800 });
-    await page.locator('nav a[href="#services"]').click();
+    // The shared navigation now exposes Saathi and crop health; Services remains a real section.
+    await page.locator('nav a[href="/hi/farmer/saathi"]').waitFor({ state: "visible" });
+    await page.locator('nav a[href="/hi/farmer/crop-health"]').waitFor({ state: "visible" });
+    await page.locator("#services").scrollIntoViewIfNeeded();
     // Saathi now has a real route; the other eight modules remain upcoming.
     assert.equal(await page.locator("#services details").count(), 8);
     assert.equal(await page.locator('#services a[href="/hi/farmer/saathi"]').count(), 1);

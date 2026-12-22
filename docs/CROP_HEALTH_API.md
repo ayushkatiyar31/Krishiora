@@ -1,5 +1,7 @@
 # Crop health image, assessment and guidance API - Steps 12.1–12.3
 
+Step 12.4 adds the [bilingual farmer interface](CROP_HEALTH_INTERFACE.md) and one optional encrypted upload-details field: `cropDetails.reportedSymptoms`, at most six unique farmer-reported codes from YELLOWING, BROWNING, SPOTS, HOLES, WILTING, DISCOLORATION. These reports are distinct from AI observations and are not added to provider prompts. Arbitrary notes/diagnoses and NO_CLEAR_SYMPTOMS remain unsupported. All endpoint contracts, authorization and live-analysis restrictions below remain intact.
+
 ## Step 12.3 plant-health guidance
 
 Added `POST /api/v1/crop-health/assessments/:id/guidance` with strict `{language,processingConsent:true,consentVersion:"crop-health-guidance-1",useFarmContext:boolean}` (1KiB). Existing farmer/ownership/regular-cookie/Origin/CSRF/no-store controls apply. The language must match the assessment; explicit context reuse requires its current consented snapshot. Returns five localized sections of exact permission-reviewed GENERAL source excerpts with resolved citations, uncertainty, conflict/freshness metadata, missing-knowledge states and expert guidance. It never returns a diagnosis or treatment. New unsafe output code: `CROP_HEALTH_UNSAFE_GUIDANCE` (502). Live generation stays disabled; capabilities add guidance availability and consent version. No guidance is persisted or automatically retried. See [complete guidance contract and restrictions](PLANT_HEALTH_GUIDANCE.md).

@@ -200,6 +200,12 @@ function session(origin: string) {
   }
   return {
     listen,
+    cropHealthImage: (id: string) => readProfile(() => api.cropHealthImage(id), "crop-health:use:self"),
+    async cropHealth<T>(path = "", body?: object): Promise<T> {
+      if (!body) return readProfile(() => api.cropHealth<T>(path), "crop-health:use:self");
+      try { return await api.cropHealth<T>(path, body); }
+      catch (error) { if (error instanceof AuthError && [401, 403].includes(error.status)) await check(); throw error; }
+    },
     async saathi<T>(path = "", body?: object): Promise<T> {
       if (!body) return readProfile(() => api.saathi<T>(path), "saathi:use:self");
       // Never replay a generation write automatically after refreshing a session.

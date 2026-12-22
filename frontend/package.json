@@ -13,6 +13,7 @@
     "build": "next build",
     "start": "next start",
     "test:shops": "node --test scripts/shop-discovery.integration.test.mjs",
+    "test:crop-health": "node --test scripts/crop-health.integration.test.mjs",
     "test:saathi": "node --test scripts/saathi.integration.test.mjs",
     "test:saathi:visibility": "node --test scripts/saathi-visibility.integration.test.mjs",
     "test:maps-live": "node scripts/maps-connectivity.mjs"

@@ -51,6 +51,8 @@ Start at 320px. Let grids wrap. Preserve 44px touch areas and use mobileFull for
 
 ## Component inventory
 
+Crop-health (Step 12.4) reuses the dashboard shell, labelled native/shared controls, checkbox groups, skeletons and confirmed deletion. Large camera/gallery actions lead to local photo previews, an explicit crop choice and short coded observation descriptions. Neutral private-history panels lead to readable quality/symptom/uncertainty sections; no diagnostic-success checkmark or numeric confidence is shown. Findings receive focus and motion-aware scrolling after completion. Context and source dates/gaps are separate from conclusions. Provider-disabled statuses remain visible alongside working private-record actions. No private image is sent to a public image optimizer. See CROP_HEALTH_INTERFACE.md.
+
 Paths below are relative to frontend/src/components.
 
 | File | Exports and usage |

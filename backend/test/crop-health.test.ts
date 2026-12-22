@@ -25,6 +25,12 @@ const imageFixture = () => sharp({ create: { width: 192, height: 128, channels: 
 const payload = (image: string, language = "en", extra: object = {}) => ({ requestId: randomUUID(), image, language, storageConsent: true, consentVersion, cropDetails: { cropName: "Wheat" }, ...extra });
 const observation = (language = "en") => ({ language, imageQuality: "ASSESSABLE", visibleSymptoms: ["YELLOWING"], limitations: ["SIMILAR_APPEARANCE"] });
 
+test("farmer symptom descriptions are bounded codes, distinct from image observations", () => {
+  const data = payload("data:image/jpeg;base64,AA==", "en", { cropDetails: { cropName: "Wheat", reportedSymptoms: ["YELLOWING", "SPOTS"] } });
+  assert.deepEqual(upload(data).cropDetails.reportedSymptoms, ["YELLOWING", "SPOTS"]);
+  for (const reportedSymptoms of [["diagnosis"], ["SPOTS", "SPOTS"], ["NO_CLEAR_SYMPTOMS"], "SPOTS", Array(7).fill("SPOTS")]) assert.throws(() => upload({ ...data, cropDetails: { cropName: "Wheat", reportedSymptoms } }));
+});
+
 test("crop image configuration is independent, opt-in and cannot enable unvalidated live analysis", () => {
   assert.equal(readCropHealthConfig({}).provider, "disabled");
   for (const env of [{ CROP_HEALTH_PROVIDER: "unknown" }, { CROP_HEALTH_PROVIDER: "openai" }, { CROP_HEALTH_STORAGE_KEY: "0".repeat(64) }, { CROP_HEALTH_LIVE_ANALYSIS_ENABLED: "true" }, { CROP_HEALTH_TIMEOUT_MS: "0" }]) assert.throws(() => readCropHealthConfig(env));

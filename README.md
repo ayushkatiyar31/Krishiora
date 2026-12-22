@@ -7,6 +7,8 @@ Krishiora is a Hindi-first agricultural platform for India. The public homepage 
 
 ## Local setup
 
+Step 12.4 adds the bilingual [crop-health interface](docs/CROP_HEALTH_INTERFACE.md) at `/hi/farmer/crop-health` and `/en/farmer/crop-health`, with private photos, consent, assessment history and cited guidance. It remains discoverable while live AI is disabled. Run its real isolated authenticated browser test with `node --test scripts/crop-health.integration.test.mjs` from `frontend`; no production services or actual credentials are needed.
+
 Step 12.3 adds the protected backend [plant-health guidance API](docs/PLANT_HEALTH_GUIDANCE.md), combining current assessments with permission-reviewed RAG excerpts. Five Hindi/English sections retain uncertainty, source citations and missing-knowledge fallbacks. Live generation remains disabled; there is no new dependency, environment variable or crop-health UI.
 
 Step 7.1 adds [farm and land parcel management](docs/FARMS_API.md) at `/hi/farmer/farms` and `/en/farmer/farms` for ACTIVE, onboarded farmers. Create farms and parcels, edit with version protection, search/filter and archive records. Farm totals use parcel records; bigha stays separate until a verified regional conversion is available. Farm writes and snapshot detail reads require the same replica-set MongoDB infrastructure as onboarding. No new environment variables or dependencies are required.

@@ -1,5 +1,9 @@
 # Architecture
 
+## Crop-health farmer website - Step 12.4
+
+`features/crop-health` separates the owner-scoped in-memory workspace, request/recovery hook, safe result/source rendering and discovery invitation. Localized App Router pages have private noindex metadata. `services/crop-health` validates API shapes and reuses the existing session coordinator with non-replayed writes; private JPEG reads use authenticated no-store downloads and short-lived blob previews. Explicit crop choice, coded farmer reports, separate consent scopes, history/deletion, source/freshness/uncertainty and disabled-provider statuses preserve the backend safety boundary. Shared components/design tokens, bilingual catalogs and farmer navigation are reused. Reported symptom codes extend the existing encrypted crop-details payload only; provider prompts/permissions/collections remain unchanged. See CROP_HEALTH_INTERFACE.md.
+
 ## Plant-health RAG guidance - Step 12.3
 
 `crop-health/guidance.service.ts` links owned current assessments to the existing Saathi RagRuntime/provider seams; `guidance.policy.ts` owns versioned consent, strict extractive output, narrower safety filters and bilingual rendering. The additive guidance endpoint preserves the existing farmer, CSRF, session, source permission and ownership boundaries. Crop/symptom/cause/stage/category descriptors drive crop/topic/language-filtered retrieval; only explicitly authorized current facts reach the model and never embeddings/shared storage. Source citations and assessment eligibility are checked before dispatch and around transactional completion. Responses are ephemeral, bounded and educational rather than prescriptions. Live multimodal and guidance generation remain disabled. No new dependency, collection, index, frontend route or permission is introduced. See PLANT_HEALTH_GUIDANCE.md and CROP_HEALTH_API.md.

@@ -57,9 +57,9 @@ export function authApi(origin: string) {
     method = body ? "POST" : "GET",
   ): Promise<T> {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), path.startsWith("saathi") ? 45000 : 15000);
+    const timeout = setTimeout(() => controller.abort(), path.startsWith("saathi") || path.startsWith("crop-health") ? 45000 : 15000);
     try {
-      const prefix = path.startsWith("saathi") ? "/api/v1/" : path.startsWith("shops")
+      const prefix = path.startsWith("saathi") || path.startsWith("crop-health") ? "/api/v1/" : path.startsWith("shops")
         ? "/api/v1/"
         : path.startsWith("farms")
         ? "/api/v1/"
@@ -101,7 +101,7 @@ export function authApi(origin: string) {
           ),
         );
       if (
-        path.startsWith("saathi") ? response.status !== 204 && (!data || typeof data !== "object")
+        path.startsWith("saathi") || path.startsWith("crop-health") ? response.status !== 204 && (!data || typeof data !== "object")
         : path.startsWith("shops/") && !path.startsWith("shops/nearby")
           ? response.status !== 200 || typeof data?.id !== "string" || data?.businessVerificationStatus !== "VERIFIED"
         : path.startsWith("shops")
@@ -193,6 +193,14 @@ export function authApi(origin: string) {
     }
   }
   return {
+    cropHealth: <T>(path = "", body?: object) => request<T>("crop-health" + path, body),
+    async cropHealthImage(id: string) {
+      const response = await fetch(origin + "/api/v1/crop-health/images/" + encodeURIComponent(id) + "/image", { credentials: "include", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000) });
+      if (!response.ok) throw new AuthError("CROP_HEALTH_NOT_FOUND", response.status);
+      const blob = await response.blob();
+      if (blob.type !== "image/jpeg" || blob.size > 2097152) throw new AuthError("INVALID_RESPONSE");
+      return blob;
+    },
     saathi: <T>(path = "", body?: object, method?: string) => request<T>("saathi" + path, body, method),
     farms: <T>(path = "", body?: object, method?: string) =>
       request<T>("farms" + path, body, method),
