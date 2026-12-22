@@ -15,6 +15,7 @@ import { embeddingSpace, indexDocument } from "./indexing.ts";
 import { bounded } from "./bounded.ts";
 import { KnowledgeChunk, KnowledgeDocument, KnowledgeHead, KnowledgeSource } from "./model.ts";
 export const ragPromptVersion = "saathi-rag-excerpts-2";
+function currentlyGeneral(text: string) { try { return sourceSafety(text) === "GENERAL"; } catch { return false; } }
 const schema = {
   type: "object", additionalProperties: false, required: ["language", "kind", "selections"], properties: {
     language: { type: "string", enum: ["hi", "en"] }, kind: { type: "string", enum: ["GROUNDED", "ABSTAIN"] },
@@ -71,13 +72,14 @@ export class RagRuntime {
   }
   async confirm(citations: Citation[], filters: RagFilters = {}) {
     const live = await hydrate(citations.map((citation) => ({ id: citation.chunkId, score: 1 })), embeddingSpace(this.embeddings), filters);
+    if (live.some((p) => !currentlyGeneral(p.text)) || citations.some((c) => !currentlyGeneral(c.quote))) throw new AppError("RAG_SOURCE_CHANGED");
     if (live.length !== new Set(citations.map((citation) => citation.chunkId)).size || citations.some((citation) => !live.some((p) => p.chunkId === citation.chunkId && p.revision === citation.revision && p.text.includes(citation.quote)))) throw new AppError("RAG_SOURCE_CHANGED");
   }
   async commitGuard(citations: Citation[], session: ClientSession) {
     for (const citation of citations) {
       const chunk = await KnowledgeChunk.findOne({ _id: citation.chunkId, documentId: citation.documentId, space: embeddingSpace(this.embeddings), safety: "GENERAL" }).session(session).exec();
       const doc = await KnowledgeDocument.findOne({ _id: citation.documentId, revision: citation.revision, status: "PUBLISHED", reviewExpiresAt: { $gt: new Date() } }).session(session).exec();
-      if (!chunk || !doc || !chunk.text.includes(citation.quote)) throw new AppError("RAG_SOURCE_CHANGED");
+      if (!chunk || !doc || !chunk.text.includes(citation.quote) || !currentlyGeneral(chunk.text) || !currentlyGeneral(citation.quote)) throw new AppError("RAG_SOURCE_CHANGED");
       const head = await KnowledgeHead.updateOne({ _id: doc.canonicalKey, activeVersion: doc._id, active: true }, { $currentDate: { updatedAt: true } }, { session });
       const source = await KnowledgeSource.updateOne({ _id: doc.sourceId, version: doc.sourceVersion, active: true, rightsConfirmed: true, aiProcessingApproved: true, reviewExpiresAt: { $gt: new Date() } }, { $currentDate: { updatedAt: true } }, { session });
       if (!head.matchedCount || !source.matchedCount) throw new AppError("RAG_SOURCE_CHANGED");

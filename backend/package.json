@@ -15,7 +15,8 @@
     "start": "node --env-file-if-exists=.env dist/server.js",
     "rag:setup-index": "node --env-file-if-exists=.env src/modules/rag/setup-index.ts",
     "test:rag:smoke": "node --test test/rag.smoke.ts",
-    "eval:saathi": "node test/saathi-evaluation/cli.ts"
+    "eval:saathi": "node test/saathi-evaluation/cli.ts",
+    "eval:crop-health": "node test/crop-health-evaluation/cli.ts"
   },
   "dependencies": {
     "bullmq": "^6.9.0",

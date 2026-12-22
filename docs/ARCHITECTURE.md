@@ -1,5 +1,9 @@
 # Architecture
 
+## Crop-health evaluation - Step 12.5
+
+`backend/test/crop-health-evaluation` supplies versioned synthetic scenarios, generated image fixtures, honest denominator/citation/retrieval/latency metrics and an authenticated real-API/disposable-MongoDB runner. The CLI exports a minimal report and blank expert-image review manifest under ignored .local-checks; it rejects live execution. No public evaluator endpoint, production corpus, business model or permission is added. Diagnostic accuracy remains unmeasured without real independently reviewed images. The shared risk guard and RAG read/commit confirmation now recheck tested hazardous content, including legacy passages, while live crop-health/guidance remain disabled. See CROP_HEALTH_EVALUATION.md and CROP_HEALTH_EVALUATION_RESULTS.md.
+
 ## Crop-health farmer website - Step 12.4
 
 `features/crop-health` separates the owner-scoped in-memory workspace, request/recovery hook, safe result/source rendering and discovery invitation. Localized App Router pages have private noindex metadata. `services/crop-health` validates API shapes and reuses the existing session coordinator with non-replayed writes; private JPEG reads use authenticated no-store downloads and short-lived blob previews. Explicit crop choice, coded farmer reports, separate consent scopes, history/deletion, source/freshness/uncertainty and disabled-provider statuses preserve the backend safety boundary. Shared components/design tokens, bilingual catalogs and farmer navigation are reused. Reported symptom codes extend the existing encrypted crop-details payload only; provider prompts/permissions/collections remain unchanged. See CROP_HEALTH_INTERFACE.md.
