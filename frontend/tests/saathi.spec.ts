@@ -44,6 +44,13 @@ for (const locale of ["en", "hi"] as const) test(`Saathi is responsive, keyboard
   await expect(page.getByLabel(t.question, { exact: true })).toBeVisible();
   await expect(page.getByText(t.voice.sttDisabled, { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: t.voice.record, exact: true })).toBeDisabled();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: t.voice.openVoice, exact: true }).focus(); await page.keyboard.press("Enter"); await expect(page.locator("#saathi-voice")).toBeFocused();
+  await expect(page.getByRole("list", { name: t.voice.steps, exact: true })).toBeVisible();
+  const micBounds = await page.getByRole("button", { name: t.voice.record, exact: true }).boundingBox(); expect(micBounds!.height).toBeGreaterThanOrEqual(48);
+  await page.getByText(t.voice.permissionHelp, { exact: true }).click(); await expect(page.getByText(t.voice.permissionSteps, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: t.voice.typeInstead, exact: true }).focus(); await page.keyboard.press("Enter"); await expect(page.getByLabel(t.question, { exact: true })).toBeFocused();
+  await expect(page.locator("#saathi-voice-status")).toHaveAttribute("aria-atomic", "true");
   for (const width of [320, 390, 768, 1440]) { await page.setViewportSize({ width, height: 900 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); }
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByLabel(t.question, { exact: true }).focus(); await page.keyboard.type("Soil record");

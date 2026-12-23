@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { House, LandPlot, MessagesSquare, UserRound, Plus, Send, Trash2, Sprout, ShieldAlert } from "lucide-react";
+import { House, LandPlot, MessagesSquare, UserRound, Plus, Send, Trash2, Sprout, ShieldAlert, Mic } from "lucide-react";
 import { RequireAccess, AccessDenied, hasAnyRole } from "@/features/auth/access";
 import { DashboardLayout } from "@/features/dashboard/dashboard-layout";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { useChat } from "./use-chat";
 import { ContextDetails, Reply } from "./response";
 import { categories, type Topic } from "./types";
 import { VoiceComposer, SpokenReply, useVoiceServices } from "./voice";
+import { focusVoiceControl } from "./voice-focus";
 const topics: Topic[] = ["RECORD_TERMS", "PLATFORM_HELP", "AGRICULTURAL_KNOWLEDGE", "FARM_CONTEXT"];
 const panel = "min-w-0 rounded-panel border border-border bg-card p-4 sm:p-6";
 export function FarmerSaathi({ locale }: { locale: Locale }) {
@@ -30,7 +31,7 @@ function Chat({ locale }: { locale: Locale }) {
   function changeTopic(value: Topic) { c.clearPreview(); c.setTopic(value); c.setContextConsent(false); c.setWeatherConsent(false); }
   const retryRead = () => { if (c.failure?.action === "init") void c.initialize(); else if (c.failure?.action === "list") void c.list(c.page); else if (c.targetId) void c.read(c.targetId); };
   return <DashboardLayout locale={locale} language={t("language")} links={[{ href: `/${locale}/farmer/dashboard`, label: t("home"), icon: House }, { href: `/${locale}/farmer/farms`, label: t("farms"), icon: LandPlot }, { href: `/${locale}/farmer/saathi`, label: t("title"), icon: MessagesSquare }, { href: `/${locale}/account`, label: t("account"), icon: UserRound }]}>
-    <header className="flex flex-wrap items-center justify-between gap-3"><div><p className="mb-1 flex items-center gap-2 text-sm font-semibold text-primary"><Sprout size={19} aria-hidden />{t("intro")}</p><h1 className="page-title">{t("title")}</h1></div><Button variant="outline" onClick={c.newChat} disabled={locked}><Plus aria-hidden size={18} />{t("newChat")}</Button></header>
+    <header className="flex flex-wrap items-center justify-between gap-3"><div><p className="mb-1 flex items-center gap-2 text-sm font-semibold text-primary"><Sprout size={19} aria-hidden />{t("intro")}</p><h1 className="page-title">{t("title")}</h1></div><div className="flex flex-wrap gap-2"><Button variant="outline" className="min-h-12" disabled={c.loading || !c.caps} aria-controls="saathi-voice" onClick={() => focusVoiceControl("saathi-voice")}><Mic aria-hidden size={20} />{t("voice.openVoice")}</Button><Button variant="outline" onClick={c.newChat} disabled={locked}><Plus aria-hidden size={18} />{t("newChat")}</Button></div></header>
     <aside aria-label={t("safetyLabel")} className="flex gap-3 rounded-control border border-border bg-secondary p-4 text-sm leading-relaxed"><ShieldAlert aria-hidden size={22} className="shrink-0 text-primary" /><div><p>{t("safety")}</p><p className="mt-2 font-medium">{t("private")}</p></div></aside>
     {c.loading ? <Skeleton label={t("loading")} /> : <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[13rem_minmax(0,1fr)]">
       <aside className={panel} aria-label={t("history")}>
@@ -71,7 +72,7 @@ function Chat({ locale }: { locale: Locale }) {
           </fieldset>}
           {c.preview && <section className="my-4 grid gap-3" aria-label={t("previewTitle")}><h2 className="font-semibold">{t("previewTitle")}</h2><p className="text-sm">{t("previewHint")}</p>{Date.parse(c.preview.expiresAt) > c.now && c.preview.facts.map((f) => <p lang={c.preview!.language} key={f.id}>{f.text}</p>)}<ContextDetails context={c.preview} locale={locale} now={c.now} /></section>}
           <VoiceComposer voice={voice} locale={locale} draft={c.speechDraft} message={c.message} locked={formLocked} now={c.now} onDraft={c.receiveSpeech} onClear={c.clearSpeech} onBusy={c.setVoiceBusy} />
-          <div className="my-4"><Textarea label={t("question")} id="saathi-question" rows={3} maxLength={1500} value={c.pending?.payload.message ?? c.message} readOnly={locked || Boolean(c.speechDraft?.confirmed)} disabled={!c.canChat} lang={conversationLanguage} placeholder={t("placeholder")} onChange={(e) => c.setMessage(e.target.value)} aria-describedby="saathi-length" /><p id="saathi-length" className="mt-1 text-sm text-muted-foreground">{t("characters", { count: (c.pending?.payload.message ?? c.message).length })}</p></div>
+          <div className="my-4"><Textarea label={t("question")} id="saathi-question" rows={3} maxLength={1500} value={c.pending?.payload.message ?? c.message} readOnly={locked || Boolean(c.speechDraft?.confirmed)} disabled={!c.canChat} lang={conversationLanguage} placeholder={t("placeholder")} onChange={(e) => c.setMessage(e.target.value)} aria-describedby={c.speechDraft ? "saathi-length saathi-voice-status" : "saathi-length"} /><p id="saathi-length" className="mt-1 text-sm text-muted-foreground">{t("characters", { count: (c.pending?.payload.message ?? c.message).length })}</p></div>
           <div className="grid gap-3 border-t border-border pt-4 text-sm"><p>{c.caps.provider ? t("provider", { provider: c.caps.provider }) : t("providerNone")}</p><p className="text-muted-foreground">{t("processing")}</p>{c.caps.retentionDays !== null && <p className="text-muted-foreground">{t("retention", { days: c.caps.retentionDays })}</p>}
             {!c.current && <Checkbox label={t("storageConsent")} checked={c.storageConsent} disabled={c.busy || !c.canChat} onChange={(e) => c.setStorageConsent(e.target.checked)} />}
             <Checkbox label={t("providerConsent")} checked={c.providerConsent} disabled={c.busy || !c.canChat} onChange={(e) => c.setProviderConsent(e.target.checked)} />

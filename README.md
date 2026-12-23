@@ -141,6 +141,8 @@ Step 12.1 adds protected private image upload/history and a configurable multimo
 
 ### Private Saathi response speech
 
+Step 13.4 improves [voice accessibility](docs/VOICE_ACCESSIBILITY.md): discoverable microphone controls, short bilingual instructions, recording indicators, permission/connection guidance, keyboard focus and accessible playback progress. Existing provider/validation gates remain unchanged. `npm run test:voice` also covers interrupted/offline recording and controlled playback failure recovery.
+
 Step 13.3 connects [voice conversations](docs/VOICE_CONVERSATIONS.md) to the existing bilingual Saathi page: bounded microphone capture, transcript correction/confirmation, ordinary explicit submission and eligible private playback. No provider is enabled by the UI. From frontend run `npm run test:voice` after the production build for the actual OTP-authenticated isolated browser journey; `npm test` includes worklet and translation checks. Existing STT/TTS deployment limitations remain.
 
 Step 13.2 adds [protected generation/playback APIs](docs/TTS_API.md), Hindi/English policy speech, speed selection and encrypted short-lived private caching. Unvalidated AI/RAG/personalized responses remain excluded. [Azure provider configuration, consent and release limits](docs/TEXT_TO_SPEECH.md) are explicit; default TTS_PROVIDER=disabled makes no external calls. From backend run `node --test test/tts.test.ts` for controlled-audio/isolated-MongoDB tests. No speech player UI is added.

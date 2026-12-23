@@ -1,5 +1,7 @@
 # Voice-enabled Saathi — Step 13.3
 
+Step 13.4 refines the same workflow with prominent microphone discovery, shorter instructions, recording/playback indicators, permission and connection help, focus/keyboard improvements and interrupted/offline recovery. See [accessibility implementation and verification](VOICE_ACCESSIBILITY.md). Existing consent and disabled-provider restrictions below remain unchanged.
+
 ## Farmer workflow
 
 The existing `/hi/farmer/saathi` and `/en/farmer/saathi` pages now integrate Step 13.1 transcription and Step 13.2 private policy playback. Existing typed chat, conversation history, response-language rules, farm/context/weather consent, citations, uncertainty and expert guidance remain. No provider, role permission or backend business API is added or enabled.

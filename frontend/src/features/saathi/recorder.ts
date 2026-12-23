@@ -1,14 +1,17 @@
 export type Recording = { stop: () => void; cancel: () => void };
-export async function recordPcm(seconds: number, onDone: (audio: string) => void, onError: () => void, signal: AbortSignal): Promise<Recording> {
+export async function recordPcm(seconds: number, onDone: (audio: string) => void, onError: (reason?: "interrupted") => void, signal: AbortSignal): Promise<Recording> {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.AudioContext || !window.AudioWorkletNode) throw Error("UNSUPPORTED");
   if (signal.aborted) throw Error("CANCELLED");
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }, video: false });
   let context: AudioContext | undefined, source: MediaStreamAudioSourceNode | undefined, node: AudioWorkletNode | undefined, timer: ReturnType<typeof setTimeout> | undefined, closed = false;
   const chunks: Int16Array[] = []; let frames = 0;
-  const cancel = () => { if (closed) return; closed = true; signal.removeEventListener("abort", cancel); clearTimeout(timer); stream.getTracks().forEach((t) => t.stop()); source?.disconnect(); node?.disconnect(); if (node) node.port.onmessage = null; if (context) void context.close().catch(() => undefined); chunks.forEach((c) => c.fill(0)); chunks.length = 0; };
+  const interrupted = () => { if (!closed) { cancel(); onError("interrupted"); } };
+  const cancel = () => { if (closed) return; closed = true; signal.removeEventListener("abort", cancel); clearTimeout(timer); stream.getTracks().forEach((t) => { t.removeEventListener("ended", interrupted); t.stop(); }); source?.disconnect(); node?.disconnect(); if (node) node.port.onmessage = null; if (context) void context.close().catch(() => undefined); chunks.forEach((c) => c.fill(0)); chunks.length = 0; };
+  stream.getAudioTracks().forEach((track) => track.addEventListener("ended", interrupted, { once: true }));
   signal.addEventListener("abort", cancel, { once: true });
   try {
     if (signal.aborted) { cancel(); throw Error("CANCELLED"); }
+    if (stream.getAudioTracks().some((track) => track.readyState === "ended")) { interrupted(); throw Error("CANCELLED"); }
     context = new AudioContext(); await context.resume(); if (closed) throw Error("CANCELLED"); if (context.sampleRate < 16000) throw Error("UNSUPPORTED");
     await context.audioWorklet.addModule("/audio/pcm-recorder.js");
     if (closed) throw Error("CANCELLED");

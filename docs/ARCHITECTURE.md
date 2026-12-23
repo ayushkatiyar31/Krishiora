@@ -1,5 +1,9 @@
 # Architecture
 
+## Voice interface accessibility — Step 13.4
+
+The existing voice components add keyboard/focus navigation through voice-focus.ts, short localized instruction/help content, a non-live recording timer, accessible playback progress and explicit focus transitions. Online/offline state remains a client capability: it stops active capture/playback and blocks fresh voice requests without enabling background retries or persistence. Recorder track-ended handling releases partial recordings. The existing server consent/RBAC/provider/response-validation boundaries remain authoritative; no API, permission, provider or dependency is added. See VOICE_ACCESSIBILITY.md.
+
 ## Voice-enabled Saathi interface — Step 13.3
 
 The existing Saathi workspace integrates typed and voice questions through `use-chat`, preserving explicit confirmation provenance in frozen message payloads and existing consent/history/citation recovery. `features/saathi/recorder.ts` plus a local bounded AudioWorklet produce mono PCM-WAV without a conversion dependency. `voice.tsx` separates recording/review from policy-only playback and shares capability reads/activity ownership. `services/voice` validates API results over the existing session coordinator; abortable writes are never automatically replayed, and audio uses bounded private downloads and revocable in-memory blob URLs. Recording/playback stop on cancellation/background/unmount, and expiry/selection/source restrictions remain authoritative server-side. No live provider gate, API permission or agricultural safety boundary is relaxed. See VOICE_CONVERSATIONS.md.
