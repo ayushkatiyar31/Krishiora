@@ -14,6 +14,8 @@ async function setup(page: Page, options: { language?: "hi" | "en"; unavailable?
   await page.route("**/api/v1/**", async (route) => {
     const req = route.request(), url = new URL(req.url()), path = url.pathname;
     if (path.endsWith("/auth/me")) return route.fulfill({ json: farmer });
+    if (path === "/api/v1/speech/capabilities") return route.fulfill({ json: { available: false, maxSeconds: 30, maxAudioBytes: 2097152, consentVersion: "speech-processing-1" } });
+    if (path === "/api/v1/tts/capabilities") return route.fulfill({ json: { available: false, consentVersion: "saathi-playback-1", unvalidatedResponsesAllowed: false } });
     if (path.endsWith("/capabilities")) return route.fulfill({ json: { ...capabilities, ...(options.unavailable ? { available: false, personalization: { ...capabilities.personalization, available: false } } : {}) } });
     if (path.endsWith("/farms")) return route.fulfill({ json: { items: [{ id: farmId, name: "Fixture farm", district: "Hisar", status: "ACTIVE" }], total: 1, page: 1, pageSize: 20 } });
     if (path.endsWith("/conversations") && req.method() === "GET") return route.fulfill({ json: { items: created ? [metadata()] : [], total: created ? 1 : 0, page: 1, pageSize: 20 } });
@@ -40,6 +42,8 @@ for (const locale of ["en", "hi"] as const) test(`Saathi is responsive, keyboard
   await setup(page, { language: locale }); await page.goto(`/${locale}/farmer/saathi`);
   await expect(page.getByRole("heading", { name: t.title, exact: true })).toBeVisible();
   await expect(page.getByLabel(t.question, { exact: true })).toBeVisible();
+  await expect(page.getByText(t.voice.sttDisabled, { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: t.voice.record, exact: true })).toBeDisabled();
   for (const width of [320, 390, 768, 1440]) { await page.setViewportSize({ width, height: 900 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); }
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByLabel(t.question, { exact: true }).focus(); await page.keyboard.type("Soil record");

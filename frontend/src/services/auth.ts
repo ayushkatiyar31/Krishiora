@@ -55,11 +55,14 @@ export function authApi(origin: string) {
     path: string,
     body?: object,
     method = body ? "POST" : "GET",
+    signal?: AbortSignal,
   ): Promise<T> {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), path.startsWith("saathi") || path.startsWith("crop-health") ? 45000 : 15000);
+    const abort = () => controller.abort(); signal?.addEventListener("abort", abort, { once: true }); if (signal?.aborted) controller.abort();
+    const privateService = /^(saathi|crop-health|speech|tts)(?:\/|$)/.test(path);
+    const timeout = setTimeout(() => controller.abort(), privateService ? 45000 : 15000);
     try {
-      const prefix = path.startsWith("saathi") || path.startsWith("crop-health") ? "/api/v1/" : path.startsWith("shops")
+      const prefix = privateService ? "/api/v1/" : path.startsWith("shops")
         ? "/api/v1/"
         : path.startsWith("farms")
         ? "/api/v1/"
@@ -101,7 +104,7 @@ export function authApi(origin: string) {
           ),
         );
       if (
-        path.startsWith("saathi") || path.startsWith("crop-health") ? response.status !== 204 && (!data || typeof data !== "object")
+        privateService ? response.status !== 204 && (!data || typeof data !== "object")
         : path.startsWith("shops/") && !path.startsWith("shops/nearby")
           ? response.status !== 200 || typeof data?.id !== "string" || data?.businessVerificationStatus !== "VERIFIED"
         : path.startsWith("shops")
@@ -187,12 +190,25 @@ export function authApi(origin: string) {
       return data as T;
     } catch (error) {
       if (error instanceof AuthError) throw error;
-      throw new AuthError(controller.signal.aborted ? "TIMEOUT" : "NETWORK");
+      throw new AuthError(signal?.aborted ? "CANCELLED" : controller.signal.aborted ? "TIMEOUT" : "NETWORK");
     } finally {
       clearTimeout(timeout);
+      signal?.removeEventListener("abort", abort);
     }
   }
   return {
+    voice: <T>(kind: "speech" | "tts", path: string, body?: object, signal?: AbortSignal) => request<T>(kind + path, body, undefined, signal),
+    async voiceAudio(id: string, signal?: AbortSignal) {
+      const response = await fetch(origin + "/api/v1/tts/audio/" + encodeURIComponent(id), { credentials: "include", cache: "no-store", redirect: "error", signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000) });
+      if (!response.ok) { const data = await response.json().catch(() => null); throw new AuthError(typeof data?.code === "string" ? data.code : "TTS_UNAVAILABLE", response.status); }
+      if (!response.headers.get("content-type")?.startsWith("audio/wav") || !response.body) throw new AuthError("INVALID_RESPONSE");
+      const reader = response.body.getReader(), chunks: Uint8Array[] = []; let bytes = 0;
+      try { while (true) { const part = await reader.read(); if (part.done) break; bytes += part.value.length; if (bytes > 2097152) { await reader.cancel(); throw new AuthError("INVALID_RESPONSE"); } chunks.push(part.value); } }
+      finally { reader.releaseLock(); }
+      const buffer = new Uint8Array(bytes); let offset = 0; for (const chunk of chunks) { buffer.set(chunk, offset); offset += chunk.length; }
+      if (bytes < 44 || new TextDecoder().decode(buffer.subarray(0, 4)) !== "RIFF" || new TextDecoder().decode(buffer.subarray(8, 12)) !== "WAVE") throw new AuthError("INVALID_RESPONSE");
+      return new Blob([buffer], { type: "audio/wav" });
+    },
     cropHealth: <T>(path = "", body?: object) => request<T>("crop-health" + path, body),
     async cropHealthImage(id: string) {
       const response = await fetch(origin + "/api/v1/crop-health/images/" + encodeURIComponent(id) + "/image", { credentials: "include", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000) });

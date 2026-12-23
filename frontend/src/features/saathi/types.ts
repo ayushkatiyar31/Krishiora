@@ -9,5 +9,5 @@ export type FarmContext = { language: Locale; selectedAt: string; expiresAt: str
 export type Answer = { language: Locale; status: string; verification: string; explanation: string; disclaimer: string; citations?: Citation[]; context?: FarmContext; knowledge?: { status: string } };
 export type Turn = { requestId: string; message?: string; response: Answer; createdAt: string };
 export type Conversation = Metadata & { turns: (Turn & { message: string })[] };
-export type Message = { requestId: string; message: string; language: Locale; topic: Topic; providerConsent: true; personalization?: { consent: true; consentVersion: string; categories: Category[]; farmId: string; weatherConsent: boolean } };
+export type Message = { requestId: string; message: string; language: Locale; topic: Topic; providerConsent: true; speechDraftId?: string; personalization?: { consent: true; consentVersion: string; categories: Category[]; farmId: string; weatherConsent: boolean } };
 export type Pending = { conversationId: string; payload: Message; uncertain: boolean };

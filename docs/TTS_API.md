@@ -1,5 +1,7 @@
 # Private Saathi playback API — Step 13.2
 
+Step 13.3 adds the [Saathi voice interface](VOICE_CONVERSATIONS.md) consuming these APIs with explicit consent, no autoplay, protected playback/replay checks, pause/stop and private blob cleanup. Existing policy-only eligibility and disabled-provider configuration remain unchanged.
+
 Base `/api/v1/tts`. Requires existing regular ACTIVE/onboarded sole-FARMER session with saathi:use:self. Writes require trusted Origin, X-Krishiora-CSRF: 1, JSON and existing HttpOnly access cookie. All responses are no-store; credentials are never returned. Unknown fields/queries are rejected. Audio IDs are ObjectIds; turn request IDs are existing UUIDv4 IDs, not client claims of validation.
 
 | Method | Path | Response |

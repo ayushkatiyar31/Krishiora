@@ -200,6 +200,12 @@ function session(origin: string) {
   }
   return {
     listen,
+    voiceAudio: (id: string, signal?: AbortSignal) => readProfile(() => api.voiceAudio(id, signal), "saathi:use:self"),
+    async voice<T>(kind: "speech" | "tts", path: string, body?: object, signal?: AbortSignal): Promise<T> {
+      if (!body) return readProfile(() => api.voice<T>(kind, path, undefined, signal), "saathi:use:self");
+      try { return await api.voice<T>(kind, path, body, signal); }
+      catch (error) { if (error instanceof AuthError && [401, 403].includes(error.status)) await check(); throw error; }
+    },
     cropHealthImage: (id: string) => readProfile(() => api.cropHealthImage(id), "crop-health:use:self"),
     async cropHealth<T>(path = "", body?: object): Promise<T> {
       if (!body) return readProfile(() => api.cropHealth<T>(path), "crop-health:use:self");

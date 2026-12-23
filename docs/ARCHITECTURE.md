@@ -1,5 +1,9 @@
 # Architecture
 
+## Voice-enabled Saathi interface — Step 13.3
+
+The existing Saathi workspace integrates typed and voice questions through `use-chat`, preserving explicit confirmation provenance in frozen message payloads and existing consent/history/citation recovery. `features/saathi/recorder.ts` plus a local bounded AudioWorklet produce mono PCM-WAV without a conversion dependency. `voice.tsx` separates recording/review from policy-only playback and shares capability reads/activity ownership. `services/voice` validates API results over the existing session coordinator; abortable writes are never automatically replayed, and audio uses bounded private downloads and revocable in-memory blob URLs. Recording/playback stop on cancellation/background/unmount, and expiry/selection/source restrictions remain authoritative server-side. No live provider gate, API permission or agricultural safety boundary is relaxed. See VOICE_CONVERSATIONS.md.
+
 ## Private response speech — Step 13.2
 
 `modules/tts` separates exact canonical policy eligibility, provider-independent synthesis, the Azure REST adapter, encrypted owner-scoped MongoDB audio cache and protected playback/deletion. Unvalidated AI, RAG and personalized outputs remain ineligible; current server-owned policy messages retain complete uncertainty/expert notices and synthetic-voice disclosure. Language/speed selection never accepts client text or performs AI translation. Existing Saathi session/RBAC/CSRF and independent keys apply. Unique cache reservations, absolute TTL, transactional parent/source fencing, persistent limits and bounded cancellation protect privacy and failure recovery. Conversation deletion cascades cache cleanup; playback rechecks parent/source/session independently of cache lifetime. No live provider is enabled by default. See TEXT_TO_SPEECH.md and TTS_API.md.

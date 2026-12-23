@@ -12,6 +12,7 @@ import type { Locale } from "@/i18n/locales";
 import { useChat } from "./use-chat";
 import { ContextDetails, Reply } from "./response";
 import { categories, type Topic } from "./types";
+import { VoiceComposer, SpokenReply, useVoiceServices } from "./voice";
 const topics: Topic[] = ["RECORD_TERMS", "PLATFORM_HELP", "AGRICULTURAL_KNOWLEDGE", "FARM_CONTEXT"];
 const panel = "min-w-0 rounded-panel border border-border bg-card p-4 sm:p-6";
 export function FarmerSaathi({ locale }: { locale: Locale }) {
@@ -19,10 +20,11 @@ export function FarmerSaathi({ locale }: { locale: Locale }) {
 }
 function Chat({ locale }: { locale: Locale }) {
   const t = useTranslations("saathi"), c = useChat(locale);
+  const voice = useVoiceServices();
   const latestReply = useRef<HTMLElement>(null);
   const latestId = c.current?.turns.at(-1)?.requestId;
   useEffect(() => { if (latestId) latestReply.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, [latestId]);
-  const locked = c.busy || Boolean(c.pending), conversationLanguage = c.current?.language ?? c.language;
+  const formLocked = c.busy || Boolean(c.pending), locked = formLocked || c.voiceBusy, conversationLanguage = c.current?.language ?? c.language;
   const format = (date: string) => new Intl.DateTimeFormat(locale === "hi" ? "hi-IN" : "en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(date));
   const contextSelected = c.pending?.payload.personalization?.categories ?? c.selected;
   function changeTopic(value: Topic) { c.clearPreview(); c.setTopic(value); c.setContextConsent(false); c.setWeatherConsent(false); }
@@ -46,10 +48,10 @@ function Chat({ locale }: { locale: Locale }) {
         {c.caps && !c.caps.available && c.caps.personalization.available && <p className="text-sm text-muted-foreground">{t("recordsOnly")}</p>}
         {c.current && <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><p>{t("conversationLanguage")}: <strong>{t(c.current.language)}</strong></p><Button variant="ghost" onClick={() => void c.read(c.current!.id)} disabled={locked}>{t("refresh")}</Button></div>}
         <section aria-label={t("reply")} aria-busy={c.busy} className="grid min-w-0 gap-4">
-          {!c.current?.turns.length && <div className={panel}><h2 className="card-title">{t("welcome")}</h2><p className="mt-2 text-muted-foreground">{t("suggestionHint")}</p><div className="mt-4 grid gap-2">{(["suggestTerms", "suggestCrops", "suggestSoil"] as const).map((key) => <Button className="justify-start whitespace-normal text-left" variant="outline" key={key} disabled={locked || !c.canChat || (key === "suggestTerms" ? !c.caps?.available : !c.caps?.personalization.available)} onClick={() => { c.setMessage(t(key)); changeTopic(key === "suggestTerms" ? "RECORD_TERMS" : "FARM_CONTEXT"); }}>{t(key)}</Button>)}</div></div>}
+          {!c.current?.turns.length && <div className={panel}><h2 className="card-title">{t("welcome")}</h2><p className="mt-2 text-muted-foreground">{t("suggestionHint")}</p><div className="mt-4 grid gap-2">{(["suggestTerms", "suggestCrops", "suggestSoil"] as const).map((key) => <Button className="justify-start whitespace-normal text-left" variant="outline" key={key} disabled={locked || Boolean(c.speechDraft) || !c.canChat || (key === "suggestTerms" ? !c.caps?.available : !c.caps?.personalization.available)} onClick={() => { c.setMessage(t(key)); changeTopic(key === "suggestTerms" ? "RECORD_TERMS" : "FARM_CONTEXT"); }}>{t(key)}</Button>)}</div></div>}
           {c.current?.turns.map((turn, i) => <article ref={i === c.current!.turns.length - 1 ? latestReply : undefined} className="grid min-w-0 gap-3" key={turn.requestId}>
             <div className="ml-3 rounded-panel bg-secondary p-4 sm:ml-12" lang={conversationLanguage}><h2 className="mb-2 text-sm font-semibold text-primary">{t("you")}</h2><p className="whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere]">{turn.message}</p></div>
-            <div className={panel}><h2 className="mb-3 flex items-center gap-2 font-semibold text-primary"><MessagesSquare size={19} aria-hidden />{t("reply")}</h2><Reply answer={turn.response} locale={locale} now={c.now} /></div>
+            <div className={panel}><h2 className="mb-3 flex items-center gap-2 font-semibold text-primary"><MessagesSquare size={19} aria-hidden />{t("reply")}</h2><Reply answer={turn.response} locale={locale} now={c.now} /><SpokenReply key={`${c.current!.id}:${turn.requestId}`} voice={voice} conversationId={c.current!.id} requestId={turn.requestId} answer={turn.response} locale={locale} now={c.now} /></div>
           </article>)}
           {c.busy && <Skeleton label={t("sending")} />}
         </section>
@@ -68,7 +70,8 @@ function Chat({ locale }: { locale: Locale }) {
             <Button variant="outline" onClick={() => void c.previewContext()} disabled={locked || !c.contextConsent || !c.farmId || !c.selected.length || !c.message.trim() || (c.selected.includes("WEATHER") && !c.weatherConsent)}>{t("preview")}</Button>
           </fieldset>}
           {c.preview && <section className="my-4 grid gap-3" aria-label={t("previewTitle")}><h2 className="font-semibold">{t("previewTitle")}</h2><p className="text-sm">{t("previewHint")}</p>{Date.parse(c.preview.expiresAt) > c.now && c.preview.facts.map((f) => <p lang={c.preview!.language} key={f.id}>{f.text}</p>)}<ContextDetails context={c.preview} locale={locale} now={c.now} /></section>}
-          <div className="my-4"><Textarea label={t("question")} id="saathi-question" rows={3} maxLength={1500} value={c.pending?.payload.message ?? c.message} readOnly={locked} disabled={!c.canChat} lang={conversationLanguage} placeholder={t("placeholder")} onChange={(e) => c.setMessage(e.target.value)} aria-describedby="saathi-length" /><p id="saathi-length" className="mt-1 text-sm text-muted-foreground">{t("characters", { count: (c.pending?.payload.message ?? c.message).length })}</p></div>
+          <VoiceComposer voice={voice} locale={locale} draft={c.speechDraft} message={c.message} locked={formLocked} now={c.now} onDraft={c.receiveSpeech} onClear={c.clearSpeech} onBusy={c.setVoiceBusy} />
+          <div className="my-4"><Textarea label={t("question")} id="saathi-question" rows={3} maxLength={1500} value={c.pending?.payload.message ?? c.message} readOnly={locked || Boolean(c.speechDraft?.confirmed)} disabled={!c.canChat} lang={conversationLanguage} placeholder={t("placeholder")} onChange={(e) => c.setMessage(e.target.value)} aria-describedby="saathi-length" /><p id="saathi-length" className="mt-1 text-sm text-muted-foreground">{t("characters", { count: (c.pending?.payload.message ?? c.message).length })}</p></div>
           <div className="grid gap-3 border-t border-border pt-4 text-sm"><p>{c.caps.provider ? t("provider", { provider: c.caps.provider }) : t("providerNone")}</p><p className="text-muted-foreground">{t("processing")}</p>{c.caps.retentionDays !== null && <p className="text-muted-foreground">{t("retention", { days: c.caps.retentionDays })}</p>}
             {!c.current && <Checkbox label={t("storageConsent")} checked={c.storageConsent} disabled={c.busy || !c.canChat} onChange={(e) => c.setStorageConsent(e.target.checked)} />}
             <Checkbox label={t("providerConsent")} checked={c.providerConsent} disabled={c.busy || !c.canChat} onChange={(e) => c.setProviderConsent(e.target.checked)} />

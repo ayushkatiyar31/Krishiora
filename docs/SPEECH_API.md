@@ -1,5 +1,7 @@
 # Speech API — Step 13.1
 
+Step 13.3 now consumes this contract in the [voice-enabled Saathi interface](VOICE_CONVERSATIONS.md), with local PCM capture, explicit transcript review/confirmation and a separate ordinary Saathi submit action. This adds no API/role/provider bypass; production recognition remains unconfigured/disabled as documented below.
+
 Base `/api/v1/speech`. Requires existing regular ACTIVE/onboarded sole-FARMER session and saathi:use:self. Writes require JSON, configured trusted Origin and X-Krishiora-CSRF: 1, with existing HttpOnly access cookie. Responses are no-store. Missing auth 401, role/CSRF 403, database outage 503. Unknown fields/query parameters fail; no public audio endpoint.
 
 | Method | Path | Result |
