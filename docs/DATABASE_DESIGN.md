@@ -1,5 +1,9 @@
 # MongoDB and user data · Step 5.1
 
+## Speech review drafts — Step 13.1
+
+SpeechDraft is separate from users/conversations: owner reference, PROCESSING/REVIEW/CONFIRMED status, hi/en/hi-en language, quality, encrypted transcript, timestamps and absolute expiresAt. Raw audio is never stored. The independent SPEECH_STORAGE_KEY uses the established encryption helper with owner+draft-ID binding; ciphertext is excluded from default projections. Additive TTL(expiresAt, expireAfterSeconds=0) and owner+expiresAt indexes are created at managed startup. Default retention is five minutes (maximum ten), never extended by confirmation. All operations enforce logical expiry independently of TTL deletion. Atomic REVIEW→CONFIRMED prevents conflicting edits; ownership scopes and fresh session checks fence unauthorized results. Processing failures delete their draft; crash leftovers expire. No history/public file endpoint, user model changes or new business grants. See SPEECH.md and SPEECH_API.md.
+
 ## Crop health private images - Step 12.1
 
 `CropHealthImage` links to its immutable owner and owner-scoped upload UUID. It stores language, storage consent version/time, fixed expiry, normalized width/height/byte count, UPLOADED/PROCESSING/COMPLETED/FAILED state, a private request fingerprint, separately encrypted image/crop-details/result fields and at most three processing-consent/attempt/usage/error records. Optional farm/parcel/cycle associations live in private crop details; ownership/relationships are resolved through existing models. Image/result fields and leases are excluded from ordinary projection/serialization. APIs use explicit owner-safe views and a separate authenticated JPEG byte route.

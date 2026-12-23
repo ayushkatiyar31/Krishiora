@@ -1,5 +1,9 @@
 # Architecture
 
+## Speech-to-text foundation — Step 13.1
+
+`modules/speech` separates the provider contract, bounded PCM-WAV validation, encrypted short-lived draft model, service and protected routes. Audio stays in temporary memory; MongoDB retains encrypted review text with owner/absolute TTL indexes. Existing Saathi FARMER permission, cookies/CSRF, persistent quotas, independent keys, timeouts/admission and fresh session checks apply. No live speech transport is enabled. Explicit atomic farmer confirmation is separate from assistant submission; optional Saathi speechDraftId provenance checks confirmation/owner/expiry/text at access boundaries while preserving typed questions, context permissions and refusal rules. See SPEECH.md and SPEECH_API.md. Browser voice UI is outside this foundation.
+
 ## Crop-health evaluation - Step 12.5
 
 `backend/test/crop-health-evaluation` supplies versioned synthetic scenarios, generated image fixtures, honest denominator/citation/retrieval/latency metrics and an authenticated real-API/disposable-MongoDB runner. The CLI exports a minimal report and blank expert-image review manifest under ignored .local-checks; it rejects live execution. No public evaluator endpoint, production corpus, business model or permission is added. Diagnostic accuracy remains unmeasured without real independently reviewed images. The shared risk guard and RAG read/commit confirmation now recheck tested hazardous content, including legacy passages, while live crop-health/guidance remain disabled. See CROP_HEALTH_EVALUATION.md and CROP_HEALTH_EVALUATION_RESULTS.md.

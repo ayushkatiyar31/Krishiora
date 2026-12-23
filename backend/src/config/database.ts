@@ -15,6 +15,7 @@ import { SaathiConversation, SaathiOperation } from "../modules/saathi/model.ts"
 import { KnowledgeSource, KnowledgeHead, KnowledgeDocument, KnowledgeChunk } from "../modules/rag/model.ts";
 import { CropHealthImage } from "../modules/crop-health/model.ts";
 import { CropHealthAssessment } from "../modules/crop-health/assessment.model.ts";
+import { SpeechDraft } from "../modules/speech/model.ts";
 
 const connection = mongoose.connection;
 let startup: Promise<void> | undefined;
@@ -79,6 +80,7 @@ async function open(uri: string) {
     await KnowledgeChunk.createIndexes();
     await CropHealthImage.createIndexes();
     await CropHealthAssessment.createIndexes();
+    await SpeechDraft.createIndexes();
     initialized = true;
   } catch {
     throw new AppError("DATABASE_INDEX_ERROR");

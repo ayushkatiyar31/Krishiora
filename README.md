@@ -139,6 +139,10 @@ Eligible farmers can open /hi/farmer/saathi or /en/farmer/saathi from the dashbo
 
 Step 12.1 adds protected private image upload/history and a configurable multimodal transport foundation. See [crop health configuration and safety gates](docs/CROP_HEALTH.md) and [API contracts](docs/CROP_HEALTH_API.md). Configure an independent server-only CROP_HEALTH_STORAGE_KEY to permit private uploads; unvalidated live analysis remains hard-disabled even with provider credentials. No image-analysis frontend is included. From backend, `node --test test/crop-health.test.ts` runs synthetic-provider tests with disposable MongoDB; full backend regressions include them.
 
+### Speech-to-text foundation
+
+Step 13.1 adds the protected [speech API](docs/SPEECH_API.md), strict short PCM-WAV validation, temporary encrypted review drafts and explicit confirmation before voice-tagged Saathi submissions. See [configuration/privacy/limits](docs/SPEECH.md). Live recognition remains disabled; no recording UI or external provider is enabled. From backend run `node --test test/speech.test.ts` for controlled-provider/isolated-MongoDB verification.
+
 ### Saathi evaluation and safety
 
 From backend, `npm run eval:saathi` runs the versioned Hindi/English evaluation with actual disposable MongoDB and controlled providers. It never loads `.env` or uses production infrastructure. The ignored JSON report includes retrieval/citation/grounding metrics, latency, known/unknown token usage and security case results. The backend regression suite includes this evaluation. See [protocol and expert-review gates](docs/SAATHI_EVALUATION.md) and [actual results](docs/SAATHI_EVALUATION_RESULTS.md). Optional live evaluation requires a separate explicit opt-in and supplied provider configuration; mock results do not establish real-world agronomic accuracy or production readiness.

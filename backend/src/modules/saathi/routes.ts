@@ -16,8 +16,11 @@ import { createContextService, confirmContext } from "./context/service.ts";
 import { categories, contextConsentVersion } from "./context/types.ts";
 import { parseContext } from "./context/validation.ts";
 import { bounded } from "../rag/bounded.ts";
-export function saathiRoutes(origin: string, auth: AuthConfig, dependencies?: SaathiDependencies) {
+import { createSpeechService, type SpeechDependencies } from "../speech/service.ts";
+import { readSpeechConfig } from "../../config/speech.ts";
+export function saathiRoutes(origin: string, auth: AuthConfig, dependencies?: SaathiDependencies, speech?: SpeechDependencies) {
   const service = createSaathiService(auth, dependencies);
+  const speechService = createSpeechService(auth, speech ?? { config: readSpeechConfig({}) });
   const router = browserRouter(origin, ["/context/preview", "/knowledge/search", "/conversations", "/conversations/:id/messages", "/conversations/:id/delete"], ["/capabilities", "/conversations", "/conversations/:id"], [], true);
   router.use(requireAuth(auth), requireCompletedOnboarding, requirePermission(permissions.useSaathi));
   router.use(async (req, _res, next) => { await limit(auth, "saathi-access", req.identity!.id, 120); next(); });
@@ -80,9 +83,13 @@ export function saathiRoutes(origin: string, auth: AuthConfig, dependencies?: Sa
   });
   router.post("/conversations/:id/messages", async (req, res) => {
     fields(req.query, []);
-    res.json(await service.send(req.identity!.id, id(req.params.id), parseMessage(req.body), async () => {
+    const input = parseMessage(req.body);
+    const confirmSpeech = async () => { if (input.speechDraftId) await speechService.requireConfirmed(req.identity!.id, input.speechDraftId, input.message); };
+    await confirmSpeech();
+    res.json(await service.send(req.identity!.id, id(req.params.id), input, async () => {
       const current = await authenticate(auth, parse(req.headers.cookie ?? "").kr_access);
       if (current.scope !== "regular" || !current.permissions.includes(permissions.useSaathi)) throw new AppError("ACCESS_DENIED");
+      await confirmSpeech();
     }));
   });
   router.post("/conversations/:id/delete", async (req, res) => {
