@@ -30,6 +30,8 @@ test(
       JWT_ACCESS_SECRET: randomBytes(32).toString("hex"),
       OTP_HMAC_SECRET: randomBytes(32).toString("hex"),
       SMS_PROVIDER: "disabled",
+      TTS_PROVIDER: "disabled",
+      TTS_STORAGE_KEY: "",
       OTP_REQUESTS_PER_IP_HOUR: "1",
       TRUSTED_PROXY_IPS: "",
       CROP_HEALTH_STORAGE_KEY: randomBytes(32).toString("hex"),
@@ -90,6 +92,7 @@ test(
         const farmerHeaders = { cookie: "kr_access=" + farmerTokens.access, origin, "x-krishiora-csrf": "1", "content-type": "application/json" };
         const speech = await fetch(base + "speech/capabilities", { headers: farmerHeaders }); assert.equal(speech.status, 200); const speechCaps = await speech.json(); assert.equal(speechCaps.available, false); assert.equal(speechCaps.requiresConfirmation, true); assert.equal(speechCaps.liveProviderConfigured, false);
         const disabledSpeech = await fetch(base + "speech/transcriptions", { method: "POST", headers: farmerHeaders, body: "{}" }); assert.equal(disabledSpeech.status, 503); assert.equal((await disabledSpeech.json()).code, "SPEECH_UNAVAILABLE");
+        const tts = await fetch(base + "tts/capabilities", { headers: farmerHeaders }); assert.equal(tts.status, 200); const ttsCaps = await tts.json(); assert.equal(ttsCaps.available, false); assert.equal(ttsCaps.unvalidatedResponsesAllowed, false); assert.deepEqual(ttsCaps.eligibleVerification, ["PLATFORM_POLICY"]);
         const caps = await fetch(base + "crop-health/capabilities", { headers: farmerHeaders }); assert.equal(caps.status, 200); const capability = await caps.json(); assert.equal(capability.uploadAvailable, true); assert.equal(capability.analysisAvailable, false); assert.equal(capability.assessmentAvailable, false); assert.equal(capability.guidanceAvailable, false); assert.equal(capability.guidanceConsentVersion, "crop-health-guidance-1"); assert.equal(capability.maxImagesPerAssessment, 3); assert.equal(capability.contextConsentVersion, "crop-health-context-1"); assert.equal(capability.liveAnalysisValidated, false);
         const stored = await fetch(base + "crop-health/images", { method: "POST", headers: farmerHeaders, body: JSON.stringify(upload) }); assert.equal(stored.status, expected === 503 ? 201 : 200); const storedImage = await stored.json(); if (imageId) assert.equal(storedImage.id, imageId); imageId = storedImage.id; assert.equal(storedImage.cropDetails.cropName, "गेहूँ");
         const privateImage = await fetch(base + `crop-health/images/${imageId}/image`, { headers: { cookie: farmerHeaders.cookie } }); assert.equal(privateImage.status, 200); assert.equal((await sharp(Buffer.from(await privateImage.arrayBuffer())).metadata()).exif, undefined);

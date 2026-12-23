@@ -5,6 +5,7 @@ import { UserModel } from "../users/user.model.ts";
 import type { Answer, Usage } from "./types.ts";
 import { encrypt, decrypt } from "./privacy.ts";
 import type { SaathiConfig } from "../../config/saathi.ts";
+import { TtsAudio } from "../tts/model.ts";
 export const consentVersion = "saathi-privacy-1";
 type Conversation = InstanceType<typeof SaathiConversation>;
 export function scope(owner: string, id: string) { return { _id: id, owner, expiresAt: { $gt: new Date() } }; }
@@ -38,6 +39,7 @@ export async function listConversations(owner: string, page: number) {
 export async function deleteConversation(owner: string, id: string) {
   // In-flight completions must match this document; deletion prevents late writes/recreation.
   await SaathiConversation.deleteOne({ _id: id, owner });
+  await TtsAudio.deleteMany({ conversationId: id, owner });
 }
 export async function confirmProcessingConsent(owner: string, id: string, lease: string) {
   const conversation = await SaathiConversation.findOne(scope(owner, id)).select("lease leaseUntil consentVersion").maxTimeMS(2000).lean().exec();

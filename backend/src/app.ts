@@ -27,6 +27,8 @@ import { cropHealthRoutes } from "./modules/crop-health/routes.ts";
 import type { CropHealthDependencies } from "./modules/crop-health/service.ts";
 import { speechRoutes } from "./modules/speech/routes.ts";
 import type { SpeechDependencies } from "./modules/speech/service.ts";
+import { ttsRoutes } from "./modules/tts/routes.ts";
+import type { TtsDependencies } from "./modules/tts/service.ts";
 
 export function createApp(
   origin: string,
@@ -41,6 +43,7 @@ export function createApp(
   saathi?: SaathiDependencies,
   cropHealth?: CropHealthDependencies,
   speech?: SpeechDependencies,
+  tts?: TtsDependencies,
 ) {
   const app = express();
   app.disable("x-powered-by");
@@ -82,6 +85,7 @@ export function createApp(
   if (auth) app.use("/api/v1/saathi", saathiRoutes(origin, auth, saathi ? { ...saathi, context: { weather: weatherProvider, cache: redis?.cache, breakers, ...saathi.context } } : undefined, speech));
   if (auth) app.use("/api/v1/crop-health", cropHealthRoutes(origin, auth, cropHealth ? { ...cropHealth, guidance: cropHealth.guidance ?? (saathi?.rag ? { rag: saathi.rag, provider: saathi.provider } : undefined), context: { weather: weatherProvider, cache: redis?.cache, breakers, ...cropHealth.context } } : undefined));
   if (auth) app.use("/api/v1/speech", speechRoutes(origin, auth, speech));
+  if (auth) app.use("/api/v1/tts", ttsRoutes(origin, auth, tts, saathi?.config));
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/v1/health", health);
   app.get("/api/v1/ready", readiness(checkReady));

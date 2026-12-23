@@ -25,11 +25,13 @@ import { readCropHealthConfig } from "./config/crop-health.ts";
 import { selectVisionProvider } from "./modules/crop-health/provider.ts";
 import { selectAssessmentProvider } from "./modules/crop-health/assessment.provider.ts";
 import { readSpeechConfig } from "./config/speech.ts";
+import { readTtsConfig } from "./config/tts.ts";
+import { selectTtsProvider } from "./modules/tts/provider.ts";
 
 async function start() {
   let config;
   try {
-    config = { ...readConfig(process.env), auth: readAuthConfig(process.env), adminAuth: readAdminAuthConfig(process.env), redis: readRedisConfig(process.env), saathi: readSaathiConfig(process.env), rag: readRagConfig(process.env), cropHealth: readCropHealthConfig(process.env), speech: readSpeechConfig(process.env) };
+    config = { ...readConfig(process.env), auth: readAuthConfig(process.env), adminAuth: readAdminAuthConfig(process.env), redis: readRedisConfig(process.env), saathi: readSaathiConfig(process.env), rag: readRagConfig(process.env), cropHealth: readCropHealthConfig(process.env), speech: readSpeechConfig(process.env), tts: readTtsConfig(process.env) };
   } catch (error) {
     console.error(
       error instanceof Error ? error.message : "Invalid server configuration",
@@ -58,6 +60,7 @@ async function start() {
       { config: config.saathi, provider: selectLlmProvider(config.saathi), rag: selectRagRuntime(config.rag) },
       { config: config.cropHealth, provider: selectVisionProvider(config.cropHealth), assessmentProvider: selectAssessmentProvider(config.cropHealth) },
       { config: config.speech },
+      { config: config.tts, provider: selectTtsProvider(config.tts) },
     ),
   );
 

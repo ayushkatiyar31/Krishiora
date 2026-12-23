@@ -139,6 +139,10 @@ Eligible farmers can open /hi/farmer/saathi or /en/farmer/saathi from the dashbo
 
 Step 12.1 adds protected private image upload/history and a configurable multimodal transport foundation. See [crop health configuration and safety gates](docs/CROP_HEALTH.md) and [API contracts](docs/CROP_HEALTH_API.md). Configure an independent server-only CROP_HEALTH_STORAGE_KEY to permit private uploads; unvalidated live analysis remains hard-disabled even with provider credentials. No image-analysis frontend is included. From backend, `node --test test/crop-health.test.ts` runs synthetic-provider tests with disposable MongoDB; full backend regressions include them.
 
+### Private Saathi response speech
+
+Step 13.2 adds [protected generation/playback APIs](docs/TTS_API.md), Hindi/English policy speech, speed selection and encrypted short-lived private caching. Unvalidated AI/RAG/personalized responses remain excluded. [Azure provider configuration, consent and release limits](docs/TEXT_TO_SPEECH.md) are explicit; default TTS_PROVIDER=disabled makes no external calls. From backend run `node --test test/tts.test.ts` for controlled-audio/isolated-MongoDB tests. No speech player UI is added.
+
 ### Speech-to-text foundation
 
 Step 13.1 adds the protected [speech API](docs/SPEECH_API.md), strict short PCM-WAV validation, temporary encrypted review drafts and explicit confirmation before voice-tagged Saathi submissions. See [configuration/privacy/limits](docs/SPEECH.md). Live recognition remains disabled; no recording UI or external provider is enabled. From backend run `node --test test/speech.test.ts` for controlled-provider/isolated-MongoDB verification.

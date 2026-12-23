@@ -1,5 +1,9 @@
 # Architecture
 
+## Private response speech — Step 13.2
+
+`modules/tts` separates exact canonical policy eligibility, provider-independent synthesis, the Azure REST adapter, encrypted owner-scoped MongoDB audio cache and protected playback/deletion. Unvalidated AI, RAG and personalized outputs remain ineligible; current server-owned policy messages retain complete uncertainty/expert notices and synthetic-voice disclosure. Language/speed selection never accepts client text or performs AI translation. Existing Saathi session/RBAC/CSRF and independent keys apply. Unique cache reservations, absolute TTL, transactional parent/source fencing, persistent limits and bounded cancellation protect privacy and failure recovery. Conversation deletion cascades cache cleanup; playback rechecks parent/source/session independently of cache lifetime. No live provider is enabled by default. See TEXT_TO_SPEECH.md and TTS_API.md.
+
 ## Speech-to-text foundation — Step 13.1
 
 `modules/speech` separates the provider contract, bounded PCM-WAV validation, encrypted short-lived draft model, service and protected routes. Audio stays in temporary memory; MongoDB retains encrypted review text with owner/absolute TTL indexes. Existing Saathi FARMER permission, cookies/CSRF, persistent quotas, independent keys, timeouts/admission and fresh session checks apply. No live speech transport is enabled. Explicit atomic farmer confirmation is separate from assistant submission; optional Saathi speechDraftId provenance checks confirmation/owner/expiry/text at access boundaries while preserving typed questions, context permissions and refusal rules. See SPEECH.md and SPEECH_API.md. Browser voice UI is outside this foundation.

@@ -2,6 +2,8 @@
 
 Step 13.1 adds optional speechDraftId to question submission. Voice-integrated clients must explicitly confirm through the protected [speech API](SPEECH_API.md) and send exact confirmed text with that ID. Ownership/status/expiry/text are revalidated at access boundaries; deletion revokes later use. Recognition never submits automatically or bypasses Saathi refusal, conversation/provider/context consent or privileges. Typed questions retain their contract. See [foundation and live-provider limits](SPEECH.md).
 
+Step 13.2 adds [private response playback](TTS_API.md) for exact saved server-owned policy messages only. Free-form AI, source excerpts and personalized responses remain ineligible for speech. Generation accepts response identifiers, selected language/speed and explicit consent, never client text; complete uncertainty/expert notices and synthetic-voice disclosure are mandatory. Parent consent, source, ownership and sessions are revalidated for generation and playback. [Configuration and limitations](TEXT_TO_SPEECH.md).
+
 ## Scope and trust boundary
 
 For the current evaluation and production gates, see [Step 11.5 protocol](SAATHI_EVALUATION.md) and [actual results](SAATHI_EVALUATION_RESULTS.md). The foundation description below records Step 11.1; later sections document RAG, context and interface extensions. Step 11.5 adds no public endpoint or response field. All Unicode format controls in messages are now rejected with the existing validation error. Tested Hindi instruction overrides are refused; imperative cultivation instructions require expert review across input/output and corpus screening. The platform prompt policy is `saathi-foundation-2`.
