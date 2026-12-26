@@ -141,6 +141,8 @@ Step 12.1 adds protected private image upload/history and a configurable multimo
 
 ### Private Saathi response speech
 
+Step 13.5 adds repeatable [voice evaluation](docs/VOICE_EVALUATION.md) and [actual results](docs/VOICE_EVALUATION_RESULTS.md). From backend run `npm run eval:voice`; it uses disposable MongoDB/scripted providers, rejects live mode and exports ignored reports. Frontend `npm run test:voice` verifies actual OTP-authenticated capture/review/playback with synthetic microphone audio. Controlled results do not establish recognition accuracy or pronunciation.
+
 Step 13.4 improves [voice accessibility](docs/VOICE_ACCESSIBILITY.md): discoverable microphone controls, short bilingual instructions, recording indicators, permission/connection guidance, keyboard focus and accessible playback progress. Existing provider/validation gates remain unchanged. `npm run test:voice` also covers interrupted/offline recording and controlled playback failure recovery.
 
 Step 13.3 connects [voice conversations](docs/VOICE_CONVERSATIONS.md) to the existing bilingual Saathi page: bounded microphone capture, transcript correction/confirmation, ordinary explicit submission and eligible private playback. No provider is enabled by the UI. From frontend run `npm run test:voice` after the production build for the actual OTP-authenticated isolated browser journey; `npm test` includes worklet and translation checks. Existing STT/TTS deployment limitations remain.

@@ -1,5 +1,9 @@
 # Architecture
 
+## Voice evaluation — Step 13.5
+
+`backend/test/voice-evaluation` adds a versioned synthetic corpus, denominator-aware WER/latency helpers, real authenticated API/disposable-MongoDB runner and report CLI. It verifies transcript correction/confirmation, policy-only response playback, malicious inputs, ownership/consent/quotas and physical TTL removal with a monitor setting confined to disposable infrastructure. No runtime endpoint, provider, permission or dependency is added. The existing real OTP-authenticated browser journey exports minimal completion evidence and waits for actual PCM capture instead of fixed-delay timing. Real ASR/pronunciation/acoustic warning metrics remain null without independently reviewed real speech. See VOICE_EVALUATION.md and VOICE_EVALUATION_RESULTS.md.
+
 ## Voice interface accessibility — Step 13.4
 
 The existing voice components add keyboard/focus navigation through voice-focus.ts, short localized instruction/help content, a non-live recording timer, accessible playback progress and explicit focus transitions. Online/offline state remains a client capability: it stops active capture/playback and blocks fresh voice requests without enabling background retries or persistence. Recorder track-ended handling releases partial recordings. The existing server consent/RBAC/provider/response-validation boundaries remain authoritative; no API, permission, provider or dependency is added. See VOICE_ACCESSIBILITY.md.
