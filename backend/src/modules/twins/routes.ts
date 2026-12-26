@@ -6,7 +6,7 @@ import { permissions } from "../authorization/policy.ts";
 import { limit } from "../auth/security.ts";
 import { fields, id, version } from "../farms/farm.validation.ts";
 import { createTwinService, type TwinDependencies } from "./service.ts";
-import { consent, syncInput, page } from "./validation.ts";
+import { consent, syncInput, page, stageInput, conditionQuery } from "./validation.ts";
 import { AppError } from "../../utils/errors.ts";
 export function twinRoutes(origin: string, auth: AuthConfig, deps: TwinDependencies = {}) {
   const r = browserRouter(origin, [], [], [], true), service = createTwinService(auth, deps);
@@ -21,6 +21,8 @@ export function twinRoutes(origin: string, auth: AuthConfig, deps: TwinDependenc
   r.get("/:farmId", async (req,res) => { fields(req.query, []); res.json(await service.read(req.identity!.id, id(req.params.farmId))); });
   r.get("/:farmId/consent", async (req,res) => { fields(req.query, []); res.json(await service.status(req.identity!.id, id(req.params.farmId))); });
   r.get("/:farmId/snapshots", async (req,res) => { res.json(await service.read(req.identity!.id, id(req.params.farmId), page(req.query), true)); });
+  r.get("/:farmId/conditions", async (req,res) => { const query = conditionQuery(req.query); res.json(await service.conditions(req.identity!.id, id(req.params.farmId), query.language, query.snapshotVersion)); });
+  r.post("/:farmId/crops/:cropCycleId/stages", async (req,res) => { fields(req.query, []); res.status(201).json(await service.recordStage(req.identity!.id, id(req.params.farmId), id(req.params.cropCycleId), stageInput(req.body))); });
   r.post("/:farmId/sync", async (req,res) => {
     fields(req.query, []); const input = syncInput(req.body), farmId = id(req.params.farmId);
     if (input.background) res.status(202).json(await service.enqueue(req.identity!.id, farmId, input.version));

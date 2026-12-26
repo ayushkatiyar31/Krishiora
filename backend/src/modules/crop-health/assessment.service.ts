@@ -15,6 +15,8 @@ import type { Usage } from "../saathi/types.ts";
 import { createCropHealthService, type CropHealthDependencies } from "./service.ts";
 import { CropHealthImage } from "./model.ts";
 import { CropHealthAssessment } from "./assessment.model.ts";
+import { validateObservation } from "./prompts.ts";
+import type { ClientSession } from "mongoose";
 import { assessmentVersion, type AssessmentInput, type ContextEvidence } from "./assessment.types.ts";
 import { cropCode, renderFindings, validateFindings, type Findings } from "./assessment.policy.ts";
 import { consentVersion } from "./types.ts";
@@ -73,6 +75,24 @@ export function createAssessmentService(auth: AuthConfig, deps: CropHealthDepend
   }
   return {
     available, read,
+    // Internal, code-only evidence for Twin. No diagnosis text, context facts or image bytes leave this boundary.
+    async recordedObservations(owner: string, id: string, session: ClientSession) {
+      images.requireStorage();
+      const row = await CropHealthAssessment.findOne({ ...scope(owner, id), state: "COMPLETED" }).select("+resultCiphertext").session(session).maxTimeMS(2000);
+      if (!row || !row.resultCiphertext) return [];
+      const result = decode(row, owner); await current(owner, row, result);
+      const output = [];
+      for (let index = 0; index < result.images.length; index++) {
+        const item = result.images[index]!;
+        if (!("visibleSymptoms" in item)) continue;
+        const validated = validateObservation({ language: row.language, imageQuality: item.imageQuality, visibleSymptoms: item.visibleSymptoms, limitations: item.limitations }, row.language);
+        const imageId = String(row.imageIds[item.imageIndex]);
+        if (!row.imageIds[item.imageIndex]) throw new AppError("CROP_HEALTH_EVIDENCE_CHANGED");
+        const evidence = await images.evidence(owner, imageId, session);
+        output.push({ assessmentId: id, imageId, parcelId: evidence.cropDetails.parcelId ?? null, cropCycleId: evidence.cropDetails.cropCycleId ?? null, recordedAt: row.updatedAt.toISOString(), expiresAt: row.expiresAt.toISOString(), imageQuality: validated.imageQuality, symptoms: validated.visibleSymptoms, limitations: [...validated.limitations, "IMAGE_CAPTURE_TIME_UNVERIFIED"] });
+      }
+      return output;
+    },
     async list(owner: string, page: number) { images.requireStorage(); const [items, total] = await Promise.all([CropHealthAssessment.find(scope(owner)).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * 20).limit(20).maxTimeMS(2000).exec(), CropHealthAssessment.countDocuments(scope(owner)).maxTimeMS(2000)]); return { items: items.map(metadata), total, page, pageSize: 20 }; },
     async remove(owner: string, id: string) { await transaction(owner, async (session) => { await CropHealthAssessment.deleteOne({ owner, _id: id }).session(session); }); },
     async assess(owner: string, input: AssessmentInput, confirm: () => Promise<void>) {

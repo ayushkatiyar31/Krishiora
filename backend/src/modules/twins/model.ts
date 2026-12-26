@@ -10,6 +10,7 @@ const twin = new Schema({
   lastSyncedAt: { type: Date, default: null },
 }, options);
 twin.index({ owner: 1, farmId: 1 }, { unique: true });
+twin.index({ state: 1, _id: 1 });
 const snapshot = new Schema({
   owner: { type: Schema.Types.ObjectId, required: true, immutable: true },
   farmId: { type: Schema.Types.ObjectId, required: true, immutable: true },
@@ -22,13 +23,43 @@ snapshot.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 const event = new Schema({
   owner: { type: Schema.Types.ObjectId, required: true, immutable: true },
   farmId: { type: Schema.Types.ObjectId, required: true, immutable: true },
-  event: { type: String, enum: ["CONSENT_GRANTED", "SYNCHRONIZED", "CONSENT_REVOKED"], required: true, immutable: true },
+  event: { type: String, enum: ["CONSENT_GRANTED", "SYNCHRONIZED", "CONSENT_REVOKED", "GROWTH_RECORDED"], required: true, immutable: true },
   version: { type: Number, required: true, immutable: true },
   expiresAt: { type: Date, required: true, immutable: true },
 }, options);
 event.index({ owner: 1, farmId: 1, createdAt: -1 });
 event.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+export const growthStages = ["SEEDLING", "VEGETATIVE", "FLOWERING", "FRUITING", "MATURING"] as const;
+const stage = new Schema({
+  owner: { type: Schema.Types.ObjectId, required: true, immutable: true },
+  farmId: { type: Schema.Types.ObjectId, required: true, immutable: true },
+  parcelId: { type: Schema.Types.ObjectId, required: true, immutable: true },
+  cropCycleId: { type: Schema.Types.ObjectId, required: true, immutable: true },
+  requestId: { type: String, required: true, immutable: true },
+  stage: { type: String, enum: growthStages, required: true, immutable: true },
+  observedOn: { type: String, required: true, immutable: true },
+  source: { type: String, enum: ["FARMER_REPORTED"], default: "FARMER_REPORTED", immutable: true },
+}, options);
+stage.index({ owner: 1, requestId: 1 }, { unique: true });
+stage.index({ owner: 1, farmId: 1, cropCycleId: 1, observedOn: -1, createdAt: -1 });
+// An intent survives process crashes, Redis loss and exhausted BullMQ deliveries.
+const outbox = new Schema({
+  owner: { type: Schema.Types.ObjectId, required: true, immutable: true },
+  farmId: { type: Schema.Types.ObjectId, required: true, immutable: true },
+  version: { type: Number, required: true, immutable: true },
+  state: { type: String, enum: ["PENDING", "DISPATCHED", "DONE"], default: "PENDING", required: true },
+  dueAt: { type: Date, required: true },
+  lease: { type: String, default: null }, leaseUntil: { type: Date, default: null },
+  deliveries: { type: Number, default: 0, required: true },
+  lastError: { type: String, enum: ["QUEUE_UNAVAILABLE", null], default: null },
+  expiresAt: { type: Date, default: null },
+}, options);
+outbox.index({ owner: 1, farmId: 1, version: 1 }, { unique: true });
+outbox.index({ state: 1, dueAt: 1, leaseUntil: 1 });
+outbox.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 export const FarmTwin = model("FarmTwin", twin);
 export const TwinSnapshot = model("TwinSnapshot", snapshot);
 export const TwinEvent = model("TwinEvent", event);
-export async function initTwins() { for (const m of [FarmTwin, TwinSnapshot, TwinEvent]) await m.createIndexes(); }
+export const TwinGrowthObservation = model("TwinGrowthObservation", stage);
+export const TwinSyncIntent = model("TwinSyncIntent", outbox);
+export async function initTwins() { for (const m of [FarmTwin, TwinSnapshot, TwinEvent, TwinGrowthObservation, TwinSyncIntent]) await m.createIndexes(); }

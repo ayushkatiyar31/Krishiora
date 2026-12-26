@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import type { ClientSession } from "mongoose";
 import type { AuthConfig } from "../../config/auth.ts";
 import type { RedisRuntime } from "../../config/redis.ts";
@@ -12,9 +11,13 @@ import { areaTotals, transaction } from "../farms/farm.repository.ts";
 import { farmWeather, type WeatherProvider, type WeatherResponse } from "../farms/weather.ts";
 import { CropHealthAssessment } from "../crop-health/assessment.model.ts";
 import { createCropHealthService, type CropHealthDependencies } from "../crop-health/service.ts";
-import { FarmTwin, TwinSnapshot, TwinEvent } from "./model.ts";
-import { consentVersion, type consent } from "./validation.ts";
+import { createAssessmentService } from "../crop-health/assessment.service.ts";
+import { FarmTwin, TwinSnapshot, TwinEvent, TwinGrowthObservation, TwinSyncIntent, growthStages } from "./model.ts";
+import { createTwinOutbox, finishIntents, persistIntent, twinSyncIntervalMs } from "./outbox.ts";
+import { consentVersion, conditionConsentVersion, type consent, type stageInput } from "./validation.ts";
 import { fields, id, version } from "../farms/farm.validation.ts";
+import { modelConditions, conditionChanges, weatherSample, type ConditionInput, type HealthObservation, type WeatherSample } from "./conditions.ts";
+import { bounded } from "../rag/bounded.ts";
 
 export type TwinDependencies = { redis?: RedisRuntime; breakers?: RedisCircuitBreakers; weather?: WeatherProvider; cropHealth?: CropHealthDependencies };
 const retentionMs = 30 * 86400000;
@@ -26,7 +29,9 @@ function rows<T>(items: T[]): T[] { if (items.length > 2000) throw new AppError(
 function publicRow<T extends { _id: unknown }>(row: T) { const { _id, ...rest } = row; return { id: String(_id), ...rest }; }
 
 export function createTwinService(auth: AuthConfig, deps: TwinDependencies = {}) {
+  const outbox = createTwinOutbox(deps.redis?.scheduler);
   const health = deps.cropHealth ? createCropHealthService(auth, deps.cropHealth) : undefined;
+  const healthAssessments = deps.cropHealth ? createAssessmentService(auth, deps.cropHealth) : undefined;
   async function farm(owner: string, farmId: string, session: ClientSession | null = null) {
     const f = await Farm.findOne({ _id: farmId, userId: owner, status: "ACTIVE" }).session(session).maxTimeMS(2000);
     if (!f) throw new AppError("FARM_NOT_FOUND"); return f;
@@ -44,7 +49,7 @@ export function createTwinService(auth: AuthConfig, deps: TwinDependencies = {})
       let valid = true;
       for (const imageId of row.imageIds) {
         try { const e = await health.evidence(owner, String(imageId), session); if (e.cropDetails.farmId !== farmId) valid = false; }
-        catch (e) { if (e instanceof AppError && ["CROP_HEALTH_NOT_FOUND", "CROP_HEALTH_REFERENCE_NOT_FOUND"].includes(e.code)) valid = false; else throw e; }
+        catch (e) { if (e instanceof AppError && ["CROP_HEALTH_NOT_FOUND", "CROP_HEALTH_REFERENCE_NOT_FOUND", "CROP_HEALTH_STORAGE_UNAVAILABLE"].includes(e.code)) valid = false; else throw e; }
       }
       if (valid && row.imageIds.length) result.push({ id, state: row.state, recordedAt: row.updatedAt, expiresAt: row.expiresAt, source: "UNVALIDATED_CROP_HEALTH_ASSESSMENT_REFERENCE" });
     }
@@ -56,9 +61,16 @@ export function createTwinService(auth: AuthConfig, deps: TwinDependencies = {})
     await Farm.updateOne({ _id: f._id, version: f.version, status: "ACTIVE" }, { $currentDate: { updatedAt: true } }, { session });
     const parcels = rows(await LandParcel.find({ farmId: f._id, status: "ACTIVE" }).select("_id name area unit version recordsVersion updatedAt").session(session).limit(2001).maxTimeMS(3000).lean());
     const parcelIds = parcels.map(p => p._id);
-    const crops = rows(await CropCycle.find({ owner, farmId: f._id, parcelId: { $in: parcelIds }, archived: false }).select("_id parcelId crop variety season area unit sowingDate expectedHarvest actualHarvest actualYield yieldUnit status version updatedAt").session(session).limit(2001).maxTimeMS(3000).lean());
+    const crops = rows(await CropCycle.find({ owner, farmId: f._id, parcelId: { $in: parcelIds }, archived: false }).select("_id parcelId crop variety season area unit sowingDate expectedHarvest actualHarvest failureDate actualYield yieldUnit status version updatedAt").session(session).limit(2001).maxTimeMS(3000).lean());
     const records = rows(await ParcelRecord.find({ parcelId: { $in: parcelIds }, archived: false }).select("_id parcelId kind source soilType ph testDate organicCarbon nitrogen phosphorus potassium method waterSource availability frequency updatedAt").session(session).limit(2001).maxTimeMS(3000).lean());
     const activities = rows(await FarmActivity.find({ owner, farmId: f._id, parcelId: { $in: parcelIds }, archived: false }).select("_id parcelId cropCycleId activityType scheduledDate completedDate status version updatedAt").session(session).limit(2001).maxTimeMS(3000).lean());
+    const stages = rows(await TwinGrowthObservation.find({ owner, farmId: f._id, cropCycleId: { $in: crops.map(c => c._id) } }).select("_id cropCycleId parcelId stage observedOn source createdAt updatedAt").session(session).limit(2001).maxTimeMS(3000).lean());
+    const history = await TwinSnapshot.find({ ...scope(owner, String(f._id)), expiresAt: { $gt: new Date() }, "data.farm.version": f.version }).select("version data.weather data.capturedAt").sort({ version: -1 }).limit(200).session(session).maxTimeMS(3000).lean();
+    const weatherHistory: WeatherSample[] = [];
+    if (t.weatherConsent) for (const prior of history) {
+      const sample = weatherSample(prior.data.weather as WeatherResponse | null, String(prior.data.capturedAt), prior.version);
+      if (sample) weatherHistory.push(sample);
+    }
     const linked = await assessments(owner, String(f._id), t.assessmentIds.map(String), session);
     const missing: string[] = ["SURVEYED_BOUNDARY_UNAVAILABLE"];
     if (typeof f.latitude !== "number" || typeof f.longitude !== "number") missing.push("FARM_COORDINATES_UNAVAILABLE");
@@ -80,21 +92,13 @@ export function createTwinService(auth: AuthConfig, deps: TwinDependencies = {})
       farm: { id: String(f._id), name: f.name, state: f.state, district: f.district, village: f.village, ownershipType: f.ownershipType, version: f.version, updatedAt: f.get("updatedAt") as Date, coordinates: typeof f.latitude === "number" && typeof f.longitude === "number" ? { latitude: f.latitude, longitude: f.longitude } : null, boundary: null },
       parcels: parcels.map(publicRow), area: areaTotals(parcels), crops: crops.map(publicRow),
       soil: records.filter(r => r.kind === "soil").map(publicRow), irrigation: records.filter(r => r.kind === "irrigation").map(publicRow), activities: activities.map(publicRow),
+      growthStages: stages.map(publicRow), weatherHistory,
       weather, assessments: linked, limitations: ["RECORDED_DATA_ONLY", "NOT_A_SIMULATION_OR_PREDICTION", "REGIONAL_UNITS_NOT_GUESSED", "ASSESSMENT_RESULTS_NOT_COPIED"],
     };
   }
   type Data = Awaited<ReturnType<typeof collect>>;
-  async function event(owner: string, farmId: string, name: "CONSENT_GRANTED" | "SYNCHRONIZED" | "CONSENT_REVOKED", version: number, session: ClientSession) {
+  async function event(owner: string, farmId: string, name: "CONSENT_GRANTED" | "SYNCHRONIZED" | "CONSENT_REVOKED" | "GROWTH_RECORDED", version: number, session: ClientSession) {
     await TwinEvent.create([{ ...scope(owner, farmId), event: name, version, expiresAt: new Date(Date.now() + auth.auditMs) }], { session });
-  }
-  async function schedule(owner: string, farmId: string, version: number, delay = freshMs) {
-    if (!deps.redis) return false;
-    const key = createHash("sha256").update(JSON.stringify([owner, farmId, version])).digest("hex");
-    let timer: NodeJS.Timeout | undefined;
-    try {
-      await Promise.race([deps.redis.scheduler.schedule("twin.sync", { ownerId: owner, farmId, version }, `twin-${delay ? "scheduled" : "manual"}-${key}`, delay), new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new AppError("REDIS_UNAVAILABLE")), 2000); timer.unref(); })]);
-      return true;
-    } finally { clearTimeout(timer); }
   }
   async function synchronize(owner: string, farmId: string, expected: number) {
     const { before, preflightFarm } = await transaction(owner, async session => ({ before: await active(owner, farmId, session), preflightFarm: await farm(owner, farmId, session) }));
@@ -102,8 +106,8 @@ export function createTwinService(auth: AuthConfig, deps: TwinDependencies = {})
     let weather: WeatherResponse | null = null;
     // No external call without separate, persisted location-processing consent.
     if (before.weatherConsent) {
-      try { weather = await farmWeather(owner, farmId, "hi", deps.weather, deps.redis?.cache, deps.breakers); }
-      catch (e) { if (!(e instanceof AppError && ["WEATHER_UNAVAILABLE", "WEATHER_LOCATION_UNAVAILABLE", "WEATHER_PROVIDER_UNAVAILABLE", "REDIS_UNAVAILABLE"].includes(e.code))) throw e; }
+      try { weather = await bounded(() => farmWeather(owner, farmId, "hi", deps.weather, deps.redis?.cache, deps.breakers), 15000); }
+      catch (e) { if (!(e instanceof AppError && ["WEATHER_UNAVAILABLE", "WEATHER_LOCATION_UNAVAILABLE", "WEATHER_PROVIDER_UNAVAILABLE", "REDIS_UNAVAILABLE", "RAG_PROVIDER_TIMEOUT"].includes(e.code))) throw e; }
     }
     const result = await transaction(owner, async session => {
       const current = await active(owner, farmId, session);
@@ -112,17 +116,19 @@ export function createTwinService(auth: AuthConfig, deps: TwinDependencies = {})
       if (weather && data.farm.version !== preflightFarm.version) {
         data.weather = null; data.missing.push("WEATHER_LOCATION_CHANGED_DURING_SYNC");
       }
+      const conditions = modelConditions(data, auth.alertRules, "hi", Date.parse(data.capturedAt));
+      const previous = await TwinSnapshot.findOne({ ...scope(owner, farmId), expiresAt: { $gt: new Date() } }).select("data").sort({ version: -1 }).session(session).maxTimeMS(3000);
+      const changes = conditionChanges(previous ? previous.data as ConditionInput : null, data);
       const v = expected + 1;
       const changed = await FarmTwin.updateOne({ ...scope(owner, farmId), state: "ACTIVE", version: expected }, { $set: { lastSyncedAt: new Date() }, $inc: { version: 1 } }, { session });
       if (!changed.modifiedCount) throw new AppError("TWIN_CONFLICT");
-      await TwinSnapshot.create([{ ...scope(owner, farmId), version: v, data: JSON.parse(JSON.stringify(data)) as Data, expiresAt: new Date(Date.now() + retentionMs) }], { session });
+      await TwinSnapshot.create([{ ...scope(owner, farmId), version: v, data: JSON.parse(JSON.stringify({ ...data, conditionModel: conditions, changeSummary: changes })) as Data, expiresAt: new Date(Date.now() + retentionMs) }], { session });
       await event(owner, farmId, "SYNCHRONIZED", v, session);
+      await finishIntents(owner, farmId, session);
+      await persistIntent(owner, farmId, v, new Date(Date.now() + twinSyncIntervalMs), session);
       return { version: v, capturedAt: data.capturedAt };
     });
-    // Snapshot remains committed if enqueue fails; the caller sees explicit degraded scheduling.
-    let scheduled = false;
-    try { scheduled = await schedule(owner, farmId, result.version); } catch { /* A later explicit sync can recover. */ }
-    return { ...result, backgroundScheduled: scheduled };
+    return { ...result, backgroundScheduled: true, delivery: "DURABLE_OUTBOX" };
   }
   async function present(owner: string, farmId: string, row: InstanceType<typeof TwinSnapshot>, session: ClientSession) {
     const data = structuredClone(row.data) as Data;
@@ -138,6 +144,7 @@ export function createTwinService(auth: AuthConfig, deps: TwinDependencies = {})
       await CropCycle.exists({ owner, farmId, updatedAt: { $gt: since } }).session(session) ||
       await FarmActivity.exists({ owner, farmId, updatedAt: { $gt: since } }).session(session) ||
       await ParcelRecord.exists({ parcelId: { $in: parcelIds.map(p => p._id) }, updatedAt: { $gt: since } }).session(session)
+      || await TwinGrowthObservation.exists({ owner, farmId, updatedAt: { $gt: since } }).session(session)
     );
     return { version: row.version, expiresAt: row.expiresAt, data, freshness: {
       evaluatedAt: new Date().toISOString(), ageMs, sourcesChanged, synchronizationStale: ageMs > freshMs || sourcesChanged,
@@ -153,15 +160,39 @@ export function createTwinService(auth: AuthConfig, deps: TwinDependencies = {})
         const a = await assessments(owner, input.farmId, input.assessmentIds, session);
         if (a.length !== input.assessmentIds.length) throw new AppError("TWIN_INVALID_REFERENCE");
         if (await FarmTwin.exists(scope(owner, input.farmId)).session(session)) throw new AppError("TWIN_CONFLICT");
-        await FarmTwin.create([{ ...scope(owner, input.farmId), version: 1, state: "ACTIVE", consentVersion, consentAt: new Date(), weatherConsent: input.weatherConsent, assessmentIds: input.assessmentIds }], { session });
+        await FarmTwin.create([{ ...scope(owner, input.farmId), version: 1, state: "ACTIVE", consentVersion: input.consentVersion ?? consentVersion, consentAt: new Date(), weatherConsent: input.weatherConsent, assessmentIds: input.assessmentIds }], { session });
         await event(owner, input.farmId, "CONSENT_GRANTED", 1, session);
+        await persistIntent(owner, input.farmId, 1, new Date(), session);
       });
       return { farmId: input.farmId, version: 1, state: "ACTIVE", synchronizationRequired: true };
     },
     synchronize,
+    async recordStage(owner: string, farmId: string, cropCycleId: string, input: ReturnType<typeof stageInput>) {
+      return transaction(owner, async session => {
+        const t = await active(owner, farmId, session);
+        const previous = await TwinGrowthObservation.findOne({ owner, requestId: input.requestId }).session(session);
+        if (previous) {
+          if (String(previous.farmId) !== farmId || String(previous.cropCycleId) !== cropCycleId || previous.stage !== input.stage || previous.observedOn !== input.observedOn) throw new AppError("TWIN_STAGE_CONFLICT");
+          return { id: previous.id as string, replayed: true, synchronizationRequired: true };
+        }
+        if (t.version !== input.version) throw new AppError("TWIN_CONFLICT");
+        const cycle = await CropCycle.findOne({ _id: cropCycleId, owner, farmId, archived: false }).session(session);
+        if (!cycle || !(await LandParcel.exists({ _id: cycle.parcelId, farmId, status: "ACTIVE" }).session(session))) throw new AppError("TWIN_INVALID_REFERENCE");
+        const end = cycle.actualHarvest ?? cycle.failureDate;
+        if (["PLANNED", "CANCELLED"].includes(cycle.status) || input.observedOn < cycle.sowingDate || (end && input.observedOn > end)) throw new AppError("TWIN_STAGE_CONFLICT");
+        const latest = await TwinGrowthObservation.findOne({ owner, farmId, cropCycleId }).sort({ observedOn: -1, createdAt: -1, _id: -1 }).session(session);
+        if (latest && (input.observedOn < latest.observedOn || growthStages.indexOf(input.stage) < growthStages.indexOf(latest.stage))) throw new AppError("TWIN_STAGE_CONFLICT");
+        if (await TwinGrowthObservation.countDocuments(scope(owner, farmId)).session(session) >= 2000) throw new AppError("TWIN_CAPACITY_LIMIT");
+        const [row] = await TwinGrowthObservation.create([{ ...scope(owner, farmId), cropCycleId, parcelId: cycle.parcelId, requestId: input.requestId, stage: input.stage, observedOn: input.observedOn }], { session });
+        await event(owner, farmId, "GROWTH_RECORDED", t.version, session);
+        await persistIntent(owner, farmId, t.version, new Date(), session);
+        await TwinSyncIntent.updateOne({ ...scope(owner, farmId), version: t.version, state: "PENDING" }, { $min: { dueAt: new Date() } }, { session });
+        return { id: row!.id as string, replayed: false, synchronizationRequired: true };
+      });
+    },
     async status(owner: string, farmId: string) {
       return transaction(owner, async session => {
-        await farm(owner, farmId, session);
+        if (!(await Farm.exists({ _id: farmId, userId: owner }).session(session))) throw new AppError("FARM_NOT_FOUND");
         const t = await FarmTwin.findOne(scope(owner, farmId)).session(session);
         if (!t) throw new AppError("TWIN_NOT_FOUND");
         return { farmId, version: t.version, state: t.state, consentVersion: t.consentVersion, consentAt: t.consentAt, weatherConsent: t.weatherConsent, assessmentReferenceCount: t.assessmentIds.length };
@@ -174,15 +205,25 @@ export function createTwinService(auth: AuthConfig, deps: TwinDependencies = {})
         if (references.length !== input.assessmentIds.length) throw new AppError("TWIN_INVALID_REFERENCE");
         const t = await FarmTwin.findOne({ ...scope(owner, input.farmId), version: expected }).session(session);
         if (!t) throw new AppError("TWIN_CONFLICT");
-        t.state = "ACTIVE"; t.consentVersion = consentVersion; t.consentAt = new Date(); t.weatherConsent = input.weatherConsent;
+        t.state = "ACTIVE"; t.consentVersion = input.consentVersion ?? consentVersion; t.consentAt = new Date(); t.weatherConsent = input.weatherConsent;
         t.set("assessmentIds", input.assessmentIds); t.lastSyncedAt = null; t.version++;
         await t.save({ session });
         await TwinSnapshot.deleteMany(scope(owner, input.farmId)).session(session);
         await event(owner, input.farmId, "CONSENT_GRANTED", t.version, session);
+        await finishIntents(owner, input.farmId, session);
+        await persistIntent(owner, input.farmId, t.version, new Date(), session);
         return { state: "ACTIVE", version: t.version, synchronizationRequired: true };
       });
     },
-    async enqueue(owner: string, farmId: string, expected: number) { const t = await active(owner, farmId); if (t.version !== expected) throw new AppError("TWIN_CONFLICT"); if (!(await schedule(owner, farmId, expected, 0))) throw new AppError("REDIS_UNAVAILABLE"); return { queued: true, version: expected }; },
+    async enqueue(owner: string, farmId: string, expected: number) {
+      await transaction(owner, async session => {
+        const t = await active(owner, farmId, session); if (t.version !== expected) throw new AppError("TWIN_CONFLICT");
+        await persistIntent(owner, farmId, expected, new Date(), session);
+        await TwinSyncIntent.updateOne({ ...scope(owner, farmId), version: expected, state: "PENDING" }, { $min: { dueAt: new Date() } }, { session });
+      });
+      let dispatched = false; try { dispatched = await outbox.dispatchOne({ owner, farmId, version: expected }); } catch { /* Durable pending intent is recovered by the dispatcher. */ }
+      return { queued: true, version: expected, dispatched, delivery: "DURABLE_OUTBOX" };
+    },
     async read(owner: string, farmId: string, page = 1, history = false) {
       return transaction(owner, async session => {
         const t = await active(owner, farmId, session);
@@ -192,15 +233,32 @@ export function createTwinService(auth: AuthConfig, deps: TwinDependencies = {})
         return { farmId, version: t.version, state: t.state, consentVersion: t.consentVersion, weatherConsent: t.weatherConsent, lastSyncedAt: t.lastSyncedAt, items, page, pageSize: history ? 10 : 1, total: await TwinSnapshot.countDocuments(query).session(session), synchronizationRequired: !items.length };
       });
     },
+    async conditions(owner: string, farmId: string, language: "hi" | "en", snapshotVersion?: number) {
+      return transaction(owner, async session => {
+        const t = await active(owner, farmId, session);
+        const snapshot = await TwinSnapshot.findOne({ ...scope(owner, farmId), expiresAt: { $gt: new Date() }, ...(snapshotVersion === undefined ? {} : { version: snapshotVersion }) }).sort({ version: -1 }).session(session).maxTimeMS(3000);
+        if (!snapshot) return { farmId, version: t.version, state: "INSUFFICIENT_DATA", synchronizationRequired: true, conditions: null };
+        const projected = await present(owner, farmId, snapshot, session);
+        const observations: HealthObservation[] = [];
+        for (const a of t.consentVersion === conditionConsentVersion ? projected.data.assessments : []) {
+          try { if (healthAssessments) observations.push(...await healthAssessments.recordedObservations(owner, a.id, session)); }
+          catch (e) { if (!(e instanceof AppError && ["CROP_HEALTH_NOT_FOUND", "CROP_HEALTH_REFERENCE_NOT_FOUND", "CROP_HEALTH_EVIDENCE_CHANGED", "CROP_HEALTH_EVIDENCE_CONFLICT", "CROP_HEALTH_UNSAFE_RESPONSE"].includes(e.code))) throw e; }
+        }
+        const data: ConditionInput = { ...projected.data, sourcesChanged: projected.freshness.sourcesChanged };
+        return { farmId, version: snapshot.version, currentVersion: t.version, freshness: projected.freshness, recordedHealthConsentRequired: t.assessmentIds.length > 0 && t.consentVersion !== conditionConsentVersion, changes: snapshot.data.changeSummary ?? null, conditions: modelConditions(data, auth.alertRules, language, Date.now(), observations), synchronizationRequired: projected.freshness.synchronizationStale };
+      });
+    },
     async revoke(owner: string, farmId: string, expected: number) {
       return transaction(owner, async session => {
-        await farm(owner, farmId, session);
+        if (!(await Farm.exists({ _id: farmId, userId: owner }).session(session))) throw new AppError("FARM_NOT_FOUND");
         const t = await FarmTwin.findOne({ ...scope(owner, farmId), version: expected }).session(session);
         if (!t) throw new AppError("TWIN_CONFLICT");
         if (t.state === "REVOKED") return { state: "REVOKED", version: t.version };
         t.state = "REVOKED"; t.weatherConsent = false; t.assessmentIds = []; t.version++; await t.save({ session });
         await TwinSnapshot.deleteMany(scope(owner, farmId)).session(session);
         await event(owner, farmId, "CONSENT_REVOKED", t.version, session);
+        await finishIntents(owner, farmId, session);
+        await TwinGrowthObservation.deleteMany(scope(owner, farmId)).session(session);
         return { state: "REVOKED", version: t.version };
       });
     },

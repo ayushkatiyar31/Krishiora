@@ -28,6 +28,7 @@ import { readSpeechConfig } from "./config/speech.ts";
 import { readTtsConfig } from "./config/tts.ts";
 import { selectTtsProvider } from "./modules/tts/provider.ts";
 import { createTwinService } from "./modules/twins/service.ts";
+import { createTwinOutbox } from "./modules/twins/outbox.ts";
 
 async function start() {
   let config;
@@ -42,6 +43,7 @@ async function start() {
   }
   const { port, origin, mongoUri } = config;
   const redis = createRedisRuntime(config.redis);
+  const twinOutbox = createTwinOutbox(redis.scheduler);
   const breakers = new RedisCircuitBreakers(redis.redis);
   const marketProvider = config.auth.dataGovApiKey ? new DataGovMandiProvider(config.auth.dataGovApiKey) : undefined;
   const weatherKey = process.env.OPENWEATHER_API_KEY;
@@ -75,6 +77,7 @@ async function start() {
       clearTimeout(timer);
     }
     try {
+      await twinOutbox.close();
       await redis.close();
     } catch {
       console.error("Redis shutdown failed");
@@ -104,6 +107,7 @@ async function start() {
         await createAlertService(config.auth.alertRules, weatherProvider, { cache: redis.cache, scheduler: redis.scheduler, breakers }).refresh(ownerId, true);
       },
     });
+    twinOutbox.start();
     if (!(await redis.healthy())) throw new AppError("REDIS_UNAVAILABLE");
     server.listen(port);
     await once(server, "listening");

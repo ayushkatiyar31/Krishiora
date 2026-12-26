@@ -1,5 +1,9 @@
 # Shared cache and background jobs — Step 8.4
 
+## Twin synchronization recovery — Step 14.2
+
+The Twin job chain now uses transactional MongoDB TwinSyncIntent records rather than relying on enqueue after snapshot commit. Creation/configuration, stage writes and successful snapshots atomically retain pending work. A startup/15-second dispatcher leases due rows, performs indexed round-robin legacy-head backfill, bounds queue acknowledgement to two seconds and retains unconsumed deliveries for recovery. Queue failures retry with 1–30 minute backoff; acknowledged-but-unconsumed work can receive a new delivery generation after ten minutes. BullMQ's existing four attempts/concurrency/retention remain; version/consent CAS makes duplicate deliveries safe. Pending work has no TTL; DONE records expire after 30 days. Aggregate due/queue-failure counts are logged at most once per minute with no IDs or payloads. Shutdown stops/coalesces recovery before closing infrastructure. See TWIN_CONDITIONS.md for guarantees, operational windows and verified isolated failure scenarios. The Step 14.1 post-commit enqueue gap no longer requires manual sync to repair, although infrastructure recovery and a running dispatcher/worker are still necessary.
+
 ## Runtime
 
 The Express process requires `REDIS_URL` in addition to MongoDB. Local development can use a private Redis 6.2+ instance at `redis://127.0.0.1:6379`; production configuration rejects plaintext `redis://` and requires `rediss://`. Do not put credentials in source control or logs. Redis and BullMQ clients are created only during server startup, never by importing the application factory.
