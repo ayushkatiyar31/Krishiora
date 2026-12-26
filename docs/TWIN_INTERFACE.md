@@ -1,0 +1,43 @@
+# Krishi Twin interactive dashboard — Step 14.4
+
+## Routes and discovery
+
+`/hi/farmer/twin` and `/en/farmer/twin` are private, localized App Router pages with noindex metadata. They reuse RequireAccess, the existing dashboard shell, session coordinator, global components and design tokens. Only an eligible regular FARMER session with twins:manage:self can open the workspace. Existing onboarding/session/role redirects remain authoritative. Homepage, services guide, farmer dashboard and shared farmer navigation now link to the actual page. Twin is no longer labelled as an entirely upcoming service; its production-unavailable simulation notice remains explicit.
+
+The sidebar and mobile bottom navigation share the same destinations/active state. Small screens horizontally scroll navigation instead of compressing touch targets; the active link is brought into horizontal view without motion or vertical page jumps. Existing language switching preserves the route, and logout uses the shared secure session implementation. No new business permission, backend endpoint, provider, dependency or deployment flag is introduced.
+
+## Private workflow
+
+1. Choose an owned active farm from paginated real farm records. No farm, parcel, area or boundary is drawn/generated as a placeholder. An empty account links to existing farm management.
+2. Review the explicit permission form before creating or regranting a Twin. The request uses twin-data-2 for selected recorded image-observation codes. Weather processing is independent and defaults unchecked in the form. Assessment choices load only on request from existing protected image/assessment metadata, filtered to this farm; at most ten may be selected. The current implementation offers the first metadata page (default twenty rows), not an unrestricted private-record export.
+3. Saving permission changes clearly warns that previous snapshots and private scenarios will be deleted. Creation and permission changes use current server versions. Synchronize explicitly or refresh to see work completed by the existing durable outbox/worker. No automatic retry of POST occurs. A conflict asks for fresh records; uncertain network delivery asks the user to refresh/check history before submitting again.
+4. Inspect current or retained historical snapshots, paginate history, select a parcel and review source dates. Read-only records, unknown data, provider forecasts and hypothetical outputs are separated. Recorded crop names reuse the existing bilingual crop master. No crop stage is inferred from elapsed time.
+5. Withdraw Twin consent through a cancellation-first confirmation dialog. The existing backend deletes snapshots/stages/scenarios and fences work. The page immediately clears its projected records/history. Previously delivered content cannot be recalled.
+
+The feature's state is in memory only and is keyed by authenticated account, farm and language. Scenario drafts/results reset on snapshot changes. Late reads are ignored after selection/unmount; records from a previous farm are not displayed under another farm. Returned condition version must match the displayed snapshot. Existing request parsing plus feature shape checks reject malformed capability/snapshot/condition results. APIs remain no-store. No token, farm name, scenario, image or transcript is written to localStorage/sessionStorage, URLs, shared caches or analytics. The existing session coordinator handles authorized read refresh; writes are never replayed automatically.
+
+## Recorded views
+
+- Farm/location and parcel summaries display only saved names/areas/units. The page explicitly says surveyed boundaries are unavailable; optional GPS points/areas are not rendered as a fabricated boundary.
+- Accessible parcel-area bars compare only parcels with the same unit, with text equivalents. Soil pH bars retain the recorded value/0–14 scale without a suitability judgement. No regional conversion is guessed.
+- Ordered crop timelines distinguish reported stages, actual sowing/harvest/failure dates and recorded expected harvest. Completed irrigation activities are separated from planned work; water volume/moisture remain unknown.
+- Soil test history preserves source, dates and nutrient units. Source references/freshness findings, HIGH uncertainty and missing information remain visible. The existing condition API's Hindi/English review text is reused rather than generated in the browser.
+- Weather forecasts use a semantic table with captions/column headers; partial provider current samples are separately labelled. Forecasts are not measured exposure or cumulative rainfall. A missing provider displays an unavailable record state rather than zero rainfall.
+- Explicitly selected, still-eligible crop-health observations retain image-quality/uncertainty/expert notices and source references, not definitive diagnoses. The page does not fetch image bytes, invoke analysis or bypass the existing live release gate.
+- Historical change lists label source additions/updates/removals and the absence of a comparison baseline. Technical evidence IDs/missing-data codes remain inspectable in disclosure controls; they are not agricultural instructions.
+
+## What-if controls
+
+Rainfall/temperature interval changes, proposed irrigation and independent hypothetical total-yield intervals are visible even when execution is disabled. Additional coefficient/rainfall/efficiency assumptions are grouped in a native keyboard-accessible disclosure. Blank optional assumptions remain unknown. Zero delta is explicitly displayed as a neutral scenario input, not a measured condition. Units, horizon, minimum/maximum limits and optional crop selection are labelled.
+
+Capabilities come from the protected backend, never from a public client flag. Disabled capability blocks consent/execution and displays localized status. Production enablement remains hard-disabled by Step 14.3. Non-production execution requires separate explicit scenario consent for every request; editing inputs clears that consent. Input validation checks finite ordered intervals and paired yield assumptions before dispatch. The backend still owns final validation, quotas, ownership and release policy.
+
+Successful results receive keyboard focus and show server warnings, original snapshot, assumption envelopes, unknown demand values and independent yield arithmetic. Evidence/forecasts/equations are separate disclosures. Ranges are not confidence intervals, yield is not inferred from weather/water, and no result is an irrigation recommendation. Historical private scenarios can be viewed/deleted even with execution disabled; pagination is metadata-only until explicit view. History results are labelled historical rather than silently recalculated. Deletion uses an explicit confirmation and clears any displayed result. Failed/uncertain submissions are not silently resent.
+
+## Verification
+
+Run `npm run test:twin --prefix frontend` after the production frontend build. It starts production Next plus Express with a disposable loopback replica-set MongoDB, fresh secrets, real OTP/onboarding/regular sessions and injected test SMS. Simulation is explicitly enabled only on the non-production test backend. Controlled weather samples and synthetic image evidence are fixtures, not live-provider/field verification.
+
+The actual authenticated journey covers homepage/dashboard/navigation entry points, Twin creation/regrant, independent weather and selected assessment consent, synchronization, actual source data, farmer stage records, hypothetical controls/yield calculation, history/view/deletion, disabled execution, API failure recovery, consent revocation and foreign/anonymous isolation. It checks Hindi/English at 320/768/1440px with overflow assertions, reduced motion, keyboard focus and axe scans, captures screenshots, checks zero page errors and rejects private browser-storage persistence. Successful evidence is exported only after all assertions pass under ignored .local-checks/step144; it contains no credentials/OTP/token payloads.
+
+The fixture deliberately creates a synthetic completed image assessment in the disposable database using the existing encryption/rendering contract; this is isolated test evidence, not a production analysis bypass. No live weather/vision/SMS/LLM provider is called. Manual screen-reader certification, physical devices, real farm outcomes and unrelated separate browser harnesses remain unverified. Actual regression/build counts and corrected test assumptions are recorded in DEVELOPMENT_PROGRESS.md. No simulation/AI safety or authorization assertion was relaxed. Stop at Step 14.4.

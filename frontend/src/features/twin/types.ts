@@ -1,0 +1,14 @@
+export type Row = { id?: string; [key: string]: unknown };
+export type Snapshot = { version: number; data: Row & { capturedAt: string; farm: Row; parcels: Row[]; crops: Row[]; soil: Row[]; irrigation: Row[]; activities: Row[]; missing: string[] }; freshness: { synchronizationStale: boolean } };
+export type Head = { farmId: string; version: number; state: string; weatherConsent: boolean; consentVersion: string };
+export type Snapshots = Head & { items: Snapshot[]; page: number; total: number };
+export type Capabilities = { enabled: boolean; consentVersion: string; maxDays: number };
+export type Conditions = { version: number; conditions: null | { disclaimer: string; findings: Row[]; seasonalTimelines: Row[]; parcels: Row[]; healthObservations: Row[]; weatherExposure: Row; rulePolicy: Row }; changes?: { baseline: boolean; records: Row[] }; freshness?: { synchronizationStale: boolean } };
+export type Scenario = { id: string; snapshotVersion: number; createdAt: string; historical?: boolean; input: Row; result: { disclaimer: string; simulatedOutcomes: Row; recordedFacts: Row; forecasts: Row; assumptions: Row[]; equations: string[]; missing: string[] } };
+export const text = (v: unknown, fallback = "—") => typeof v === "string" || typeof v === "number" ? String(v) : fallback;
+export const object = (v: unknown): Row => v !== null && typeof v === "object" && !Array.isArray(v) ? v as Row : {};
+export const rows = (v: unknown): Row[] => Array.isArray(v) ? v.map(object) : [];
+export function checkSnapshots(value: Snapshots) { if (!Number.isSafeInteger(value.version) || !Array.isArray(value.items) || value.items.some(s => !Number.isSafeInteger(s.version) || typeof s.data?.capturedAt !== "string" || !s.data?.farm || ![s.data.parcels, s.data.crops, s.data.soil, s.data.irrigation, s.data.activities, s.data.missing].every(Array.isArray) || !s.freshness)) throw Error("INVALID_RESPONSE"); return value; }
+export function checkCapabilities(value: Capabilities) { if (typeof value.enabled !== "boolean" || value.consentVersion !== "twin-what-if-1" || !Number.isInteger(value.maxDays) || value.maxDays < 1 || value.maxDays > 7) throw Error("INVALID_RESPONSE"); return value; }
+export function checkConditions(value: Conditions) { if (value.conditions !== null && (!value.conditions || ![value.conditions.findings, value.conditions.seasonalTimelines, value.conditions.parcels, value.conditions.healthObservations].every(Array.isArray) || typeof value.conditions.disclaimer !== "string")) throw Error("INVALID_RESPONSE"); return value; }
+export function checkScenario(value: Scenario) { if (!/^[a-f0-9]{24}$/i.test(value.id) || !value.result || typeof value.result.disclaimer !== "string" || ![value.result.assumptions, value.result.equations, value.result.missing].every(Array.isArray) || !value.result.simulatedOutcomes || !value.result.forecasts || !value.result.recordedFacts) throw Error("INVALID_RESPONSE"); return value; }

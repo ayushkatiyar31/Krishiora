@@ -1,4 +1,6 @@
 import en from "../../messages/en.json";
+import twinEn from "../../messages/twin/en.json";
+import twinHi from "../../messages/twin/hi.json";
 import farmsEn from "../../messages/farms/en.json";
 import farmsHi from "../../messages/farms/hi.json";
 import activitiesEn from "../../messages/activities/en.json";
@@ -26,12 +28,13 @@ import englishLanding from "../../messages/home/en.json";
 import type { Locale } from "@/i18n/locales";
 
 export const messages = {
-  hi: { ...hi, landing: hindiLanding, auth: authHi, farms: farmsHi, activities: activitiesHi, insights: insightsHi, weather: weatherHi, mandi: mandiHi, alerts: alertsHi, shops: shopsHi, saathi: saathiHi, cropHealth: cropHealthHi },
-  en: { ...en, landing: englishLanding, auth: authEn, farms: farmsEn, activities: activitiesEn, insights: insightsEn, weather: weatherEn, mandi: mandiEn, alerts: alertsEn, shops: shopsEn, saathi: saathiEn, cropHealth: cropHealthEn },
+  hi: { ...hi, twin: twinHi, landing: hindiLanding, auth: authHi, farms: farmsHi, activities: activitiesHi, insights: insightsHi, weather: weatherHi, mandi: mandiHi, alerts: alertsHi, shops: shopsHi, saathi: saathiHi, cropHealth: cropHealthHi },
+  en: { ...en, twin: twinEn, landing: englishLanding, auth: authEn, farms: farmsEn, activities: activitiesEn, insights: insightsEn, weather: weatherEn, mandi: mandiEn, alerts: alertsEn, shops: shopsEn, saathi: saathiEn, cropHealth: cropHealthEn },
 } satisfies Record<
   Locale,
   typeof hi & {
     landing: typeof hindiLanding;
+    twin: typeof twinHi;
     auth: typeof authHi;
     farms: typeof farmsHi;
     activities: typeof activitiesHi;

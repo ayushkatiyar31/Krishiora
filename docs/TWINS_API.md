@@ -1,5 +1,7 @@
 # Krishi Twin APIs — Steps 14.1–14.3
 
+Step 14.4 provides the existing contracts through private `/hi/farmer/twin` and `/en/farmer/twin` pages. The client adds no API/permission and preserves server-side consent/version/simulation release checks. See TWIN_INTERFACE.md for the actual dashboard, private state lifecycle, capability handling and authenticated browser verification.
+
 Step 14.3 adds protected simulation capabilities, creation, history/read and deletion under the existing Twin router. Execution defaults disabled and is hard-disabled for production; this is explicit hypothetical arithmetic, not a reliable crop prediction or action recommendation. See [TWIN_SIMULATIONS.md](TWIN_SIMULATIONS.md) for complete contracts, consent, input bounds, equations, storage and release restrictions. Existing Twin endpoints and background recovery remain unchanged.
 
 This is a private recorded-data twin, not a simulation, yield forecast or recommendation engine. No new frontend page, polygon editor or external provider is introduced.

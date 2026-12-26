@@ -7,6 +7,7 @@ import { FeatureCard } from "@/components/shared";
 import { Badge } from "@/components/ui/display";
 import type { HomeContent } from "./content";
 import { SaathiInvitation } from "./saathi-invitation";
+import { TwinInvitation } from "@/features/twin/invitation";
 
 type Topic = keyof HomeContent["filters"];
 export function ServiceGuide({
@@ -57,6 +58,7 @@ export function ServiceGuide({
         {visible.map(([key, , Icon]) => {
           const [title, description] = modules[key];
           if (key === "saathi") return <article key={key} className="sm:col-span-2 lg:col-span-3"><SaathiInvitation locale={locale} copy={saathiDiscovery} /></article>;
+          if (key === "twin") return <article key={key} className="sm:col-span-2 lg:col-span-3"><TwinInvitation locale={locale} /></article>;
           return (
             <article key={key} className="service-card">
               <FeatureCard title={title} icon={Icon}>

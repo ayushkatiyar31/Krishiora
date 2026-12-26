@@ -16,6 +16,7 @@ import type { Locale } from "@/i18n/locales";
 import { Landscape } from "./landscape";
 import { SaathiInvitation } from "./saathi-invitation";
 import { CropHealthInvitation } from "@/features/crop-health/invitation";
+import { TwinInvitation } from "@/features/twin/invitation";
 
 function Hero({
   content: t,
@@ -102,6 +103,7 @@ export function Homepage({
       <Hero content={t} locale={locale} />
       <section aria-label={t.saathiDiscovery.title}><PageContainer><SaathiInvitation locale={locale} copy={t.saathiDiscovery} /></PageContainer></section>
       <PageContainer><CropHealthInvitation locale={locale} /></PageContainer>
+      <PageContainer><TwinInvitation locale={locale} /></PageContainer>
       <section>
         <PageContainer>
           <div className="flex flex-wrap items-center justify-between gap-3">

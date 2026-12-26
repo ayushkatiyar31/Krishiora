@@ -16,6 +16,7 @@
     "test:crop-health": "node --test scripts/crop-health.integration.test.mjs",
     "test:saathi": "node --test scripts/saathi.integration.test.mjs",
     "test:voice": "node --test scripts/voice.integration.test.mjs",
+    "test:twin": "node --test scripts/twin.integration.test.mjs",
     "test:saathi:visibility": "node --test scripts/saathi-visibility.integration.test.mjs",
     "test:maps-live": "node scripts/maps-connectivity.mjs"
   },

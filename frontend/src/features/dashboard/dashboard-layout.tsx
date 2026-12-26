@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Leaf, LogOut, MessagesSquare } from "lucide-react";
+import { Leaf, LogOut, MessagesSquare, Sprout } from "lucide-react";
 import { DashboardFrame, type FrameProps } from "./dashboard-frame";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,7 @@ export function DashboardLayout({
   return (
     <DashboardFrame
       locale={locale}
-      links={visibleLinks}
+      links={state.user && hasPermission(state.user, "twins:manage:self") && !visibleLinks.some(l => l.href === `/${locale}/farmer/twin`) ? [...visibleLinks, { href: `/${locale}/farmer/twin`, label: messages[locale].twin.title, icon: Sprout }] : visibleLinks}
       navigationLabel={navigationLabel ?? t("dashboard")}
       actions={
         <>

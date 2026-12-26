@@ -201,6 +201,12 @@ function session(origin: string) {
   return {
     listen,
     voiceAudio: (id: string, signal?: AbortSignal) => readProfile(() => api.voiceAudio(id, signal), "saathi:use:self"),
+    async twin<T>(path = "", body?: object): Promise<T> {
+      if (!body) return readProfile(() => api.twin<T>(path), "twins:manage:self");
+      // Consent, synchronization and simulation writes must never be automatically replayed.
+      try { return await api.twin<T>(path, body); }
+      catch (error) { if (error instanceof AuthError && [401, 403].includes(error.status)) await check(); throw error; }
+    },
     async voice<T>(kind: "speech" | "tts", path: string, body?: object, signal?: AbortSignal): Promise<T> {
       if (!body) return readProfile(() => api.voice<T>(kind, path, undefined, signal), "saathi:use:self");
       try { return await api.voice<T>(kind, path, body, signal); }

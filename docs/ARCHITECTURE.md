@@ -1,5 +1,11 @@
 # Architecture
 
+## Krishi Twin farmer interface — Step 14.4
+
+`features/twin` separates the account/farm-scoped workspace, source-record views/charts, hypothetical-scenario controls/history, minimal view types/guards and reusable discovery invitation. Localized private App Router pages reuse the existing session store and dashboard layout. `authApi.twin` uses the protected twins API prefix; session-coordinated reads may restore a current authorized session, while consent/sync/scenario writes are not automatically replayed. All backend source, consent, version, expiry, RBAC and production-simulation gates remain authoritative.
+
+The browser renders recorded facts/forecasts/hypothetical outcomes separately, preserves missing-data and safety notices, and never invents boundaries/measurements. State resets across identity/farm/locale/snapshot boundaries and is never persisted in browser storage. Homepage/service-guide/dashboard/sidebar/mobile discovery now lead to the actual Twin route, including honest disabled capability status. Shared mobile navigation scrolls horizontally with active-link focus visibility. See TWIN_INTERFACE.md for workflows, privacy and authenticated test evidence.
+
 ## What-if simulation foundation — Step 14.3
 
 `twins/simulation.validation.ts`, `simulation.engine.ts` and `simulation.service.ts` separate strict bounded hypotheses, deterministic interval arithmetic and protected transactional scenario persistence. A selected owned snapshot supplies dated crop/stage/soil/irrigation context and eligible forecasts; missing values/coefficient assumptions remain unknown. No inferred agronomic coefficients, water-to-yield model, recommendations or record mutations are introduced. Production rejects enablement at startup and independently disables execution in the service. Non-production execution defaults off. Existing Twin RBAC/consent/CSRF, MongoDB quotas, source snapshots and background synchronization remain authoritative.

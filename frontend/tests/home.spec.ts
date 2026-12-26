@@ -2,6 +2,8 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import hi from "../messages/home/hi.json";
 import en from "../messages/home/en.json";
+import twinHi from "../messages/twin/hi.json";
+import twinEn from "../messages/twin/en.json";
 
 test("selected public route and hovered route have distinct states", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 850 });
@@ -121,6 +123,15 @@ for (const [locale, content] of [
       .click();
     await expect(entries).toHaveCount(9);
     for (const [key, [title, description]] of Object.entries(content.modules)) {
+      if (key === "twin") {
+        const copy = locale === "hi" ? twinHi : twinEn;
+        const twin = entries.filter({ hasText: copy.title });
+        await expect(twin.getByRole("link", { name: copy.open, exact: true })).toHaveAttribute("href", `/${locale}/farmer/twin`);
+        await expect(twin.getByText(copy.invitation, { exact: true })).toBeVisible();
+        await expect(twin.getByText(copy.availability, { exact: true })).toBeVisible();
+        await expect(twin.getByText(content.upcoming, { exact: true })).toHaveCount(0);
+        continue;
+      }
       if (key === "saathi") {
         const assistant = entries.filter({ hasText: content.saathiDiscovery.title });
         await expect(assistant.getByText(content.saathiDiscovery.description, { exact: true })).toBeVisible();
@@ -165,7 +176,7 @@ for (const [locale, content] of [
         "/" + locale + "/services?topic=" + key + "#services",
       );
     }
-    await expect(page.getByText(content.modules.twin[1])).toBeVisible();
+    await expect(page.getByText((locale === "hi" ? twinHi : twinEn).invitation, { exact: true })).toBeVisible();
     await page.getByRole("link", { name: content.faq }).click();
     await expect(page).toHaveURL("/" + locale + "/about#faq");
     await expect(page.locator("#faq details")).toHaveCount(8);
@@ -202,7 +213,7 @@ test("homepage works without JavaScript and falls back to Hindi", async ({
   await page.goto("/?lang=unknown");
   await expect(page.getByText(hi.farmerCta)).toBeVisible();
   await page.getByRole("link", { name: hi.filters.all, exact: true }).click();
-  await expect(page.getByText(hi.modules.twin[1])).toBeVisible();
+  await expect(page.getByRole("link", { name: twinHi.open, exact: true })).toHaveAttribute("href", "/hi/farmer/twin");
   await page.getByRole("link", { name: hi.filters.trade }).click();
   await expect(page.locator("#services article")).toHaveCount(3);
   await expect(page.getByText(hi.modules.connect[0])).toBeVisible();
@@ -274,7 +285,7 @@ for (const [locale, copy] of [
             ...copy.principleList.flat(),
             ...copy.questions.flat(),
           ],
-          services: [copy.status, ...Object.entries(copy.modules).filter(([key]) => key !== "saathi").flatMap(([, value]) => value), ...Object.values(copy.saathiDiscovery)],
+          services: [copy.status, ...Object.entries(copy.modules).filter(([key]) => key !== "saathi" && key !== "twin").flatMap(([, value]) => value), ...Object.values(copy.saathiDiscovery), ...(locale === "hi" ? [twinHi.invitation, twinHi.availability, twinHi.open] : [twinEn.invitation, twinEn.availability, twinEn.open])],
         }[path];
         const main = await page.locator("main").textContent();
         for (const text of details) expect(main).toContain(text);

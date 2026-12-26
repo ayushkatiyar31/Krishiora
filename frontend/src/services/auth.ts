@@ -60,7 +60,7 @@ export function authApi(origin: string) {
   ): Promise<T> {
     const controller = new AbortController();
     const abort = () => controller.abort(); signal?.addEventListener("abort", abort, { once: true }); if (signal?.aborted) controller.abort();
-    const privateService = /^(saathi|crop-health|speech|tts)(?:\/|$)/.test(path);
+    const privateService = /^(saathi|crop-health|speech|tts|twins)(?:\/|$)/.test(path);
     const timeout = setTimeout(() => controller.abort(), privateService ? 45000 : 15000);
     try {
       const prefix = privateService ? "/api/v1/" : path.startsWith("shops")
@@ -218,6 +218,7 @@ export function authApi(origin: string) {
       if (blob.type !== "image/jpeg" || blob.size > 2097152) throw new AuthError("INVALID_RESPONSE");
       return blob;
     },
+    twin: <T>(path = "", body?: object) => request<T>("twins" + path, body),
     saathi: <T>(path = "", body?: object, method?: string) => request<T>("saathi" + path, body, method),
     farms: <T>(path = "", body?: object, method?: string) =>
       request<T>("farms" + path, body, method),
