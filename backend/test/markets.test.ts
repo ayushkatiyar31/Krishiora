@@ -13,6 +13,9 @@ import { DataGovMandiProvider, normalizeDataGovRecord, type MarketDataProvider, 
 import { disposableMongo } from "./mongo.ts";
 import { historicalFilters, standardizeMarketUnit } from "../src/modules/markets/history.service.ts";
 import { ingestHistoricalPrices } from "../src/modules/markets/market.service.ts";
+import { analyticsFilters, readMarketAnalytics } from "../src/modules/markets/analytics.service.ts";
+import { createRedisRuntime } from "../src/config/redis.ts";
+import { disposableRedis } from "./redis.ts";
 
 const indiaToday = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 const row = (values: Partial<ProviderPrice> = {}): ProviderPrice => ({ commodity: "Wheat", variety: "Common", state: "Uttar Pradesh", district: "Meerut", mandi: "Sardhana", minimumPrice: 2100, maximumPrice: 2400, modalPrice: 2250, unit: "INR/QUINTAL", reportingDate: indiaToday, source: "data.gov.in (AGMARKNET)", ...values });
@@ -111,6 +114,31 @@ test("mandi API ingests deduplicated official records, filters history and enfor
   assert.equal(arrivals.items[0].recordedArrivalsTonnes, 2.5);
   assert.equal(arrivals.items[0].arrivalsCoverage, "COMPLETE");
   assert.equal(arrivals.items[0].meanRecordedModalPrice, 2250);
+  const analyticsPath = '/analytics?dateFrom=2026-11-01&dateTo=2026-11-30&commodity=Fixture%20millet';
+  assert.equal((await get(analyticsPath, "")).status, 401);
+  assert.equal((await get(analyticsPath, retailer.cookie)).status, 403);
+  assert.equal((await get(analyticsPath, farmer.onboardingCookie)).status, 403);
+  const analyticsResponse = await get(analyticsPath);
+  assert.equal(analyticsResponse.status, 200);
+  assert.equal(analyticsResponse.headers.get("cache-control"), "no-store");
+  const analytics = await analyticsResponse.json();
+  assert.equal(analytics.items[0].arrivals.recordedTonnes, 2.5);
+  assert.equal(analytics.demandStatus, "NO_RELIABLE_DEMAND_EVIDENCE");
+  assert.equal(analytics.items[0].points[0].price, 2250);
+  assert.equal((await get('/analytics?dateFrom=2020-01-01&dateTo=2026-12-01')).status, 400);
+  const redisUrl = await disposableRedis(t, "6.2");
+  assert.ok(redisUrl, "analytics caching needs actual supported disposable Redis");
+  const runtime = createRedisRuntime({ url: redisUrl, production: false });
+  t.after(() => runtime.close());
+  await runtime.initialize();
+  const filters = analyticsFilters({ dateFrom: "2026-11-01", dateTo: "2026-11-30", commodity: "Fixture millet" });
+  const cached = await readMarketAnalytics(filters, runtime.cache);
+  await MandiPrice.updateOne({ commodity: "Fixture millet" }, { $set: { modalPrice: 2300 } });
+  assert.equal((await readMarketAnalytics(filters, runtime.cache)).items[0]!.points[0]!.price, cached.items[0]!.points[0]!.price);
+  assert.equal((await readMarketAnalytics(filters)).items[0]!.points[0]!.price, 2300);
+  // A genuine disconnected cache falls back to MongoDB without affecting auth.
+  await runtime.close();
+  assert.equal((await readMarketAnalytics(filters, runtime.cache)).items[0]!.points[0]!.price, 2300);
   const history = await get("?dateFrom=2026-11-01&dateTo=2026-11-30");
   assert.equal((await history.json()).items[0].freshness, "OUTDATED");
   const summary = await get("/summary");

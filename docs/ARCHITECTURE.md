@@ -1,5 +1,9 @@
 # Architecture
 
+## Regional descriptive analytics — Step 15.2
+
+markets/analytics.service.ts separates strict bounded query parsing, a deterministic observation-only calculation engine and capped MongoDB reads with optional shared Redis caching/fallback. The existing hourly BullMQ ingestion/retry path supplies canonical records. Protected market routing reuses current FARMER/session/RBAC/quota boundaries. Source/date/variety/grade/unit comparisons, null insufficient-data states and explicit supply-versus-demand separation prevent fabricated completeness or forecasts. See MARKET_ANALYTICS.md.
+
 ## Historical market records — Step 15.1
 
 markets/history.service.ts provides bounded recorded-data aggregation over canonical MandiPrice history, preserving comparable units/varieties/grades/source and exposing missing arrivals. Internal validated idempotent imports and the existing Redis/BullMQ infrastructure support a stable hourly provider schedule. No external arrivals source, price prediction or demand inference is enabled. See MARKET_HISTORY.md.
