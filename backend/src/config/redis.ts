@@ -100,6 +100,12 @@ export function createRedisRuntime(config: RedisConfig) {
       },
     } satisfies JobScheduler,
     initialize,
+    async scheduleMarketIngestion() {
+      if (!queue) await initialize();
+      await queue!.upsertJobScheduler("market-hourly-recorded-prices", { every: 3600000 }, {
+        name: "market.refresh", data: { query: {} }, opts: defaultJobOptions,
+      });
+    },
     async startWorker(processors: { [N in Exclude<JobName, "twin.sync">]: (payload: JobPayloads[N]) => Promise<void> } & { "twin.sync"?: (payload: JobPayloads["twin.sync"]) => Promise<void> }) {
       if (!queue) await initialize();
       worker ??= new Worker(JOB_QUEUE, async (job) => {

@@ -1,5 +1,7 @@
 # MongoDB and user data · Step 5.1
 
+Step 15.1 retains canonical MandiPrice history, adds nullable arrivalsTonnes and an additive reportingDate/state/commodity index. Deterministic source/region/market/commodity/variety/grade/date/unit IDs deduplicate observations; no TTL removes price history. See MARKET_HISTORY.md for ingestion, aggregation and source coverage limitations.
+
 ## Digital farm twins — Step 14.1
 
 Step 14.3 adds TwinScenario: immutable owner/farm, snapshot ID/version, Twin consent timestamp, UUID request ID, per-scenario consent version/time, canonical hypothesis input/result and absolute expiresAt. Unique owner+request, owner+farm+createdAt+ID and TTL indexes are provisioned additively before readiness. Creation/deletion and minimal TwinEvent SIMULATION_CREATED/SIMULATION_DELETED entries commit in the existing farmer transaction. Default scenario retention is seven days, capped by source snapshot expiry; logical expiry is enforced independently of TTL. The history cap is default 50 live rows per farm. Source expiry hides a scenario, and Twin consent configuration/revocation deletes scenarios transactionally. No private data is cached in Redis or sent to an external model. These private projected records require deployment encryption at rest. See TWIN_SIMULATIONS.md.

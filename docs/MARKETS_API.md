@@ -1,5 +1,7 @@
 # Mandi market reports · Step 8.2
 
+Step 15.1 adds protected GET `/api/v1/markets/history/trends`, `/comparisons`, `/regions` and `/seasonal` (each under the history prefix), internal historical ingestion and a persistent hourly provider schedule. See [historical API contracts and coverage limitations](MARKET_HISTORY.md). Existing daily-price response contracts remain unchanged. Later Redis/BullMQ work supersedes the original in-process-only cache description below.
+
 ## Source availability and limitations
 
 The replaceable backend `MarketDataProvider` currently has a `DataGovMandiProvider` adapter for data.gov.in resource `9ef84268-d588-465a-a308-a864a43d0070`, **Current Daily Price of Various Commodities from Various Markets (Mandi)**, generated through AGMARKNET and published by the Ministry of Agriculture and Farmers Welfare. The catalog describes daily wholesale min/max/modal prices. Expected fields are state, district, market, commodity, variety, grade, arrival date, minimum price, maximum price and modal price. The source page identifies the Government Open Data License – India.

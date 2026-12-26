@@ -11,6 +11,8 @@ import { UserModel } from "../src/modules/users/user.model.ts";
 import { MandiPrice } from "../src/modules/markets/market.model.ts";
 import { DataGovMandiProvider, normalizeDataGovRecord, type MarketDataProvider, type ProviderBatch, type ProviderPrice } from "../src/modules/markets/provider.ts";
 import { disposableMongo } from "./mongo.ts";
+import { historicalFilters, standardizeMarketUnit } from "../src/modules/markets/history.service.ts";
+import { ingestHistoricalPrices } from "../src/modules/markets/market.service.ts";
 
 const indiaToday = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 const row = (values: Partial<ProviderPrice> = {}): ProviderPrice => ({ commodity: "Wheat", variety: "Common", state: "Uttar Pradesh", district: "Meerut", mandi: "Sardhana", minimumPrice: 2100, maximumPrice: 2400, modalPrice: 2250, unit: "INR/QUINTAL", reportingDate: indiaToday, source: "data.gov.in (AGMARKNET)", ...values });
@@ -46,8 +48,8 @@ test("mandi API ingests deduplicated official records, filters history and enfor
   const origin = "https://example.invalid";
   const batch: ProviderPrice[] = [
     row(), row({ mandi: "Meerut", modalPrice: 2300 }),
-    row({ commodity: "Rice", variety: "Common", modalPrice: 2800 }),
-    row({ reportingDate: "2026-11-18", modalPrice: 1900 }),
+    row({ commodity: "Rice", variety: "Common", maximumPrice: 3000, modalPrice: 2800 }),
+    row({ reportingDate: "2026-11-18", minimumPrice: 1800, modalPrice: 1900 }),
   ];
   let calls = 0;
   let failProvider = false;
@@ -84,6 +86,31 @@ test("mandi API ingests deduplicated official records, filters history and enfor
   assert.equal((await repeated.json()).sourceStatus, "CACHED");
   assert.equal(calls, 1);
   assert.equal(await MandiPrice.countDocuments({}), 4);
+  await ingestHistoricalPrices([row({ reportingDate: "2026-11-18", minimumPrice: 1800, modalPrice: 1900 })], new Date().toISOString());
+  assert.equal(await MandiPrice.countDocuments({}), 4);
+  for (const view of ["trends", "comparisons", "regions", "seasonal"]) {
+    const path = `/history/${view}?dateFrom=2026-11-01&dateTo=${indiaToday}&commodity=Wheat`;
+    assert.equal((await get(path, "")).status, 401);
+    assert.equal((await get(path, retailer.cookie)).status, 403);
+    const response = await get(path);
+    assert.equal(response.status, 200);
+    const history = await response.json();
+    assert.equal(history.demandInferred, false);
+    assert.equal(history.missingDatesFilled, false);
+    assert.ok(history.items.length);
+    assert.equal(history.items[0].arrivalsCoverage, "MISSING");
+    assert.equal(history.items[0].recordedArrivalsTonnes, null);
+    assert.ok(history.items.some((item: { minimumPrice: number }) => item.minimumPrice === 1800));
+  }
+  assert.equal((await get('/history/trends?dateFrom=2020-01-01&dateTo=2026-12-01')).status, 400);
+  const arrival = row({ commodity: "Fixture millet", arrivalsTonnes: 2.5, reportingDate: "2026-11-18" });
+  // Two real concurrent writes to the deterministic identity cannot duplicate a day.
+  await Promise.all([ingestHistoricalPrices([arrival], new Date().toISOString()), ingestHistoricalPrices([arrival], new Date().toISOString())]);
+  assert.equal(await MandiPrice.countDocuments({ commodity: arrival.commodity }), 1);
+  const arrivals = await (await get('/history/regions?dateFrom=2026-11-01&dateTo=2026-11-30&commodity=Fixture%20millet')).json();
+  assert.equal(arrivals.items[0].recordedArrivalsTonnes, 2.5);
+  assert.equal(arrivals.items[0].arrivalsCoverage, "COMPLETE");
+  assert.equal(arrivals.items[0].meanRecordedModalPrice, 2250);
   const history = await get("?dateFrom=2026-11-01&dateTo=2026-11-30");
   assert.equal((await history.json()).items[0].freshness, "OUTDATED");
   const summary = await get("/summary");
@@ -103,4 +130,17 @@ test("mandi API ingests deduplicated official records, filters history and enfor
   assert.equal((await unavailable.json()).code, "MARKET_DATA_UNAVAILABLE");
   const wrongMethod = await fetch(base, { method: "POST", headers: { origin, cookie: farmer.cookie, "content-type": "application/json", "X-Krishiora-CSRF": "1" }, body: "{}" });
   assert.equal(wrongMethod.status, 405);
+});
+
+test("historical filters reject unbounded windows, invalid dates and query operators", async () => {
+  assert.equal(standardizeMarketUnit(25, "QUINTAL", "ARRIVALS"), 2.5);
+  assert.equal(standardizeMarketUnit(2, "TONNE", "ARRIVALS"), 2);
+  assert.equal(standardizeMarketUnit(20, "KG", "PRICE"), 2000);
+  assert.equal(standardizeMarketUnit(20000, "TONNE", "PRICE"), 2000);
+  assert.throws(() => standardizeMarketUnit(NaN, "KG", "ARRIVALS"));
+  for (const q of [{}, { dateFrom: "2026-02-30", dateTo: "2026-03-01" }, { dateFrom: "2020-01-01", dateTo: "2026-01-01" }, { state: { $ne: null } }]) {
+    assert.throws(() => historicalFilters(q));
+  }
+  await assert.rejects(ingestHistoricalPrices([row({ arrivalsTonnes: -1 })], new Date().toISOString()));
+  await assert.rejects(ingestHistoricalPrices([row({ modalPrice: 1 })], new Date().toISOString()));
 });

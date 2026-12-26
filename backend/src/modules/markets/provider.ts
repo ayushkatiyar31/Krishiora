@@ -8,6 +8,7 @@ export type ProviderPrice = {
   commodity: string; variety: string; grade?: string; state: string; district: string;
   mandi: string; minimumPrice: number; maximumPrice: number; modalPrice: number;
   unit: "INR/QUINTAL"; reportingDate: string; source: "data.gov.in (AGMARKNET)";
+  arrivalsTonnes?: number;
 };
 export type ProviderBatch = { records: ProviderPrice[]; retrievedAt: string };
 export interface MarketDataProvider {
@@ -41,6 +42,8 @@ export function normalizeDataGovRecord(input: unknown): ProviderPrice | null {
   const date = reportingDate(r.arrival_date);
   if (!commodity || !state || !district || !mandi || minimumPrice === null || maximumPrice === null || modalPrice === null || !date || minimumPrice > maximumPrice || modalPrice < minimumPrice || modalPrice > maximumPrice) return null;
   const grade = text(r.grade, 80) ?? undefined;
+  // This price resource has no documented arrival-volume field. Never infer volume
+  // from arrival_date, row counts or unreviewed extra provider fields.
   return { commodity, variety, ...(grade ? { grade } : {}), state, district, mandi, minimumPrice, maximumPrice, modalPrice, unit: "INR/QUINTAL", reportingDate: date, source: "data.gov.in (AGMARKNET)" };
 }
 

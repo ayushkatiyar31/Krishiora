@@ -15,8 +15,10 @@ const schema = new Schema({
   reportingDate: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
   source: { type: String, required: true, enum: ["data.gov.in (AGMARKNET)"] },
   ingestedAt: { type: Date, required: true },
+  arrivalsTonnes: { type: Number, min: 0, default: null },
 }, { timestamps: true, strict: "throw", bufferCommands: false });
 schema.index({ state: 1, district: 1, commodity: 1, reportingDate: -1, mandi: 1 });
 schema.index({ commodity: 1, variety: 1, mandi: 1, reportingDate: -1 });
+schema.index({ reportingDate: 1, state: 1, commodity: 1 });
 export const MandiPrice = model("MandiPrice", schema);
 

@@ -42,6 +42,31 @@ export function marketFilters(query: Record<string, unknown>) {
 function providerKey(q: MarketQuery) { return JSON.stringify([q.state, q.district, q.mandi, q.commodity, q.variety]); }
 function priceId(row: ProviderPrice) { return createHash("sha256").update([row.source, row.state.toLocaleLowerCase(), row.district.toLocaleLowerCase(), row.mandi.toLocaleLowerCase(), row.commodity.toLocaleLowerCase(), row.variety.toLocaleLowerCase(), row.grade?.toLocaleLowerCase() ?? "", row.reportingDate, row.unit].join("\u001f")).digest("hex"); }
 
+/** Internal reviewed-source ingestion only; never exposed as public CRUD. */
+export async function ingestHistoricalPrices(records: ProviderPrice[], retrievedAt: string) {
+  if (records.length > 10000 || !Number.isFinite(Date.parse(retrievedAt))) throw new AppError("VALIDATION_FAILED");
+  const clean = (v: string) => typeof v === "string" ? v.normalize("NFC").trim().replace(/\s+/g, " ") : v;
+  records = records.map(r => ({ ...r, state: clean(r.state), district: clean(r.district), mandi: clean(r.mandi), commodity: clean(r.commodity), variety: clean(r.variety), ...(r.grade === undefined ? {} : { grade: clean(r.grade) }) }));
+  for (const r of records) {
+    if ([r.state, r.district, r.mandi, r.commodity, r.variety, r.reportingDate].some(v => typeof v !== "string" || !v.trim())
+      || (r.grade !== undefined && (typeof r.grade !== "string" || r.grade.length > 80))) throw new AppError("VALIDATION_FAILED");
+    if (r.source !== "data.gov.in (AGMARKNET)" || r.unit !== "INR/QUINTAL"
+      || ![r.minimumPrice, r.maximumPrice, r.modalPrice].every(v => Number.isFinite(v) && v >= 0 && v <= 1e9)
+      || r.minimumPrice > r.modalPrice || r.modalPrice > r.maximumPrice
+      || (r.arrivalsTonnes !== undefined && (!Number.isFinite(r.arrivalsTonnes) || r.arrivalsTonnes < 0))) throw new AppError("VALIDATION_FAILED");
+    marketFilters({ state: r.state, district: r.district, mandi: r.mandi, commodity: r.commodity, variety: r.variety, dateFrom: r.reportingDate });
+    if (r.reportingDate > indiaToday()) throw new AppError("VALIDATION_FAILED");
+  }
+  if (records.length) await MandiPrice.bulkWrite(records.map(r => ({ updateOne: {
+    filter: { _id: priceId(r) }, update: { $set: {
+      commodity: r.commodity, variety: r.variety, grade: r.grade, state: r.state, district: r.district,
+      mandi: r.mandi, minimumPrice: r.minimumPrice, maximumPrice: r.maximumPrice, modalPrice: r.modalPrice,
+      unit: r.unit, reportingDate: r.reportingDate, source: r.source,
+      arrivalsTonnes: r.arrivalsTonnes ?? null, ingestedAt: new Date(retrievedAt),
+    } }, upsert: true,
+  } })), { ordered: false });
+}
+
 async function ingest(provider: MarketDataProvider, q: MarketQuery, sharedCache?: RedisJsonCache, breakers?: RedisCircuitBreakers): Promise<{ retrievedAt: string; reused: boolean }> {
   const key = providerKey(q), current = cache.get(key);
   const sharedKey = cacheKeys.market(createHash("sha256").update(key).digest("hex"));
@@ -52,7 +77,7 @@ async function ingest(provider: MarketDataProvider, q: MarketQuery, sharedCache?
   if (!work) {
     const load = async () => {
       const batch = await (breakers ? breakers.run("market", () => provider.fetch(q)) : provider.fetch(q));
-      if (batch.records.length) await MandiPrice.bulkWrite(batch.records.map((row) => ({ updateOne: { filter: { _id: priceId(row) }, update: { $set: { ...row, ingestedAt: new Date(batch.retrievedAt) } }, upsert: true } })), { ordered: false });
+      await ingestHistoricalPrices(batch.records, batch.retrievedAt);
       cache.set(key, { until: Date.now() + TTL, retrievedAt: batch.retrievedAt });
       if (cache.size > 500) cache.delete(cache.keys().next().value!);
       return batch.retrievedAt;
@@ -67,7 +92,7 @@ export async function refreshMarketPrices(provider: MarketDataProvider, query: M
   return ingest(provider, query, sharedCache, breakers);
 }
 
-function mongoFilter(q: MarketQuery) {
+export function mongoFilter(q: MarketQuery) {
   const filter: Record<string, unknown> = {};
   for (const key of ["state", "district", "mandi", "commodity", "variety"] as const) if (q[key]) filter[key === "mandi" ? "mandi" : key] = { $regex: `^${esc(q[key]!)}$`, $options: "i" };
   if (q.dateFrom || q.dateTo) filter.reportingDate = { ...(q.dateFrom ? { $gte: q.dateFrom } : {}), ...(q.dateTo ? { $lte: q.dateTo } : {}) };

@@ -1,5 +1,9 @@
 # Architecture
 
+## Historical market records — Step 15.1
+
+markets/history.service.ts provides bounded recorded-data aggregation over canonical MandiPrice history, preserving comparable units/varieties/grades/source and exposing missing arrivals. Internal validated idempotent imports and the existing Redis/BullMQ infrastructure support a stable hourly provider schedule. No external arrivals source, price prediction or demand inference is enabled. See MARKET_HISTORY.md.
+
 ## Twin evaluation and integration verification — Step 14.5
 
 `backend/test/twin-evaluation` provides a versioned controlled condition/simulation dataset, deterministic safe-result gates, arithmetic-corner checks, explicit null field-accuracy metrics and an opt-in CLI that executes the existing isolated Twin lifecycle/outbox/simulation suites. CLI arguments fail closed; subprocess exit/summary/skips are checked and reports are ignored artifacts, not public APIs. The authenticated dashboard harness now verifies real historical condition rendering, source chart values and rejected intervals before submission, with bilingual responsive/accessibility evidence. No runtime model, permission, provider, dependency or production predictive gate changes. See TWIN_EVALUATION.md and TWIN_EVALUATION_RESULTS.md for protocol, actual evidence and expert-release requirements.

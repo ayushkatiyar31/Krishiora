@@ -110,6 +110,7 @@ async function start() {
       },
     });
     twinOutbox.start();
+    if (marketProvider) await redis.scheduleMarketIngestion();
     if (!(await redis.healthy())) throw new AppError("REDIS_UNAVAILABLE");
     server.listen(port);
     await once(server, "listening");

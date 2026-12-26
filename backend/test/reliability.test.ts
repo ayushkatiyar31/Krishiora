@@ -4,6 +4,7 @@ import { createRedisRuntime, readRedisConfig, RedisJsonCache } from "../src/conf
 import { RedisCircuitBreakers } from "../src/config/circuit-breaker.ts";
 import { disposableRedis } from "./redis.ts";
 import { Redis } from "ioredis";
+import { Queue } from "bullmq";
 import { refreshMarketPrices } from "../src/modules/markets/market.service.ts";
 
 test("Redis configuration requires an explicit URL and TLS in production", () => {
@@ -97,6 +98,13 @@ test("BullMQ retries provider failures, deduplicates jobs, limits concurrency an
   const counts = await runtime.metrics();
   assert.ok(counts && (counts.completed ?? 0) >= 7);
   const started = Date.now();
+  await runtime.scheduleMarketIngestion();
+  await runtime.scheduleMarketIngestion();
+  const queue = new Queue("krishiora-background", { connection: { url } });
+  try {
+    const schedules = await queue.getJobSchedulers();
+    assert.equal(schedules.filter(s => s.key === "market-hourly-recorded-prices").length, 1);
+  } finally { await queue.close(); }
   await runtime.close();
   closed = true;
   assert.ok(Date.now() - started < 5000, "idle worker and Redis should shut down gracefully");

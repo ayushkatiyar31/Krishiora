@@ -8,9 +8,10 @@ import { DataGovMandiProvider, type MarketDataProvider } from "./provider.ts";
 import { farmerMarketSummary, marketFilters, readMarketPrices } from "./market.service.ts";
 import type { RedisRuntime } from "../../config/redis.ts";
 import { RedisCircuitBreakers } from "../../config/circuit-breaker.ts";
+import { historicalFilters, historicalMarkets } from "./history.service.ts";
 
 export function marketRoutes(origin: string, config: AuthConfig, injected?: MarketDataProvider, redis?: RedisRuntime, breakers?: RedisCircuitBreakers) {
-  const router = browserRouter(origin, [], ["/", "/summary"], [], true);
+  const router = browserRouter(origin, [], ["/", "/summary", "/history/trends", "/history/comparisons", "/history/regions", "/history/seasonal"], [], true);
   const provider = injected ?? (config.dataGovApiKey ? new DataGovMandiProvider(config.dataGovApiKey) : undefined);
   router.use(requireAuth(config), requireCompletedOnboarding, requirePermission(permissions.manageFarms));
   router.use(async (req, _res, next) => {
@@ -22,6 +23,9 @@ export function marketRoutes(origin: string, config: AuthConfig, injected?: Mark
     if (Object.keys(req.query).length) throw new AppError("VALIDATION_FAILED");
     res.json(await farmerMarketSummary(req.identity!.id, provider, { cache: redis?.cache, scheduler: redis?.scheduler, breakers }));
   });
+  for (const view of ["trends", "comparisons", "regions", "seasonal"] as const) {
+    router.get(`/history/${view}`, async (req, res) => res.json(await historicalMarkets(view, historicalFilters(req.query))));
+  }
   router.get("/", async (req, res) => res.json(await readMarketPrices(req.identity!.id, marketFilters(req.query), provider, { cache: redis?.cache, scheduler: redis?.scheduler, breakers })));
   return router;
 }
