@@ -1,5 +1,11 @@
 # Architecture
 
+## What-if simulation foundation — Step 14.3
+
+`twins/simulation.validation.ts`, `simulation.engine.ts` and `simulation.service.ts` separate strict bounded hypotheses, deterministic interval arithmetic and protected transactional scenario persistence. A selected owned snapshot supplies dated crop/stage/soil/irrigation context and eligible forecasts; missing values/coefficient assumptions remain unknown. No inferred agronomic coefficients, water-to-yield model, recommendations or record mutations are introduced. Production rejects enablement at startup and independently disables execution in the service. Non-production execution defaults off. Existing Twin RBAC/consent/CSRF, MongoDB quotas, source snapshots and background synchronization remain authoritative.
+
+TwinScenario adds owner+request uniqueness, bounded private history/TTL and transactional creation/deletion audit. Source expiry and current Twin consent/account/farm eligibility gate history; consent change/revocation deletes scenarios. No external call, LLM, simulation queue, frontend page or dependency was added. See [equations, APIs, consent and release limitations](TWIN_SIMULATIONS.md).
+
 ## Crop lifecycle and farm conditions — Step 14.2
 
 `twins/conditions.ts` is a deterministic bilingual record-review model with evidence references, explicit unknown/stale states, seasonal timelines, farmer-reported stage history, soil/irrigation records, partial provider weather samples and source change summaries. No crop stage is inferred from age and no forecast is counted as observed exposure. `TwinGrowthObservation` is an owned immutable source linked to existing cycles/parcels; rules and record relationships are validated transactionally. Live eligible crop-health codes are revalidated/rendered on demand, require explicit twin-data-2 consent and are never copied into snapshots. Existing reference-only twin-data-1 grants retain their scope.

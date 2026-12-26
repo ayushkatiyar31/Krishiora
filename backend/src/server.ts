@@ -29,11 +29,12 @@ import { readTtsConfig } from "./config/tts.ts";
 import { selectTtsProvider } from "./modules/tts/provider.ts";
 import { createTwinService } from "./modules/twins/service.ts";
 import { createTwinOutbox } from "./modules/twins/outbox.ts";
+import { readSimulationConfig } from "./config/simulation.ts";
 
 async function start() {
   let config;
   try {
-    config = { ...readConfig(process.env), auth: readAuthConfig(process.env), adminAuth: readAdminAuthConfig(process.env), redis: readRedisConfig(process.env), saathi: readSaathiConfig(process.env), rag: readRagConfig(process.env), cropHealth: readCropHealthConfig(process.env), speech: readSpeechConfig(process.env), tts: readTtsConfig(process.env) };
+    config = { ...readConfig(process.env), auth: readAuthConfig(process.env), adminAuth: readAdminAuthConfig(process.env), redis: readRedisConfig(process.env), saathi: readSaathiConfig(process.env), rag: readRagConfig(process.env), cropHealth: readCropHealthConfig(process.env), speech: readSpeechConfig(process.env), tts: readTtsConfig(process.env), simulation: readSimulationConfig(process.env) };
   } catch (error) {
     console.error(
       error instanceof Error ? error.message : "Invalid server configuration",
@@ -64,6 +65,7 @@ async function start() {
       { config: config.cropHealth, provider: selectVisionProvider(config.cropHealth), assessmentProvider: selectAssessmentProvider(config.cropHealth) },
       { config: config.speech },
       { config: config.tts, provider: selectTtsProvider(config.tts) },
+      config.simulation,
     ),
   );
 

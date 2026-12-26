@@ -7,6 +7,8 @@ Krishiora is a Hindi-first agricultural platform for India. The public homepage 
 
 ## Local setup
 
+Step 14.3 adds opt-in non-production [Krishi Twin what-if APIs](docs/TWIN_SIMULATIONS.md) with explicit hypotheses, interval arithmetic, private consented history and production execution hard-disabled. `TWIN_SIMULATIONS_ENABLED=false` is the default; no reviewed predictive model is enabled by credentials or flags. Run `node --test test/twin-simulations.test.ts` from `backend` with the disposable local test infrastructure. No new dependency, secret or frontend feature is required.
+
 Step 14.2 adds [recorded crop stages, bilingual farm conditions and durable synchronization recovery](docs/TWIN_CONDITIONS.md). Use the existing Twin API, MongoDB replica set and Redis/BullMQ configuration. Recorded visual observations require explicit `twin-data-2` consent; legacy grants remain reference-only. Run `node --test --test-concurrency=1 test/twin-conditions.test.ts test/twins.test.ts` from `backend`. No new dependency, secret or live AI capability is enabled.
 
 Step 14.1 adds the protected [Krishi Twin recorded-data APIs](docs/TWINS_API.md): consented farm snapshots, source freshness/missing-data indicators, history and versioned synchronization. Reuse the existing replica-set MongoDB and private Redis/BullMQ configuration; no new dependency or secret is required. From `backend`, run `node --test test/twins.test.ts` against the disposable local test infrastructure. No digital-twin frontend, boundary inference, simulation or prediction is enabled.

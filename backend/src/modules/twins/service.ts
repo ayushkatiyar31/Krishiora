@@ -12,14 +12,15 @@ import { farmWeather, type WeatherProvider, type WeatherResponse } from "../farm
 import { CropHealthAssessment } from "../crop-health/assessment.model.ts";
 import { createCropHealthService, type CropHealthDependencies } from "../crop-health/service.ts";
 import { createAssessmentService } from "../crop-health/assessment.service.ts";
-import { FarmTwin, TwinSnapshot, TwinEvent, TwinGrowthObservation, TwinSyncIntent, growthStages } from "./model.ts";
+import { FarmTwin, TwinSnapshot, TwinEvent, TwinGrowthObservation, TwinSyncIntent, TwinScenario, growthStages } from "./model.ts";
+import type { SimulationConfig } from "../../config/simulation.ts";
 import { createTwinOutbox, finishIntents, persistIntent, twinSyncIntervalMs } from "./outbox.ts";
 import { consentVersion, conditionConsentVersion, type consent, type stageInput } from "./validation.ts";
 import { fields, id, version } from "../farms/farm.validation.ts";
 import { modelConditions, conditionChanges, weatherSample, type ConditionInput, type HealthObservation, type WeatherSample } from "./conditions.ts";
 import { bounded } from "../rag/bounded.ts";
 
-export type TwinDependencies = { redis?: RedisRuntime; breakers?: RedisCircuitBreakers; weather?: WeatherProvider; cropHealth?: CropHealthDependencies };
+export type TwinDependencies = { redis?: RedisRuntime; breakers?: RedisCircuitBreakers; weather?: WeatherProvider; cropHealth?: CropHealthDependencies; simulation?: SimulationConfig };
 const retentionMs = 30 * 86400000;
 const freshMs = 30 * 60000;
 type Twin = InstanceType<typeof FarmTwin>;
@@ -209,6 +210,7 @@ export function createTwinService(auth: AuthConfig, deps: TwinDependencies = {})
         t.set("assessmentIds", input.assessmentIds); t.lastSyncedAt = null; t.version++;
         await t.save({ session });
         await TwinSnapshot.deleteMany(scope(owner, input.farmId)).session(session);
+        await TwinScenario.deleteMany(scope(owner, input.farmId)).session(session);
         await event(owner, input.farmId, "CONSENT_GRANTED", t.version, session);
         await finishIntents(owner, input.farmId, session);
         await persistIntent(owner, input.farmId, t.version, new Date(), session);
@@ -256,6 +258,7 @@ export function createTwinService(auth: AuthConfig, deps: TwinDependencies = {})
         if (t.state === "REVOKED") return { state: "REVOKED", version: t.version };
         t.state = "REVOKED"; t.weatherConsent = false; t.assessmentIds = []; t.version++; await t.save({ session });
         await TwinSnapshot.deleteMany(scope(owner, farmId)).session(session);
+        await TwinScenario.deleteMany(scope(owner, farmId)).session(session);
         await event(owner, farmId, "CONSENT_REVOKED", t.version, session);
         await finishIntents(owner, farmId, session);
         await TwinGrowthObservation.deleteMany(scope(owner, farmId)).session(session);

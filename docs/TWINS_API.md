@@ -1,4 +1,6 @@
-# Krishi Twin APIs — Steps 14.1–14.2
+# Krishi Twin APIs — Steps 14.1–14.3
+
+Step 14.3 adds protected simulation capabilities, creation, history/read and deletion under the existing Twin router. Execution defaults disabled and is hard-disabled for production; this is explicit hypothetical arithmetic, not a reliable crop prediction or action recommendation. See [TWIN_SIMULATIONS.md](TWIN_SIMULATIONS.md) for complete contracts, consent, input bounds, equations, storage and release restrictions. Existing Twin endpoints and background recovery remain unchanged.
 
 This is a private recorded-data twin, not a simulation, yield forecast or recommendation engine. No new frontend page, polygon editor or external provider is introduced.
 

@@ -8,8 +8,11 @@ import { fields, id, version } from "../farms/farm.validation.ts";
 import { createTwinService, type TwinDependencies } from "./service.ts";
 import { consent, syncInput, page, stageInput, conditionQuery } from "./validation.ts";
 import { AppError } from "../../utils/errors.ts";
+import { createSimulationService } from "./simulation.service.ts";
+import { simulationInput } from "./simulation.validation.ts";
 export function twinRoutes(origin: string, auth: AuthConfig, deps: TwinDependencies = {}) {
   const r = browserRouter(origin, [], [], [], true), service = createTwinService(auth, deps);
+  const simulations = createSimulationService(auth, deps.simulation);
   r.use(requireAuth(auth), requireCompletedOnboarding, requirePermission(permissions.manageTwins));
   r.use(async (req, res, next) => {
     res.set("Cache-Control", "private, no-store");
@@ -18,6 +21,11 @@ export function twinRoutes(origin: string, auth: AuthConfig, deps: TwinDependenc
   });
   r.use(express.json({ limit: "4kb", inflate: false }));
   r.post("/", async (req,res) => { fields(req.query, []); res.status(201).json(await service.create(req.identity!.id, consent(req.body))); });
+  r.get("/simulation-capabilities", (req,res) => { fields(req.query, []); res.json(simulations.capabilities()); });
+  r.post("/:farmId/simulations", async (req,res) => { fields(req.query, []); res.status(201).json(await simulations.create(req.identity!.id, id(req.params.farmId), simulationInput(req.body))); });
+  r.get("/:farmId/simulations", async (req,res) => { res.json(await simulations.list(req.identity!.id, id(req.params.farmId), page(req.query))); });
+  r.get("/:farmId/simulations/:scenarioId", async (req,res) => { fields(req.query, []); res.json(await simulations.read(req.identity!.id, id(req.params.farmId), id(req.params.scenarioId))); });
+  r.post("/:farmId/simulations/:scenarioId/delete", async (req,res) => { fields(req.query, []); fields(req.body, []); await simulations.remove(req.identity!.id, id(req.params.farmId), id(req.params.scenarioId)); res.sendStatus(204); });
   r.get("/:farmId", async (req,res) => { fields(req.query, []); res.json(await service.read(req.identity!.id, id(req.params.farmId))); });
   r.get("/:farmId/consent", async (req,res) => { fields(req.query, []); res.json(await service.status(req.identity!.id, id(req.params.farmId))); });
   r.get("/:farmId/snapshots", async (req,res) => { res.json(await service.read(req.identity!.id, id(req.params.farmId), page(req.query), true)); });
