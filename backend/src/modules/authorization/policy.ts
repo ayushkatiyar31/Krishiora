@@ -5,6 +5,7 @@ import {
 } from "../users/user.types.ts";
 
 export const permissions = {
+  manageTwins: "twins:manage:self",
   useCropHealth: "crop-health:use:self",
   useSaathi: "saathi:use:self",
   manageFarms: "farms:manage:self",
@@ -70,6 +71,7 @@ export function effectivePermissions(
         permissions.readFarmer,
         permissions.updateFarmer,
         permissions.manageFarms,
+        permissions.manageTwins,
         permissions.discoverVerifiedShops,
         permissions.useSaathi,
         permissions.useCropHealth,

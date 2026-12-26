@@ -1,0 +1,38 @@
+import express from "express";
+import type { AuthConfig } from "../../config/auth.ts";
+import { browserRouter, requireAuth } from "../auth/auth.routes.ts";
+import { requireCompletedOnboarding, requirePermission } from "../../middleware/authorization.ts";
+import { permissions } from "../authorization/policy.ts";
+import { limit } from "../auth/security.ts";
+import { fields, id, version } from "../farms/farm.validation.ts";
+import { createTwinService, type TwinDependencies } from "./service.ts";
+import { consent, syncInput, page } from "./validation.ts";
+import { AppError } from "../../utils/errors.ts";
+export function twinRoutes(origin: string, auth: AuthConfig, deps: TwinDependencies = {}) {
+  const r = browserRouter(origin, [], [], [], true), service = createTwinService(auth, deps);
+  r.use(requireAuth(auth), requireCompletedOnboarding, requirePermission(permissions.manageTwins));
+  r.use(async (req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    await limit(auth, req.method === "GET" ? "twin-read" : "twin-write", req.identity!.id, req.method === "GET" ? 120 : 30);
+    next();
+  });
+  r.use(express.json({ limit: "4kb", inflate: false }));
+  r.post("/", async (req,res) => { fields(req.query, []); res.status(201).json(await service.create(req.identity!.id, consent(req.body))); });
+  r.get("/:farmId", async (req,res) => { fields(req.query, []); res.json(await service.read(req.identity!.id, id(req.params.farmId))); });
+  r.get("/:farmId/consent", async (req,res) => { fields(req.query, []); res.json(await service.status(req.identity!.id, id(req.params.farmId))); });
+  r.get("/:farmId/snapshots", async (req,res) => { res.json(await service.read(req.identity!.id, id(req.params.farmId), page(req.query), true)); });
+  r.post("/:farmId/sync", async (req,res) => {
+    fields(req.query, []); const input = syncInput(req.body), farmId = id(req.params.farmId);
+    if (input.background) res.status(202).json(await service.enqueue(req.identity!.id, farmId, input.version));
+    else res.json(await service.synchronize(req.identity!.id, farmId, input.version));
+  });
+  r.post("/:farmId/revoke", async (req,res) => { fields(req.query, []); const b = fields(req.body, ["version"]); res.json(await service.revoke(req.identity!.id, id(req.params.farmId), version(b.version))); });
+  r.post("/:farmId/consent", async (req,res) => {
+    fields(req.query, []); const b = fields(req.body, ["version", "farmId", "consent", "consentVersion", "weatherConsent", "assessmentIds"]);
+    const { version: expected, ...data } = b;
+    const parsed = consent(data);
+    if (parsed.farmId !== id(req.params.farmId)) throw new AppError("VALIDATION_FAILED");
+    res.json(await service.configure(req.identity!.id, parsed, version(expected)));
+  });
+  return r;
+}

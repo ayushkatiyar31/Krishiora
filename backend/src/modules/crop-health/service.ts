@@ -43,7 +43,7 @@ export function createCropHealthService(auth: AuthConfig, deps: CropHealthDepend
   async function readImage(owner: string, id: string) { requireStorage(); const row = await CropHealthImage.findOne(scope(owner, id)).select("+imageCiphertext").maxTimeMS(2000).exec(); if (!row) throw new AppError("CROP_HEALTH_NOT_FOUND"); return Buffer.from(decode<string>(row.imageCiphertext, owner, id, "image"), "base64"); }
   return {
     available, requireStorage,
-    async evidence(owner: string, id: string) { requireStorage(); const row = await CropHealthImage.findOne(scope(owner, id)).select("+detailsCiphertext").maxTimeMS(2000).exec(); if (!row) throw new AppError("CROP_HEALTH_NOT_FOUND"); const data = details(row, owner); await references(owner, data); return { id: row.id as string, cropDetails: data, expiresAt: row.expiresAt }; },
+    async evidence(owner: string, id: string, session: ClientSession | null = null) { requireStorage(); const row = await CropHealthImage.findOne(scope(owner, id)).select("+detailsCiphertext").session(session).maxTimeMS(2000).exec(); if (!row) throw new AppError("CROP_HEALTH_NOT_FOUND"); const data = details(row, owner); await references(owner, data, session); return { id: row.id as string, cropDetails: data, expiresAt: row.expiresAt }; },
     async upload(owner: string, input: ReturnType<typeof upload>, confirm: () => Promise<void>) {
       requireStorage();
       // Keep native decoder admission until it settles, even if the HTTP client disconnects.

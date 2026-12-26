@@ -60,8 +60,8 @@ export class RedisJsonCache {
   async ping() { return (await this.redis.ping()) === "PONG"; }
 }
 
-export type JobName = "market.refresh" | "alerts.refresh";
-export type JobPayloads = { "market.refresh": { query: Record<string, string | undefined> }; "alerts.refresh": { ownerId: string } };
+export type JobName = "market.refresh" | "alerts.refresh" | "twin.sync";
+export type JobPayloads = { "market.refresh": { query: Record<string, string | undefined> }; "alerts.refresh": { ownerId: string }; "twin.sync": { ownerId: string; farmId: string; version: number } };
 export type JobScheduler = { schedule<N extends JobName>(name: N, payload: JobPayloads[N], dedupeKey: string, delayMs?: number): Promise<void> };
 export const JOB_QUEUE = "krishiora-background";
 const defaultJobOptions: JobsOptions = { attempts: 4, backoff: { type: "exponential", delay: 1000 }, removeOnComplete: { age: 3600, count: 1000 }, removeOnFail: { age: 86400, count: 5000 } };
@@ -100,7 +100,7 @@ export function createRedisRuntime(config: RedisConfig) {
       },
     } satisfies JobScheduler,
     initialize,
-    async startWorker(processors: { [N in JobName]: (payload: JobPayloads[N]) => Promise<void> }) {
+    async startWorker(processors: { [N in Exclude<JobName, "twin.sync">]: (payload: JobPayloads[N]) => Promise<void> } & { "twin.sync"?: (payload: JobPayloads["twin.sync"]) => Promise<void> }) {
       if (!queue) await initialize();
       worker ??= new Worker(JOB_QUEUE, async (job) => {
         const handler = processors[job.name as JobName] as (payload: unknown) => Promise<void> | undefined;

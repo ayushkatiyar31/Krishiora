@@ -12,6 +12,7 @@ export type Identity = {
   roles: ("FARMER" | "RETAILER")[];
   permissions: (
     | "farms:manage:self"
+    | "twins:manage:self"
     | "account:read:self"
     | "sessions:revoke:self"
     | "onboarding:select-role:self"

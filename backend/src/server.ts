@@ -27,6 +27,7 @@ import { selectAssessmentProvider } from "./modules/crop-health/assessment.provi
 import { readSpeechConfig } from "./config/speech.ts";
 import { readTtsConfig } from "./config/tts.ts";
 import { selectTtsProvider } from "./modules/tts/provider.ts";
+import { createTwinService } from "./modules/twins/service.ts";
 
 async function start() {
   let config;
@@ -92,6 +93,9 @@ async function start() {
     await connectDatabase(mongoUri);
     await requireDatabase();
     await redis.startWorker({
+      "twin.sync": async (payload) => {
+        await createTwinService(config.auth, { redis, breakers, weather: weatherProvider, cropHealth: { config: config.cropHealth } }).process(payload);
+      },
       "market.refresh": async ({ query }) => {
         if (!marketProvider) throw new Error("MARKET_PROVIDER_UNAVAILABLE");
         await refreshMarketPrices(marketProvider, query, redis.cache, breakers);

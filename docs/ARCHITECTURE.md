@@ -1,5 +1,11 @@
 # Architecture
 
+## Krishi Twin recorded-data foundation — Step 14.1
+
+`modules/twins` separates strict consent/query validation, MongoDB head/snapshot/audit models, source collection/synchronization and thin protected routes. ACTIVE onboarded FARMER accounts alone receive twins:manage:self. Replica-set transactions reuse farmer eligibility serialization, snapshot reads, parent fencing and optimistic head versions; snapshots and audit events commit together. Latest/history access remains live-authorized with explicit measurement/source freshness, missing fields, unresolved regional units and absent surveyed boundaries. No predictions, recommendations or frontend feature is added.
+
+Weather uses the existing provider/shared cache/breakers only with independent stored consent. Selected crop-health references reuse encrypted image association checks without copying images/results, and source deletion/expiry is checked even for historical reads. Redis stores no private twin snapshot. BullMQ twin.sync provides version-keyed deduplication, existing bounded retries/concurrency/shutdown and a 30-minute successor update after successful sync. Revocation fences pending work and deletes snapshots; configure/regrant requires a current version. Snapshot retention is 30 days, with live expiry checks and additive startup indexes. The post-commit enqueue gap is explicit; staleness and an explicit sync provide recovery. See [contracts, privacy, retention and limitations](TWINS_API.md).
+
 ## Voice evaluation — Step 13.5
 
 `backend/test/voice-evaluation` adds a versioned synthetic corpus, denominator-aware WER/latency helpers, real authenticated API/disposable-MongoDB runner and report CLI. It verifies transcript correction/confirmation, policy-only response playback, malicious inputs, ownership/consent/quotas and physical TTL removal with a monitor setting confined to disposable infrastructure. No runtime endpoint, provider, permission or dependency is added. The existing real OTP-authenticated browser journey exports minimal completion evidence and waits for actual PCM capture instead of fixed-delay timing. Real ASR/pronunciation/acoustic warning metrics remain null without independently reviewed real speech. See VOICE_EVALUATION.md and VOICE_EVALUATION_RESULTS.md.
