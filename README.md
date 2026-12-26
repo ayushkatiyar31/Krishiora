@@ -7,6 +7,8 @@ Krishiora is a Hindi-first agricultural platform for India. The public homepage 
 
 ## Local setup
 
+Step 14.5 adds [repeatable Twin software evaluation](docs/TWIN_EVALUATION.md). Run `npm run eval:twin --prefix backend` with disposable local MongoDB/Redis; it accepts no live/database arguments and exports private ignored reports. Run `npm run test:twin --prefix frontend` after a production frontend build for the separate authenticated bilingual dashboard evaluation. [Actual results](docs/TWIN_EVALUATION_RESULTS.md) distinguish fixture/calculation correctness from unmeasured agricultural accuracy. Production unvalidated simulations remain disabled.
+
 Step 14.4 adds the bilingual [Krishi Twin dashboard](docs/TWIN_INTERFACE.md) at `/hi/farmer/twin` and `/en/farmer/twin`, with explicit permissions, snapshots, condition/source views and private what-if scenarios. Simulation controls remain visible when execution is disabled; no production predictive gate is enabled. After a production frontend build, run `npm run test:twin --prefix frontend` for the real OTP-authenticated disposable-MongoDB browser journey and screenshots.
 
 Step 14.3 adds opt-in non-production [Krishi Twin what-if APIs](docs/TWIN_SIMULATIONS.md) with explicit hypotheses, interval arithmetic, private consented history and production execution hard-disabled. `TWIN_SIMULATIONS_ENABLED=false` is the default; no reviewed predictive model is enabled by credentials or flags. Run `node --test test/twin-simulations.test.ts` from `backend` with the disposable local test infrastructure. No new dependency, secret or frontend feature is required.

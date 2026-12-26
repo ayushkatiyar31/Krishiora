@@ -1,5 +1,9 @@
 # Architecture
 
+## Twin evaluation and integration verification — Step 14.5
+
+`backend/test/twin-evaluation` provides a versioned controlled condition/simulation dataset, deterministic safe-result gates, arithmetic-corner checks, explicit null field-accuracy metrics and an opt-in CLI that executes the existing isolated Twin lifecycle/outbox/simulation suites. CLI arguments fail closed; subprocess exit/summary/skips are checked and reports are ignored artifacts, not public APIs. The authenticated dashboard harness now verifies real historical condition rendering, source chart values and rejected intervals before submission, with bilingual responsive/accessibility evidence. No runtime model, permission, provider, dependency or production predictive gate changes. See TWIN_EVALUATION.md and TWIN_EVALUATION_RESULTS.md for protocol, actual evidence and expert-release requirements.
+
 ## Krishi Twin farmer interface — Step 14.4
 
 `features/twin` separates the account/farm-scoped workspace, source-record views/charts, hypothetical-scenario controls/history, minimal view types/guards and reusable discovery invitation. Localized private App Router pages reuse the existing session store and dashboard layout. `authApi.twin` uses the protected twins API prefix; session-coordinated reads may restore a current authorized session, while consent/sync/scenario writes are not automatically replayed. All backend source, consent, version, expiry, RBAC and production-simulation gates remain authoritative.

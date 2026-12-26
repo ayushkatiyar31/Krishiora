@@ -47,6 +47,7 @@ test("real authenticated bilingual Twin: consent, snapshots, conditions, scenari
   await activate(context, "+919876543210"); const owner = await call(context, "/auth/me");
   const farm = await call(context, "/farms", "POST", { requestId: randomUUID(), name: "PRIVATE TWIN FARM", state: "Haryana", district: "Hisar", village: "Hisar", ownershipType: "OWNED", latitude: 29.1, longitude: 77.4 }, 201);
   const parcel = await LandParcel.create({ farmId: farm.id, name: "PRIVATE TWIN PARCEL", area: 1, unit: "HECTARE" });
+  await LandParcel.create({ farmId: farm.id, name: "PRIVATE SECOND PARCEL", area: 2, unit: "HECTARE" });
   await ParcelRecord.create({ parcelId: parcel._id, kind: "soil", source: "LAB", testDate: "2026-12-01", ph: 6.5 });
   const crop = await CropCycle.create({ owner: owner.id, farmId: farm.id, parcelId: parcel._id, requestId: randomUUID(), crop: "wheat", season: "RABI", area: 1, unit: "HECTARE", status: "GROWING", sowingDate: "2026-11-01", expectedHarvest: "2027-03-01" });
   await FarmActivity.create({ owner: owner.id, farmId: farm.id, parcelId: parcel._id, requestId: randomUUID(), activityType: "irrigation", status: "COMPLETED", scheduledDate: "2026-12-20", completedDate: "2026-12-20" });
@@ -55,7 +56,7 @@ test("real authenticated bilingual Twin: consent, snapshots, conditions, scenari
   const assessment = new CropHealthAssessment({ owner: owner.id, requestId: randomUUID(), fingerprint: secret(), imageIds: [image.id], language: "en", consentVersion: "crop-health-privacy-1", consentAt: new Date(), state: "COMPLETED", expiresAt: new Date(Date.now() + 3600000) });
   const findings = renderFindings({ language: "en", findingState: "SUSPICIOUS", images: [{ imageIndex: 0, language: "en", imageQuality: "ASSESSABLE", visibleSymptoms: ["YELLOWING"], limitations: ["SIMILAR_APPEARANCE"] }], possibleCauses: [], followUpCodes: ["EXPERT_REVIEW"] }, { status: "NOT_REQUESTED", snapshot: null }, null);
   assessment.resultCiphertext = encrypt(JSON.stringify(findings), cropHealth.config.storageKey, `crop-health-assessment:${owner.id}:${assessment.id}`); await assessment.save();
-  await mkdir("../.local-checks/step144", { recursive: true }); const page = await context.newPage(), errors = []; page.on("pageerror", e => errors.push(e.message));
+  await mkdir("../.local-checks/step145", { recursive: true }); const page = await context.newPage(), errors = []; page.on("pageerror", e => errors.push(e.message));
   for (const [locale, m] of [["en", en], ["hi", hi]]) {
     await page.goto(`${origin}/${locale}`); await expect(page.getByRole("link", { name: m.open, exact: true })).toHaveAttribute("href", `/${locale}/farmer/twin`);
     await page.goto(`${origin}/${locale}/farmer/dashboard`); await expect(page.getByRole("link", { name: m.open, exact: true })).toBeVisible();
@@ -70,18 +71,42 @@ test("real authenticated bilingual Twin: consent, snapshots, conditions, scenari
     let head = await call(context, `/twins/${farm.id}/consent`);
     await call(context, `/twins/${farm.id}/crops/${crop.id}/stages`, "POST", { version: head.version, requestId: randomUUID(), stage: "VEGETATIVE", observedOn: "2026-12-20" }, 201);
     await page.getByRole("button", { name: m.sync, exact: true }).click(); await expect(page.getByText(m.code.VEGETATIVE, { exact: false }).first()).toBeVisible();
+    const snapshots = await call(context, `/twins/${farm.id}/snapshots?page=1`);
+    assert.ok(snapshots.items.length >= 2);
+    const stageHistory = page.locator(`ol[aria-label="${m.stage}"]`);
+    await expect(stageHistory.locator("li")).toHaveCount(1);
+    await page.getByRole("combobox", { name: m.snapshot, exact: true }).selectOption(String(snapshots.items.at(-1).version));
+    await expect(page.getByText(`${m.stage}: ${m.unknown} · ${m.farmerReported}`, { exact: true })).toBeVisible();
+    await expect(stageHistory.locator("li")).toHaveCount(0);
+    await page.getByRole("combobox", { name: m.snapshot, exact: true }).selectOption(String(snapshots.items[0].version));
+    await expect(stageHistory.locator("li")).toHaveCount(1);
+    const timeline = page.getByRole("heading", { name: m.crops, exact: true }).locator("..");
+    const formattedDate = value => new Intl.DateTimeFormat(locale === "hi" ? "hi-IN" : "en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(value));
+    await expect(timeline.getByText(formattedDate("2026-11-01"), { exact: true })).toBeVisible();
+    await expect(timeline.getByText(formattedDate("2027-03-01"), { exact: true })).toBeVisible();
+    await expect(page.locator("figure").filter({ hasText: m.areaChart })).toContainText("PRIVATE TWIN PARCEL");
+    await expect(page.locator("figure").filter({ hasText: m.ph })).toContainText("6.5");
+    const bars = page.locator("figure").filter({ hasText: m.areaChart }).locator('[aria-hidden="true"] > div');
+    await expect(bars).toHaveCount(2);
+    const proportions = await bars.evaluateAll(elements => elements.map(e => e.getBoundingClientRect().width / e.parentElement.getBoundingClientRect().width).sort());
+    assert.ok(Math.abs(proportions[0] - 0.5) < 0.01); assert.ok(Math.abs(proportions[1] - 1) < 0.01);
+    const phProportion = await page.locator("figure").filter({ hasText: m.ph }).locator('[aria-hidden="true"] > div').evaluate(e => e.getBoundingClientRect().width / e.parentElement.getBoundingClientRect().width);
+    assert.ok(Math.abs(phProportion - 6.5 / 14) < 0.01);
     await expect(page.getByText(m.noBoundary, { exact: true })).toBeVisible(); await expect(page.getByText(m.noVolume, { exact: true })).toBeVisible();
     await page.getByRole("combobox", { name: m.parcel, exact: true }).last().selectOption(parcel.id);
     await page.getByRole("group", { name: m.rainChange, exact: true }).getByLabel(m.min, { exact: true }).fill("-10"); await page.getByRole("group", { name: m.rainChange, exact: true }).getByLabel(m.max, { exact: true }).fill("10");
     await page.getByRole("group", { name: m.tempChange, exact: true }).getByLabel(m.max, { exact: true }).fill("2");
     await page.getByRole("group", { name: m.irrigationDepth, exact: true }).getByLabel(m.min, { exact: true }).fill("1"); await page.getByRole("group", { name: m.irrigationDepth, exact: true }).getByLabel(m.max, { exact: true }).fill("3");
     await page.getByRole("group", { name: m.yieldBase, exact: true }).getByLabel(m.min, { exact: true }).fill("100"); await page.getByRole("group", { name: m.yieldBase, exact: true }).getByLabel(m.max, { exact: true }).fill("120");
-    await page.getByRole("group", { name: m.yieldMultiplier, exact: true }).getByLabel(m.min, { exact: true }).fill("0.8"); await page.getByRole("group", { name: m.yieldMultiplier, exact: true }).getByLabel(m.max, { exact: true }).fill("1.2");
+    await page.getByRole("group", { name: m.yieldMultiplier, exact: true }).getByLabel(m.min, { exact: true }).fill("1.3"); await page.getByRole("group", { name: m.yieldMultiplier, exact: true }).getByLabel(m.max, { exact: true }).fill("1.2");
+    await page.getByLabel(m.scenarioConsent, { exact: true }).check(); await page.getByRole("button", { name: m.run, exact: true }).click(); await expect(page.getByText(m.invalid, { exact: true })).toBeVisible();
+    assert.equal((await call(context, `/twins/${farm.id}/simulations`)).items.length, 0);
+    await page.getByRole("group", { name: m.yieldMultiplier, exact: true }).getByLabel(m.min, { exact: true }).fill("0.8");
     await page.getByLabel(m.scenarioConsent, { exact: true }).check(); await page.getByRole("button", { name: m.run, exact: true }).click(); await expect(page.getByRole("heading", { name: m.simulated, exact: true })).toBeVisible(); await expect(page.getByLabel(m.scenarioConsent, { exact: true })).not.toBeChecked();
     const history = await call(context, `/twins/${farm.id}/simulations`); assert.equal(history.items.length, 1);
     await expect(page.getByText(`${m.yieldResult}: 80 – 144 kg`, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: m.view, exact: true }).click(); await expect(page.getByText(m.historical, { exact: true })).toBeVisible();
-    for (const width of [320, 768, 1440]) { await page.setViewportSize({ width, height: 1000 }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); const active = page.locator('nav a[aria-current="page"]'); await expect(active).toHaveText(m.title); await active.focus(); assert.deepEqual((await new AxeBuilder({ page }).analyze()).violations.map(v => v.id), []); await page.screenshot({ path: `../.local-checks/step144/twin-${locale}-${width}.png`, fullPage: true }); }
+    for (const width of [320, 768, 1440]) { await page.setViewportSize({ width, height: 1000 }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); const active = page.locator('nav a[aria-current="page"]'); await expect(active).toHaveText(m.title); await active.focus(); assert.deepEqual((await new AxeBuilder({ page }).analyze()).violations.map(v => v.id), []); await page.screenshot({ path: `../.local-checks/step145/twin-${locale}-${width}.png`, fullPage: true }); }
     const stored = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage })); assert.equal(stored.includes("PRIVATE TWIN"), false); assert.equal(stored.includes(history.items[0].id), false);
     await page.getByRole("button", { name: m.delete, exact: true }).click(); await page.getByRole("alertdialog").getByRole("button", { name: m.delete, exact: true }).click(); await expect(page.getByRole("button", { name: m.view, exact: true })).toHaveCount(0);
     enabled = false; await page.reload(); await page.getByLabel(m.farm, { exact: true }).selectOption(farm.id); await expect(page.getByText(m.disabled, { exact: true })).toBeVisible(); await expect(page.getByRole("button", { name: m.run, exact: true })).toBeDisabled(); enabled = true;
@@ -92,5 +117,5 @@ test("real authenticated bilingual Twin: consent, snapshots, conditions, scenari
   const anonymous = await browser.newContext(); t.after(() => anonymous.close()); await call(anonymous, `/twins/${farm.id}`, "GET", undefined, 401);
   const foreign = await browser.newContext(); t.after(() => foreign.close()); await activate(foreign, "+919876543211"); await call(foreign, `/twins/${farm.id}/consent`, "GET", undefined, 404);
   const outsider = await foreign.newPage(); await outsider.goto(`${origin}/en/farmer/twin`); await expect(outsider.getByText(en.empty, { exact: true })).toBeVisible();
-  assert.deepEqual(errors, []); await writeFile("../.local-checks/step144/browser-report.json", JSON.stringify({ passed: true, locales: ["hi", "en"], widths: [320, 768, 1440], browserErrors: 0, axeViolations: 0, infrastructure: "disposable authenticated local APIs", liveProviders: false }));
+  assert.deepEqual(errors, []); await writeFile("../.local-checks/step145/browser-report.json", JSON.stringify({ version: "twin-browser-evaluation-1", generatedAt: new Date().toISOString(), passed: true, locales: ["hi", "en"], widths: [320, 768, 1440], browserErrors: 0, axeViolations: 0, actualHistoricalTimelineSelection: true, recordedChartValuesChecked: true, chartScalesChecked: true, invalidIntervalsNotSubmitted: true, infrastructure: "disposable authenticated local APIs", liveProviders: false, agronomicAccuracy: null }));
 });
