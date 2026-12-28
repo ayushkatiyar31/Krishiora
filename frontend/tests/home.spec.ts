@@ -4,6 +4,8 @@ import hi from "../messages/home/hi.json";
 import en from "../messages/home/en.json";
 import twinHi from "../messages/twin/hi.json";
 import twinEn from "../messages/twin/en.json";
+import demandHi from "../messages/demand/hi.json";
+import demandEn from "../messages/demand/en.json";
 
 test("selected public route and hovered route have distinct states", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 850 });
@@ -123,6 +125,14 @@ for (const [locale, content] of [
       .click();
     await expect(entries).toHaveCount(9);
     for (const [key, [title, description]] of Object.entries(content.modules)) {
+      if (key === "demand") {
+        const copy = locale === "hi" ? demandHi : demandEn;
+        const demand = entries.filter({ hasText: copy.title });
+        await expect(demand.getByRole("link", { name: copy.open, exact: true })).toHaveAttribute("href", `/${locale}/farmer/demand`);
+        await expect(demand.getByText(copy.intro, { exact: true })).toBeVisible();
+        await expect(demand.getByText(content.upcoming, { exact: true })).toHaveCount(0);
+        continue;
+      }
       if (key === "twin") {
         const copy = locale === "hi" ? twinHi : twinEn;
         const twin = entries.filter({ hasText: copy.title });
@@ -285,7 +295,7 @@ for (const [locale, copy] of [
             ...copy.principleList.flat(),
             ...copy.questions.flat(),
           ],
-          services: [copy.status, ...Object.entries(copy.modules).filter(([key]) => key !== "saathi" && key !== "twin").flatMap(([, value]) => value), ...Object.values(copy.saathiDiscovery), ...(locale === "hi" ? [twinHi.invitation, twinHi.availability, twinHi.open] : [twinEn.invitation, twinEn.availability, twinEn.open])],
+          services: [copy.status, ...Object.entries(copy.modules).filter(([key]) => key !== "saathi" && key !== "twin" && key !== "demand").flatMap(([, value]) => value), ...Object.values(copy.saathiDiscovery), ...(locale === "hi" ? [demandHi.title, demandHi.intro, demandHi.open] : [demandEn.title, demandEn.intro, demandEn.open]), ...(locale === "hi" ? [twinHi.invitation, twinHi.availability, twinHi.open] : [twinEn.invitation, twinEn.availability, twinEn.open])],
         }[path];
         const main = await page.locator("main").textContent();
         for (const text of details) expect(main).toContain(text);

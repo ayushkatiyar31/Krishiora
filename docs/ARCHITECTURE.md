@@ -1,5 +1,9 @@
 # Architecture
 
+## Krishi Demand interface — Step 15.4
+
+Localized private App Router pages compose features/demand's memory-only workspace, reusable date-spaced chart/data-table renderer, typed response views and shared discovery invitation. Existing session-coordinated market/farm reads preserve server auth and planning consent. services/market-contract.ts validates endpoint-specific list/capability/experimental/planning shapes without relaxing historical contracts. Request sequence fencing and identity/locale remounts prevent stale private-result display. No new backend API, provider, permission or production activation is added. See DEMAND_INTERFACE.md.
+
 ## Experimental price baselines — Step 15.3
 
 markets/forecast.engine.ts provides fixed statistical baselines, chronological availability-fenced rolling-origin error metrics and explicitly uncalibrated residual ranges. forecast.service.ts separates strict selected-series queries, disabled capabilities and request-consented owner-scoped farm comparisons. config/market-forecast.ts rejects production enablement and is validated through existing auth configuration. Existing market analytics/ingestion supplies context; no causal arrival/soil coefficients, price guarantees, private shared cache or record mutations are introduced. See MARKET_FORECASTING.md for source-vintage and validation limitations.

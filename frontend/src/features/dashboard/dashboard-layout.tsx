@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Leaf, LogOut, MessagesSquare, Sprout } from "lucide-react";
+import { Leaf, LogOut, MessagesSquare, Sprout, ChartNoAxesCombined } from "lucide-react";
 import { DashboardFrame, type FrameProps } from "./dashboard-frame";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ export function DashboardLayout({
   locale,
   language,
   navigationLabel,
-  links,
+  links: originalLinks,
   children,
 }: Pick<FrameProps, "locale" | "links" | "children"> & {
   language: string;
@@ -21,6 +21,8 @@ export function DashboardLayout({
 }) {
   const t = useTranslations("auth");
   const { store, state } = useSession();
+  const demandPath = `/${locale}/farmer/demand`;
+  const links = state.user && hasPermission(state.user, "farms:manage:self") && !originalLinks.some(l => l.href === demandPath) ? [...originalLinks, { href: demandPath, label: messages[locale].demand.title, icon: ChartNoAxesCombined }] : originalLinks;
   const saathiPath = `/${locale}/farmer/saathi`;
   const showSaathi = state.user && hasAnyRole(state.user, ["FARMER"]) && hasPermission(state.user, "saathi:use:self");
   // Keep the existing five-slot mobile dashboard navigation. Services remain a real page section.

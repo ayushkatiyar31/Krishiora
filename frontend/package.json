@@ -8,7 +8,7 @@
     "check:translations": "node --test scripts/translations.test.mjs",
     "test:auth": "node --test scripts/auth.test.mjs",
     "test:retailer-management": "node --test scripts/retailer-management-isolation.test.mjs",
-    "test": "npm run check:translations && node --test scripts/voice-unit.test.mjs && playwright test",
+    "test": "npm run check:translations && node --test scripts/voice-unit.test.mjs scripts/market-contract.test.mjs && playwright test",
     "typecheck": "next typegen && tsc --noEmit",
     "build": "next build",
     "start": "next start",
@@ -16,6 +16,7 @@
     "test:crop-health": "node --test scripts/crop-health.integration.test.mjs",
     "test:saathi": "node --test scripts/saathi.integration.test.mjs",
     "test:voice": "node --test scripts/voice.integration.test.mjs",
+    "test:demand": "node --test scripts/demand.integration.test.mjs",
     "test:twin": "node --test scripts/twin.integration.test.mjs",
     "test:saathi:visibility": "node --test scripts/saathi-visibility.integration.test.mjs",
     "test:maps-live": "node scripts/maps-connectivity.mjs"

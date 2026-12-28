@@ -1,3 +1,4 @@
+import { DemandInvitation } from "@/features/demand/invitation";
 import Link from "next/link";
 import {
   Leaf,
@@ -104,6 +105,7 @@ export function Homepage({
       <section aria-label={t.saathiDiscovery.title}><PageContainer><SaathiInvitation locale={locale} copy={t.saathiDiscovery} /></PageContainer></section>
       <PageContainer><CropHealthInvitation locale={locale} /></PageContainer>
       <PageContainer><TwinInvitation locale={locale} /></PageContainer>
+      <PageContainer><DemandInvitation locale={locale} /></PageContainer>
       <section>
         <PageContainer>
           <div className="flex flex-wrap items-center justify-between gap-3">

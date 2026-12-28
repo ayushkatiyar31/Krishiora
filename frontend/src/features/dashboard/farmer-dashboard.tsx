@@ -1,4 +1,6 @@
 "use client";
+import { DemandInvitation } from "@/features/demand/invitation";
+
 import { useProfile } from "./use-profile";
 import { FarmSummary } from "@/features/farms/summary";
 import { WeatherSummary } from "@/features/farms/weather";
@@ -123,6 +125,7 @@ function Dashboard({
           {hasPermission(user, "saathi:use:self") && <SaathiDiscoveryCard locale={locale} />}
           {hasPermission(user, "crop-health:use:self") && <CropHealthInvitation locale={locale} />}
           {hasPermission(user, "twins:manage:self") && <TwinInvitation locale={locale} />}
+          {hasPermission(user, "farms:manage:self") && <DemandInvitation locale={locale} />}
           <FarmSummary locale={locale} />
           <WeatherSummary locale={locale} />
           <MandiSummary locale={locale} />

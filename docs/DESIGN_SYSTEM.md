@@ -1,5 +1,7 @@
 # Krishiora design system
 
+Step 15.4 Demand reuses the shared dashboard shell, controls, skeletons/error/empty states, panel tokens and mobile navigation. Historical bars preserve date gaps; forecasts use separate dotted estimates/dashed uncalibrated ranges with visible safety notices. Date/value extents and native data-table disclosures provide numeric equivalents without expanding every historical row by default. Monthly/regional/backtest tables use captions and headers with local horizontal scrolling. Disabled experimental controls remain visible with localized explanations. No new colours, chart/animation dependencies or imagery were introduced. See DEMAND_INTERFACE.md.
+
 Run `npm run dev --prefix frontend` from the repository root. Open [the component preview](http://localhost:3000/design-system) for 14 sections of local examples. Production requests return 404. The public homepage uses a language link independent of the preview controls. The examples use local component state and send no data to the API.
 
 Reuse frontend/src/components before creating page-specific controls. Add a shared variant when the same requirement appears across screens. Keep business rules and feature-specific compositions in features.

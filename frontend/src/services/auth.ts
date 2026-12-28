@@ -1,3 +1,4 @@
+import { validMarketResponse } from "./market-contract";
 import type { Locale } from "@/i18n/locales";
 
 export type Challenge = {
@@ -117,7 +118,7 @@ export function authApi(origin: string) {
           : path.startsWith("alerts")
             ? response.status !== 200 || !data || typeof data !== "object"
           : path.startsWith("markets")
-            ? response.status !== 200 || !data || typeof data !== "object" || !Array.isArray(data.items)
+            ? response.status !== 200 || !validMarketResponse(path, data)
             : path === "request-otp"
               ? response.status !== 200 ||
                 !/^[-_a-zA-Z0-9]{43}$/.test(data?.challengeId) ||
