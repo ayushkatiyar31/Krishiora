@@ -1,5 +1,9 @@
 # Architecture
 
+## Demand evaluation — Step 15.5
+
+backend/test/demand-evaluation.ts separates versioned controlled observation/forecast gates and safe result/metric reporting; the opt-in eval:demand CLI runs existing actual isolated market/reliability suites and checks their exit/failure/skip summary. Production model/API gates are unchanged. The authenticated Demand harness additionally checks plotted source coordinates and numeric uncertainty bounds. See DEMAND_EVALUATION.md and DEMAND_EVALUATION_RESULTS.md; controlled software scores do not authorize live predictive release.
+
 ## Krishi Demand interface — Step 15.4
 
 Localized private App Router pages compose features/demand's memory-only workspace, reusable date-spaced chart/data-table renderer, typed response views and shared discovery invitation. Existing session-coordinated market/farm reads preserve server auth and planning consent. services/market-contract.ts validates endpoint-specific list/capability/experimental/planning shapes without relaxing historical contracts. Request sequence fencing and identity/locale remounts prevent stale private-result display. No new backend API, provider, permission or production activation is added. See DEMAND_INTERFACE.md.

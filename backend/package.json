@@ -18,6 +18,7 @@
     "eval:saathi": "node test/saathi-evaluation/cli.ts",
     "eval:crop-health": "node test/crop-health-evaluation/cli.ts",
     "eval:voice": "node test/voice-evaluation/cli.ts",
+    "eval:demand": "node test/demand-evaluation-cli.ts",
     "eval:twin": "node test/twin-evaluation/cli.ts"
   },
   "dependencies": {

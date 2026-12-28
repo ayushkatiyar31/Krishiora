@@ -7,6 +7,8 @@ Krishiora is a Hindi-first agricultural platform for India. The public homepage 
 
 ## Local setup
 
+Step 15.5 adds [repeatable Demand evaluation](docs/DEMAND_EVALUATION.md). Run `npm run eval:demand --prefix backend` for controlled gates plus actual disposable MongoDB/Redis/BullMQ integrations, and `npm run test:demand --prefix frontend` after a frontend production build for authenticated bilingual chart/accessibility verification. [Actual results](docs/DEMAND_EVALUATION_RESULTS.md) keep synthetic metric checks separate from unmeasured live market accuracy. Production forecasting remains disabled.
+
 Step 14.5 adds [repeatable Twin software evaluation](docs/TWIN_EVALUATION.md). Run `npm run eval:twin --prefix backend` with disposable local MongoDB/Redis; it accepts no live/database arguments and exports private ignored reports. Run `npm run test:twin --prefix frontend` after a production frontend build for the separate authenticated bilingual dashboard evaluation. [Actual results](docs/TWIN_EVALUATION_RESULTS.md) distinguish fixture/calculation correctness from unmeasured agricultural accuracy. Production unvalidated simulations remain disabled.
 
 Step 14.4 adds the bilingual [Krishi Twin dashboard](docs/TWIN_INTERFACE.md) at `/hi/farmer/twin` and `/en/farmer/twin`, with explicit permissions, snapshots, condition/source views and private what-if scenarios. Simulation controls remain visible when execution is disabled; no production predictive gate is enabled. After a production frontend build, run `npm run test:twin --prefix frontend` for the real OTP-authenticated disposable-MongoDB browser journey and screenshots.
