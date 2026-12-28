@@ -1,5 +1,9 @@
 # Architecture
 
+## Experimental price baselines — Step 15.3
+
+markets/forecast.engine.ts provides fixed statistical baselines, chronological availability-fenced rolling-origin error metrics and explicitly uncalibrated residual ranges. forecast.service.ts separates strict selected-series queries, disabled capabilities and request-consented owner-scoped farm comparisons. config/market-forecast.ts rejects production enablement and is validated through existing auth configuration. Existing market analytics/ingestion supplies context; no causal arrival/soil coefficients, price guarantees, private shared cache or record mutations are introduced. See MARKET_FORECASTING.md for source-vintage and validation limitations.
+
 ## Regional descriptive analytics — Step 15.2
 
 markets/analytics.service.ts separates strict bounded query parsing, a deterministic observation-only calculation engine and capped MongoDB reads with optional shared Redis caching/fallback. The existing hourly BullMQ ingestion/retry path supplies canonical records. Protected market routing reuses current FARMER/session/RBAC/quota boundaries. Source/date/variety/grade/unit comparisons, null insufficient-data states and explicit supply-versus-demand separation prevent fabricated completeness or forecasts. See MARKET_ANALYTICS.md.

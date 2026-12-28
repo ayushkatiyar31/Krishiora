@@ -1,5 +1,7 @@
 # Mandi market reports · Step 8.2
 
+Step 15.3 adds protected GET `/forecast/capabilities`, `/forecast` and `/planning` under `/api/v1/markets`. See [experimental baseline, chronology, consent and production-disable contracts](MARKET_FORECASTING.md). Execution defaults off and cannot be enabled in production. No guaranteed price, demand, yield, profit or crop-suitability recommendation is returned.
+
 Step 15.2 adds protected GET `/api/v1/markets/analytics`: dated series, observed-price changes, sample daily log-return volatility, calendar-month descriptions, matched-date year-over-year comparisons, same-date regional reference differences and reported arrival summaries. See [filters, calculation/coverage contracts and Redis/BullMQ reuse](MARKET_ANALYTICS.md). No demand claim or forecast is produced.
 
 Step 15.1 adds protected GET `/api/v1/markets/history/trends`, `/comparisons`, `/regions` and `/seasonal` (each under the history prefix), internal historical ingestion and a persistent hourly provider schedule. See [historical API contracts and coverage limitations](MARKET_HISTORY.md). Existing daily-price response contracts remain unchanged. Later Redis/BullMQ work supersedes the original in-process-only cache description below.

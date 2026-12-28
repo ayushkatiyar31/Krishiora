@@ -16,6 +16,8 @@ import { ingestHistoricalPrices } from "../src/modules/markets/market.service.ts
 import { analyticsFilters, readMarketAnalytics } from "../src/modules/markets/analytics.service.ts";
 import { createRedisRuntime } from "../src/config/redis.ts";
 import { disposableRedis } from "./redis.ts";
+import { Farm, LandParcel } from "../src/modules/farms/farm.model.ts";
+import { ParcelRecord } from "../src/modules/farms/records.model.ts";
 
 const indiaToday = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 const row = (values: Partial<ProviderPrice> = {}): ProviderPrice => ({ commodity: "Wheat", variety: "Common", state: "Uttar Pradesh", district: "Meerut", mandi: "Sardhana", minimumPrice: 2100, maximumPrice: 2400, modalPrice: 2250, unit: "INR/QUINTAL", reportingDate: indiaToday, source: "data.gov.in (AGMARKNET)", ...values });
@@ -158,6 +160,41 @@ test("mandi API ingests deduplicated official records, filters history and enfor
   assert.equal((await unavailable.json()).code, "MARKET_DATA_UNAVAILABLE");
   const wrongMethod = await fetch(base, { method: "POST", headers: { origin, cookie: farmer.cookie, "content-type": "application/json", "X-Krishiora-CSRF": "1" }, body: "{}" });
   assert.equal(wrongMethod.status, 405);
+  const forecastQuery = '?commodity=Forecast%20fixture&variety=Common&state=Uttar%20Pradesh&district=Meerut&mandi=Sardhana&asOf=2026-11-09';
+  assert.equal((await (await get('/forecast' + forecastQuery)).json()).status, "DISABLED_UNVALIDATED");
+  assert.equal((await get('/forecast/capabilities', "")).status, 401);
+  const enabled = { ...config, marketForecast: { enabled: true, production: false } };
+  const experimentalServer = createApp(origin, isDatabaseReady, enabled, undefined, provider).listen(0, "127.0.0.1");
+  t.after(() => experimentalServer.close());
+  await once(experimentalServer, "listening");
+  const port = experimentalServer.address(); assert.ok(port && typeof port === "object");
+  const experimentalGet = (path: string, cookie = farmer.cookie) => fetch(`http://127.0.0.1:${port.port}/api/v1/markets${path}`, { headers: { origin, cookie } });
+  await MandiPrice.insertMany(Array.from({ length: 40 }, (_, i) => {
+    const date = new Date(Date.parse('2026-10-01') + i * 86400000).toISOString().slice(0, 10);
+    return { _id: `forecast-fixture-${i}`, ...row({ commodity: 'Forecast fixture', grade: 'FAQ', minimumPrice: 100, maximumPrice: 200, modalPrice: 100 + i, reportingDate: date }), ingestedAt: new Date(`${date}T12:00:00Z`) };
+  }));
+  assert.equal((await experimentalGet('/forecast' + forecastQuery, retailer.cookie)).status, 403);
+  const forecast = await (await experimentalGet('/forecast' + forecastQuery)).json();
+  assert.equal(forecast.forecast.points[0].estimate, 139);
+  assert.equal(forecast.forecast.backtest.evaluation[0].mae, 1);
+  assert.equal(forecast.forecast.confidenceLevel, null);
+  const farm = await Farm.create({ userId: farmer.user._id, requestId: randomBytes(16).toString('hex'), name: 'Owned fixture', state: 'Uttar Pradesh', district: 'Meerut', village: 'Fixture', ownershipType: 'OWNED' });
+  const parcel = await LandParcel.create({ farmId: farm._id, name: 'Plot', area: 2, unit: 'BIGHA' });
+  await ParcelRecord.create({ parcelId: parcel._id, kind: 'soil', source: 'LAB', ph: 6.3, testDate: '2026-10-01' });
+  const planningPath = '/planning' + forecastQuery + `&farmId=${farm.id}&consent=market-planning-1&compareCommodity=Missing`;
+  assert.equal((await experimentalGet(planningPath.replace('market-planning-1', 'invalid'))).status, 400);
+  const foreign = await account('+919876543212', 'FARMER');
+  assert.equal((await experimentalGet(planningPath, foreign.cookie)).status, 404);
+  const planningResponse = await experimentalGet(planningPath);
+  assert.equal(planningResponse.headers.get('cache-control'), 'no-store');
+  const planning = await planningResponse.json();
+  assert.equal(planning.farmContext.parcels[0].recordedUnit, 'BIGHA');
+  assert.equal(planning.farmContext.parcels[0].recordedConditions[0].ph, 6.3);
+  assert.equal(planning.farmContext.soilSuitability, null);
+  assert.equal(planning.comparisons[1].forecast.points[0].estimate, null);
+  assert.equal(JSON.stringify(planning).includes(String(farmer.user._id)), false);
+  await Farm.updateOne({ _id: farm._id }, { $set: { status: 'ARCHIVED' } });
+  assert.equal((await experimentalGet(planningPath)).status, 404);
 });
 
 test("historical filters reject unbounded windows, invalid dates and query operators", async () => {
