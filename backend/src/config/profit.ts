@@ -1,0 +1,1 @@
+export function readProfitConfig(env:NodeJS.ProcessEnv){const key=env.PROFIT_STORAGE_KEY?.trim().toLowerCase()||undefined;if(key&&(!/^[a-f\d]{64}$/i.test(key)||new Set(key).size<10||/^(.{1,32})\1+$/i.test(key)||[env.JWT_ACCESS_SECRET,env.OTP_HMAC_SECRET].some(v=>v?.toLowerCase()===key)))throw Error("Use a dedicated random 32-byte hex PROFIT_STORAGE_KEY");return {storageKey:key};}

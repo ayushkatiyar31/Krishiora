@@ -1,5 +1,9 @@
 # Architecture
 
+## Financial management foundation — Step 16.1
+
+modules/profit separates strict fixed-decimal validation, FinancialRecord/FinancialAudit models, transaction/ownership/serialization services and thin protected routes. Read/write APIs reuse normal FARMER sessions, a narrowly scoped profit permission, CSRF, persistent quotas and existing eligibility/parent transaction conventions. Existing bounded image normalization and owner/record-bound AES-GCM encrypt optional private receipts; receipt data stays out of audit snapshots and generic responses. There is no frontend, payment integration, advice or automatic farm/crop mutation. See PROFIT_API.md.
+
 ## Demand evaluation — Step 15.5
 
 backend/test/demand-evaluation.ts separates versioned controlled observation/forecast gates and safe result/metric reporting; the opt-in eval:demand CLI runs existing actual isolated market/reliability suites and checks their exit/failure/skip summary. Production model/API gates are unchanged. The authenticated Demand harness additionally checks plotted source coordinates and numeric uncertainty bounds. See DEMAND_EVALUATION.md and DEMAND_EVALUATION_RESULTS.md; controlled software scores do not authorize live predictive release.

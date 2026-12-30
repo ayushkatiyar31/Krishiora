@@ -15,6 +15,7 @@ export type Identity = {
     | "farms:manage:self"
     | "twins:manage:self"
     | "account:read:self"
+    | "profit:manage:self"
     | "sessions:revoke:self"
     | "onboarding:select-role:self"
     | "farmer-profile:create:self"

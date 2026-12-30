@@ -1,5 +1,9 @@
 # MongoDB and user data · Step 5.1
 
+## Financial records — Step 16.1
+
+FinancialRecord stores owner/farm with optional parcel/crop/cycle relationships, immutable kind/links/request UUID, exact bounded integer paise and quantity thousandths, coded category/date/notes, optional private encrypted receipt, version and soft archival. FinancialAudit stores unique record/version owner-only safe before/after revisions; no receipt bytes or TTL. Unique owner/request UUID and record/version audit indexes plus owner/date/farm indexes are created additively at startup. Existing replica-set transactions fence farmer eligibility, resource ownership, parent archival, versions and audit atomicity. No existing indexes/collections are dropped. See PROFIT_API.md for precision, retention, private receipt/key and deployment limits.
+
 Step 15.1 retains canonical MandiPrice history, adds nullable arrivalsTonnes and an additive reportingDate/state/commodity index. Deterministic source/region/market/commodity/variety/grade/date/unit IDs deduplicate observations; no TTL removes price history. See MARKET_HISTORY.md for ingestion, aggregation and source coverage limitations.
 
 ## Digital farm twins — Step 14.1

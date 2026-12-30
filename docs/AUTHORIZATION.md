@@ -1,5 +1,7 @@
 # Authorization · Step 5.4
 
+Step 16.1 adds profit:manage:self only to current phone-verified ACTIVE/onboarded sole FARMER accounts with regular sessions. Financial APIs additionally predicate every record/audit/receipt query on owner, validate same-farm child/crop/cycle relationships and recheck current eligibility inside write transactions. Retailers, pending/onboarding sessions, suspended, privileged and mixed-role accounts receive no financial access. No business/admin permission is implied. See PROFIT_API.md.
+
 ## Trust boundary
 
 Step 7.1 adds `farms:manage:self` exclusively for phone-verified ACTIVE, onboarded sole FARMER accounts. Farm APIs additionally require a regular session through requireCompletedOnboarding, enforce owner predicates independently and transactionally recheck account eligibility on every write. Existing onboarding sessions require a fresh sign-in even after activation. Retailers, pending users, mixed-role and privileged accounts get no farm grant. See [Farm API](FARMS_API.md).

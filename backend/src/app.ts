@@ -1,3 +1,4 @@
+import { profitRoutes } from "./modules/profit/routes.ts";
 import cors from "cors";
 import { farmRoutes } from "./modules/farms/farm.routes.ts";
 import { onboardingRoutes } from "./modules/onboarding/onboarding.routes.ts";
@@ -90,6 +91,7 @@ export function createApp(
   if (auth) app.use("/api/v1/speech", speechRoutes(origin, auth, speech));
   if (auth) app.use("/api/v1/tts", ttsRoutes(origin, auth, tts, saathi?.config));
   if (auth) app.use("/api/v1/twins", twinRoutes(origin, auth, { redis, breakers, weather: weatherProvider, cropHealth, simulation }));
+  if (auth) app.use("/api/v1/profit", profitRoutes(origin, auth));
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/v1/health", health);
   app.get("/api/v1/ready", readiness(checkReady));

@@ -94,7 +94,7 @@ export function browserRouter(
     const allowed = [
       ...(matches(reads) ? ["GET", "HEAD"] : []),
       ...(matches(posts) ? ["POST"] : []),
-      ...(puts.includes(path) ? ["PUT"] : []),
+        ...(matches(puts) ? ["PUT"] : []),
     ];
     if (allowed.length && !allowed.includes(req.method)) {
       res.set("Allow", allowed.join(", "));

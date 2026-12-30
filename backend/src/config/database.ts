@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { FinancialRecord, FinancialAudit } from "../modules/profit/model.ts";
 import { initActivities } from "../modules/farms/activity.model.ts";
 import { initCrops } from "../modules/farms/crop.model.ts";
 import { ParcelRecord } from "../modules/farms/records.model.ts";
@@ -72,6 +73,8 @@ async function open(uri: string) {
     await ParcelRecord.createIndexes();
     await initCrops();
     await initActivities();
+    await FinancialRecord.createIndexes();
+    await FinancialAudit.createIndexes();
     await MandiPrice.createIndexes();
     await FarmerAlert.createIndexes();
     await SaathiConversation.createIndexes();
