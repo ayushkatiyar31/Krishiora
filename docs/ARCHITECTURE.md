@@ -1,5 +1,9 @@
 # Architecture
 
+## Budget planning — Step 16.3
+
+profit/budget.model.ts, budget.validation.ts, budget.service.ts and budget.routes.ts separate owner-scoped plans, explicit fixed-decimal assumptions, transactionally saved comparisons/history and protected endpoints. Actuals reuse existing recorded profitability arithmetic; historical mandi context never supplies missing assumptions automatically. Existing profit permissions, CSRF, owner rate limits, eligibility/parent fences and version conflicts remain authoritative. No frontend, predictor activation, dependency or new financial transaction write path is introduced. See BUDGET_PLANNING.md.
+
 ## Recorded financial analytics — Step 16.2
 
 profit/analytics.ts separates strict comparison filters, exact BigInt/rational financial calculations and snapshot-isolated owner/active-parent reads. Read-only analytics reuses profit authorization/rate limits; no private receipts/notes or audit mutations enter the calculation. Unknown units, unallocated expenses and zero/missing denominators remain explicit. See PROFIT_ANALYTICS.md.

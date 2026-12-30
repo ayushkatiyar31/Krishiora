@@ -6,6 +6,8 @@ import sharp from "sharp";
 import {decimal,revenueTotal,recordInput,profitQuery} from "../src/modules/profit/validation.ts";
 import {readProfitConfig} from "../src/config/profit.ts";
 import {FinancialRecord,FinancialAudit} from "../src/modules/profit/model.ts";
+import {CropBudget,BudgetEvent} from "../src/modules/profit/budget.model.ts";
+import {MandiPrice} from "../src/modules/markets/market.model.ts";
 import {createApp} from "../src/app.ts";
 import {readAuthConfig} from "../src/config/auth.ts";
 import {connectDatabase,disconnectDatabase,isDatabaseReady} from "../src/config/database.ts";
@@ -67,6 +69,18 @@ test("real financial CRUD, receipts, concurrency, audit rollback and authorizati
  const safe=await(await call(`/records/${created.id}`)).json();assert.equal("receiptCiphertext" in safe,false);assert.equal("owner" in safe,false);assert.equal("fingerprint" in safe,false);
  const history=await(await call(`/records/${created.id}/history`)).json();assert.equal(history.items.length,3);assert.equal(JSON.stringify(history).includes("receiptCiphertext"),false);
  assert.equal((await(await call("/records?kind=REVENUE&pageSize=1")).json()).items.length,1);assert.equal((await(await call("/records?search=Labour")).json()).total,1);assert.equal((await(await call("/records", "GET",undefined,200,foreign.cookie)).json()).total,0);
+ const assumed={expenses:[{category:"SEEDS",amount:"100.00"}],expectedYield:{quantity:"10",unit:"KG"},assumedPrice:{amount:"25.00",unit:"KG"}};
+ const budgetData={requestId:randomUUID(),farmId:farm.id,cropId:"wheat",cropCycleId:cycle.id,season:"RABI",title:"Rabi plan",from:"2026-12-01",to:"2026-12-31",assumptions:assumed};
+ await call('/budgets','POST',budgetData,403,retailer.cookie);await call('/budgets','POST',budgetData,403,farmer.cookie,false);
+ const b=await(await call('/budgets','POST',budgetData,201)).json();const replay=await(await call('/budgets','POST',budgetData,201)).json();assert.equal(b.id,replay.id);assert.equal(await CropBudget.countDocuments({}),1);await call(`/budgets/${b.id}`,'GET',undefined,404,foreign.cookie);
+ await MandiPrice.create({_id:'budget-market-fixture',commodity:'Wheat',variety:'Common',grade:'FAQ',state:'UP',district:'Meerut',mandi:'Fixture',minimumPrice:2000,modalPrice:2400,maximumPrice:2500,unit:'INR/QUINTAL',reportingDate:'2026-12-01',source:'data.gov.in (AGMARKNET)',ingestedAt:new Date()});
+ const detail=await(await call(`/budgets/${b.id}`)).json();assert.equal(detail.actual.remainingBudgetINR,'79.99');assert.equal(detail.actual.unplannedActualExpenses[0].category,'LABOUR');assert.equal(detail.historicalMarket.items.length,1);assert.equal(detail.historicalMarket.assumedPriceAutomaticallySet,false);assert.equal(detail.assumptions.pricePaise,2500);assert.equal(detail.estimates.hypotheticalRevenueINR,'250.00');assert.equal(detail.estimates.hypotheticalNetINR,'150.00');
+ await call(`/budgets/${b.id}`,'PUT',{version:1,title:'Edited',from:budgetData.from,to:budgetData.to,assumptions:assumed});await call(`/budgets/${b.id}`,'PUT',{version:1,title:'Stale',from:budgetData.from,to:budgetData.to,assumptions:assumed},409);
+ const scenario={version:2,requestId:randomUUID(),cases:{WORST:{...assumed,expectedYield:{quantity:'5',unit:'KG'},assumedPrice:{amount:'10',unit:'KG'}},BASELINE:assumed,BEST:{...assumed,expectedYield:{quantity:'20',unit:'KG'}}}};
+ const eventCreate=BudgetEvent.create;BudgetEvent.create=(async()=>{throw Error('synthetic budget audit failure');}) as typeof BudgetEvent.create;try{await call(`/budgets/${b.id}/scenarios`,'POST',scenario,500);}finally{BudgetEvent.create=eventCreate;}
+ const [s1,s2]=await Promise.all([call(`/budgets/${b.id}/scenarios`,'POST',scenario,201),call(`/budgets/${b.id}/scenarios`,'POST',scenario,201)]);const first=await s1.json();assert.equal(first.id,(await s2.json()).id);assert.equal(first.result.cases[0].hypotheticalNetINR,'-50.00');assert.equal((await(await call(`/budgets/${b.id}/scenarios`)).json()).items.length,1);
+ await call(`/budgets/${b.id}`,'PUT',{version:3,title:'Later',from:budgetData.from,to:budgetData.to,assumptions:{expenses:[]}});assert.equal((await(await call(`/budgets/${b.id}/scenarios`)).json()).items[0].result.budget.title,'Edited');await call(`/budgets/${b.id}/scenarios`,'GET',undefined,404,foreign.cookie);
+ await call(`/budgets/${b.id}/archive`,'POST',{version:4});assert.equal((await(await call('/budgets')).json()).total,0);assert.equal((await(await call('/budgets?archived=true')).json()).total,1);
  await Farm.updateOne({_id:farm._id},{$set:{status:"ARCHIVED"}});await call(`/records/${created.id}`,"PUT",{...update,version:3},404);await call(`/records/${created.id}/archive`,"POST",{version:3});await call(`/records/${created.id}/receipt`,"GET",undefined,404);assert.equal((await(await call("/records?archived=true")).json()).total,1);assert.equal((await FinancialRecord.findById(created.id).select("+receiptCiphertext"))?.receiptCiphertext,undefined);
  const archived=await(await call(`/records/${created.id}`)).json();assert.equal(archived.archived,true);assert.equal(archived.version,4);
  await UserModel.updateOne({_id:farmer.user._id},{$set:{accountStatus:"SUSPENDED"}});await call("/records","GET",undefined,403);

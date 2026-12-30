@@ -1,4 +1,5 @@
 import express from "express";
+import {registerBudgets} from "./budget.routes.ts";
 import type { AuthConfig } from "../../config/auth.ts";
 import { browserRouter,requireAuth } from "../auth/auth.routes.ts";
 import { requireCompletedOnboarding,requirePermission } from "../../middleware/authorization.ts";
@@ -9,10 +10,11 @@ import { AppError } from "../../utils/errors.ts";
 import { archiveFinancial,changeReceipt,financialHistory,listFinancial,readFinancial,receipt,saveFinancial } from "./service.ts";
 import { profitAnalytics } from "./analytics.ts";
 export function profitRoutes(origin:string,config:AuthConfig){
- const router=browserRouter(origin,["/records","/records/:id/archive"],["/analytics","/records","/records/:id","/records/:id/receipt","/records/:id/history"],["/records/:id","/records/:id/receipt"],true);
+ const router=browserRouter(origin,["/records","/records/:id/archive","/budgets","/budgets/:id/archive","/budgets/:id/scenarios"],["/budgets","/budgets/:id","/budgets/:id/history","/budgets/:id/scenarios","/analytics","/records","/records/:id","/records/:id/receipt","/records/:id/history"],["/records/:id","/records/:id/receipt","/budgets/:id"],true);
  router.use(requireAuth(config),requireCompletedOnboarding,requirePermission(permissions.manageProfit));
  router.use(async(req,_res,next)=>{await limit(config,"profit-records",req.identity!.id,120);next();});
  const json=express.json({limit:"8kb",inflate:false}),image=express.json({limit:"3mb",inflate:false});
+ registerBudgets(router);
  router.get("/records",async(req,res)=>res.json(await listFinancial(req.identity!.id,req.query)));
  router.get("/analytics",async(req,res)=>res.json(await profitAnalytics(req.identity!.id,req.query)));
  router.get("/records/:id",async(req,res)=>{fields(req.query,[]);res.json(await readFinancial(req.identity!.id,String(req.params.id)));});

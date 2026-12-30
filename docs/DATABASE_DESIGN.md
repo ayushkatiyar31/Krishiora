@@ -1,5 +1,7 @@
 # MongoDB and user data · Step 5.1
 
+Step 16.3 adds CropBudget, immutable-result BudgetScenario and append-only API BudgetEvent history. Unique owner/request and budget/request identities protect idempotency; unique budget/version events protect atomic audit revisions. Plans soft archive, histories have no silent TTL, and scenario capacity is bounded at 50 per budget. Canonical scaled assumptions and exact hypothetical results remain separate from FinancialRecord transactions. See BUDGET_PLANNING.md.
+
 Step 16.2 adds read-only snapshot financial analytics without new collections/indexes or persisted derived balances. Bounded owner/active-parent FinancialRecord/CropCycle reads supply BigInt paise sums and exact rational area/yield metrics; receipt and audit contents are excluded. Existing source revisions/archival change subsequent analytics reads. See PROFIT_ANALYTICS.md for allocation, denominator and rounding limits.
 
 ## Financial records — Step 16.1
