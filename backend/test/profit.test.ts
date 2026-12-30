@@ -51,6 +51,11 @@ test("real financial CRUD, receipts, concurrency, audit rollback and authorizati
  const original=FinancialAudit.create;FinancialAudit.create=(async()=>{throw Error("synthetic audit failure");}) as typeof FinancialAudit.create;
  try{await call(`/records/${created.id}`,"PUT",{...update,version:2,amount:"99.99"},500);}finally{FinancialAudit.create=original;}
  const unchanged=await(await call(`/records/${created.id}`)).json();assert.equal(unchanged.version,2);assert.equal(unchanged.amount,"20.01");
+ await CropCycle.updateOne({_id:cycle._id},{$set:{actualYield:2,yieldUnit:"quintal"}});
+ await call('/analytics','GET',undefined,401,'');await call('/analytics','GET',undefined,403,retailer.cookie);await call('/analytics','GET',undefined,403,farmer.pending);
+ const statsResponse=await call('/analytics?groupBy=CROP&season=RABI');assert.equal(statsResponse.headers.get('cache-control'),'no-store');const stats=await statsResponse.json();assert.equal(stats.items[0].expenseINR,'20.01');assert.equal(stats.items[0].revenueINR,'308.75');assert.equal(stats.items[0].costPerAcreINR.decimal,'8.10');assert.equal(stats.items[0].recordedYieldKg.decimal,'200.000000');assert.equal((await(await call('/analytics','GET',undefined,200,foreign.cookie)).json()).total,0);
+ await call('/analytics?owner=forged','GET',undefined,400);await call('/analytics?groupBy=CYCLE&from=2026-12-02&to=2026-12-02');
+ await CropCycle.updateOne({_id:cycle._id},{$set:{archived:true}});assert.equal((await(await call('/analytics')).json()).total,0);await CropCycle.updateOne({_id:cycle._id},{$set:{archived:false}});
  const bytes=await sharp({create:{width:40,height:40,channels:3,background:"white"}}).jpeg().toBuffer();const image="data:image/jpeg;base64,"+bytes.toString("base64");
  FinancialAudit.create=(async()=>{throw Error("synthetic receipt audit failure");}) as typeof FinancialAudit.create;
  try{await call(`/records/${created.id}/receipt`,"PUT",{version:2,receipt:image},500);}finally{FinancialAudit.create=original;}

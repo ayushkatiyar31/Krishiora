@@ -1,0 +1,29 @@
+# Recorded financial analytics — Step 16.2
+
+GET `/api/v1/profit/analytics` reuses the existing current regular, phone-verified ACTIVE/onboarded sole FARMER permission `profit:manage:self`, trusted-origin/no-store behavior and persistent owner rate limit. No public or administrator financial access is added. This is read-only: source records and audit history are not changed, and receipt ciphertext/notes/keys/request fingerprints are never selected.
+
+## Query and comparison contract
+
+Optional farmId, cropId, cropCycleId, season (KHARIF/RABI/ZAID/OTHER), from/to ISO financial dates, groupBy (CROP default, CYCLE, FARM, SEASON, CATEGORY, MONTH), page and pageSize (default 20, max 50). Unknown fields/operator objects, invalid IDs/dates/reversed ranges and excessive bounds return existing VALIDATION_FAILED/400. Existing 401/403/429/database errors apply. Foreign resource filters return empty owner-scoped results, not another account's existence/details.
+
+All reads use one MongoDB snapshot transaction. Owner-only ACTIVE farms, ACTIVE parcels and unarchived owned matching crop cycles define eligible parents. Archived financial records and rows linked to archived/mismatched parents are excluded. Unlinked farm-level records remain counted and explicitly unallocated; a season is taken only from an actual linked crop cycle. No calendar-based crop-season guess or automatic distribution of unallocated expenses occurs. Limits are 1,000 farms, 5,000 parcels/cycles and 10,000 financial rows, with five-second bounds on individual reads. Exceeding a limit requires narrower filters and fails instead of silently truncating statistics. Replica-set MongoDB is required.
+
+Sorted paginated `items` expose comparison key, record count, expenseINR/revenueINR, recorded netProfitLossINR, profitMarginPercent, costPerAcreINR, costPerKgYieldINR, breakEvenSellingPriceINRPerKg, linked-cycle counts, area/yield denominators and explicit missing/zero/allocation flags. Group keys are owned IDs or recorded crop/season/category/year-month identifiers, ready for labelled chart series. CATEGORY returns expense/revenue breakdowns and null profit/unit metrics because an isolated expense category is not a complete profit basis. Empty datasets return an empty list, not fabricated farm earnings.
+
+## Arithmetic and denominator rules
+
+- Monetary aggregation uses BigInt sums of exact stored paise. Totals are fixed two-decimal INR strings, including negative losses; no fractional-rupee binary sums or unsafe aggregate Number conversions occur.
+- Recorded net = recorded revenue minus recorded expenses. Margin = net/revenue × 100; zero revenue gives null. Missing expense/revenue record flags distinguish absence from an explicitly entered zero. A positive recorded net does not certify complete farm profit.
+- Area denominator counts each linked cultivation cycle once, using its cultivation area. Acre values stay acres; hectares use the exact international conversion 1 acre = 0.40468564224 hectares. BIGHA/unknown units remain unresolved. Across seasons this represents cumulative cycle-acres, not surveyed/unique land area. Unlinked costs or missing/unknown area suppress area unit cost.
+- Yield denominator counts each linked cycle's actual recorded yield once. kg/quintal/tonne are normalized explicitly to kilograms. Missing, unknown or zero yields suppress per-yield cost and break-even price. Sold quantity is not substituted for actual yield; a harvest sale alone does not establish production quantity.
+- Unit cost per acre = filtered recorded expenses / linked cycle-acres. Cost per kg and expense-only break-even selling price per kg = filtered recorded expenses / linked recorded actual yield kg. No yield forecast, sale reconciliation, taxes, interest, subsidies or opportunity costs are invented. If no expense records exist, these cost metrics stay null rather than suggesting free production.
+
+Break-even prices round upward to a whole paise per kg so a rounded-down value is not presented as covering recorded costs. Other derived numeric ratios include an exact numerator/denominator as strings plus a decimal rounded half away from zero (two places for money/margin, six for area/kg). Rational area/yield sums reduce fractions to preserve precision and bounded arithmetic. Zero denominators return null; no Infinity/NaN is serialized.
+
+Date filters apply to financial transaction dates, while denominators retain the **full actual linked cycle** area/yield. Responses explicitly label this basis; they are not complete lifetime crop accounts when dates or allocations are partial. Historical yield edits change current read results, which are not immutable financial snapshots. Records not linked to a cycle do not inherit a season/denominator. `completeness=NOT_CERTIFIED_COMPLETE` and unlinked-cost notices remain explicit even if totals can be calculated.
+
+## Verification and limits
+
+Controlled tests cover exact paise totals, large sums, signed margins, hectare/acre and kg/quintal conversions, denominator deduplication, zero/missing/unknown quantities, regional units, category semantics, seasonal matching and query injection. Real disposable replica-set HTTP tests verify recorded calculations/no-store, anonymous/retailer/onboarding/foreign restrictions and immediate exclusion of archived cycles. Existing CRUD/receipt/audit, session and frontend regressions remain required; actual results are in DEVELOPMENT_PROGRESS.md.
+
+These APIs report available farmer-entered financial facts. No financial advice, guaranteed returns, certified accounting/tax treatment, payment processing, automatic farm mutation or new frontend is added. Source completeness, undeclared costs, regional conversions, reconciliation and deployment/accounting review remain limitations. Stop at Step 16.2.

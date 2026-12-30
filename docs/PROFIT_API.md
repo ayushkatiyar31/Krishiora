@@ -1,5 +1,7 @@
 # Krishi Profit financial records — Step 16.1
 
+Step 16.2 adds protected GET `/api/v1/profit/analytics` for crop/cycle/farm/season/category/month comparisons. See [exact arithmetic, denominator, allocation and coverage contracts](PROFIT_ANALYTICS.md). Existing CRUD/audit/receipt contracts remain unchanged.
+
 ## Access and scope
 
 Base: `/api/v1/profit`. All routes require a current regular, phone-verified ACTIVE/onboarded sole FARMER session and `profit:manage:self`. Pending/onboarding, retailer, mixed and privileged accounts have no grant. Every query includes authenticated ownership; clients cannot supply owner/verification/permissions/audit fields. Responses are no-store. The existing MongoDB persistent limiter permits 120 requests per authenticated owner/hour across this module. Existing origin/custom-header CSRF checks apply to every POST/PUT (`Origin` trusted frontend and `X-Krishiora-CSRF: 1`). JSON bodies only; metadata is bounded to 8 KiB and receipt requests to 3 MiB with compression disabled.

@@ -1,5 +1,7 @@
 # MongoDB and user data · Step 5.1
 
+Step 16.2 adds read-only snapshot financial analytics without new collections/indexes or persisted derived balances. Bounded owner/active-parent FinancialRecord/CropCycle reads supply BigInt paise sums and exact rational area/yield metrics; receipt and audit contents are excluded. Existing source revisions/archival change subsequent analytics reads. See PROFIT_ANALYTICS.md for allocation, denominator and rounding limits.
+
 ## Financial records — Step 16.1
 
 FinancialRecord stores owner/farm with optional parcel/crop/cycle relationships, immutable kind/links/request UUID, exact bounded integer paise and quantity thousandths, coded category/date/notes, optional private encrypted receipt, version and soft archival. FinancialAudit stores unique record/version owner-only safe before/after revisions; no receipt bytes or TTL. Unique owner/request UUID and record/version audit indexes plus owner/date/farm indexes are created additively at startup. Existing replica-set transactions fence farmer eligibility, resource ownership, parent archival, versions and audit atomicity. No existing indexes/collections are dropped. See PROFIT_API.md for precision, retention, private receipt/key and deployment limits.

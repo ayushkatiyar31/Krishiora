@@ -1,5 +1,9 @@
 # Architecture
 
+## Recorded financial analytics — Step 16.2
+
+profit/analytics.ts separates strict comparison filters, exact BigInt/rational financial calculations and snapshot-isolated owner/active-parent reads. Read-only analytics reuses profit authorization/rate limits; no private receipts/notes or audit mutations enter the calculation. Unknown units, unallocated expenses and zero/missing denominators remain explicit. See PROFIT_ANALYTICS.md.
+
 ## Financial management foundation — Step 16.1
 
 modules/profit separates strict fixed-decimal validation, FinancialRecord/FinancialAudit models, transaction/ownership/serialization services and thin protected routes. Read/write APIs reuse normal FARMER sessions, a narrowly scoped profit permission, CSRF, persistent quotas and existing eligibility/parent transaction conventions. Existing bounded image normalization and owner/record-bound AES-GCM encrypt optional private receipts; receipt data stays out of audit snapshots and generic responses. There is no frontend, payment integration, advice or automatic farm/crop mutation. See PROFIT_API.md.
