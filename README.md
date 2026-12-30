@@ -1,5 +1,8 @@
 # Krishiora · कृषिओरा
 
+Step 16.4 adds the private bilingual [Krishi Profit dashboard](docs/PROFIT_INTERFACE.md) at `/hi/farmer/profit` and `/en/farmer/profit`, using existing financial record, analytics and budget APIs. Run `npm run test:profit --prefix frontend` after a frontend production build for isolated authenticated financial browser verification. Private receipts still require the backend-only `PROFIT_STORAGE_KEY`; unavailable storage fails closed with localized help.
+
+
 Intelligence for Every Acre.  
 सही फसल। सही फैसला। बेहतर कमाई।
 

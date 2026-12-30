@@ -62,7 +62,7 @@ export function authApi(origin: string) {
   ): Promise<T> {
     const controller = new AbortController();
     const abort = () => controller.abort(); signal?.addEventListener("abort", abort, { once: true }); if (signal?.aborted) controller.abort();
-    const privateService = /^(saathi|crop-health|speech|tts|twins)(?:\/|$)/.test(path);
+    const privateService = /^(saathi|crop-health|speech|tts|twins|profit)(?:\/|$)/.test(path);
     const timeout = setTimeout(() => controller.abort(), privateService ? 45000 : 15000);
     try {
       const prefix = privateService ? "/api/v1/" : path.startsWith("shops")
@@ -225,6 +225,8 @@ export function authApi(origin: string) {
     farms: <T>(path = "", body?: object, method?: string) =>
       request<T>("farms" + path, body, method),
     markets: <T>(path = "") => request<T>("markets" + path),
+    profit: <T>(path = "", body?:object, method?:string) => request<T>("profit"+path,body,method),
+    profitReceipt: async (id:string) => { const r=await fetch(origin+"/api/v1/profit/records/"+encodeURIComponent(id)+"/receipt",{credentials:"include",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000)});if(!r.ok)throw new AuthError("PROFIT_RECEIPTS_UNAVAILABLE",r.status);if(!r.headers.get("content-type")?.startsWith("image/jpeg"))throw new AuthError("INVALID_RESPONSE");const bytes=await r.arrayBuffer();if(bytes.byteLength>2097152)throw new AuthError("INVALID_RESPONSE");return new Blob([bytes],{type:"image/jpeg"}); },
     shops: <T>(path = "") => request<T>("shops" + path),
     updateShopLocation: (data: { latitude: number; longitude: number; shopVersion: number }) => request<{ shopVersion: number; publicVisible: false }>("retailer/shop/location", data, "PUT"),
     alerts: <T>(path = "", body?: object, method?: string) => request<T>("alerts" + path, body, method),

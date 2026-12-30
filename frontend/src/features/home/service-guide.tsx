@@ -1,3 +1,4 @@
+import { ProfitInvitation } from "@/features/profit/invitation";
 import { DemandInvitation } from "@/features/demand/invitation";
 import Link from "next/link";
 import { localizedPath } from "@/i18n/navigation";
@@ -59,6 +60,7 @@ export function ServiceGuide({
         {visible.map(([key, , Icon]) => {
           const [title, description] = modules[key];
           if (key === "saathi") return <article key={key} className="sm:col-span-2 lg:col-span-3"><SaathiInvitation locale={locale} copy={saathiDiscovery} /></article>;
+          if (key === "profit") return <article key={key} className="sm:col-span-2 lg:col-span-3"><ProfitInvitation locale={locale} /></article>;
           if (key === "demand") return <article key={key} className="sm:col-span-2 lg:col-span-3"><DemandInvitation locale={locale} /></article>;
           if (key === "twin") return <article key={key} className="sm:col-span-2 lg:col-span-3"><TwinInvitation locale={locale} /></article>;
           return (

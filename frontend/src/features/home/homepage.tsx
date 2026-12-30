@@ -1,3 +1,4 @@
+import { ProfitInvitation } from "@/features/profit/invitation";
 import { DemandInvitation } from "@/features/demand/invitation";
 import Link from "next/link";
 import {
@@ -106,6 +107,7 @@ export function Homepage({
       <PageContainer><CropHealthInvitation locale={locale} /></PageContainer>
       <PageContainer><TwinInvitation locale={locale} /></PageContainer>
       <PageContainer><DemandInvitation locale={locale} /></PageContainer>
+      <PageContainer><ProfitInvitation locale={locale} /></PageContainer>
       <section>
         <PageContainer>
           <div className="flex flex-wrap items-center justify-between gap-3">

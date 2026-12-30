@@ -20,7 +20,16 @@ import { RetailerProfile } from "../../backend/src/modules/onboarding/retailer.m
 import { Farm } from "../../backend/src/modules/farms/farm.model.ts";
 import { FarmerAlert } from "../../backend/src/modules/alerts/alert.model.ts";
 import { UserModel } from "../../backend/src/modules/users/user.model.ts";
-import { normalizePhone, mask } from "../src/services/auth.ts";
+import { registerHooks } from "node:module";
+// Next resolves extensionless TypeScript imports; native Node requires the extension.
+// Scope this test-only resolver to the exact existing browser-client import.
+const clientResolver = registerHooks({
+  resolve(specifier, context, nextResolve) {
+    return nextResolve(context.parentURL?.endsWith("/src/services/auth.ts") && specifier === "./market-contract" ? "./market-contract.ts" : specifier, context);
+  },
+});
+const { normalizePhone, mask } = await import("../src/services/auth.ts");
+clientResolver.deregister();
 import hi from "../messages/auth/hi.json" with { type: "json" };
 import en from "../messages/auth/en.json" with { type: "json" };
 import farmsEn from "../messages/farms/en.json" with { type: "json" };

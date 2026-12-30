@@ -1,5 +1,9 @@
 # Krishiora design system
 
+## Financial workspace — Step 16.4
+
+Krishi Profit reuses DashboardLayout, translated labelled controls, global buttons, skeleton/error/empty states and archival confirmations. Separate recorded transactions, recorded analytics and estimated-budget views keep facts distinct from assumptions. Restrained expense/revenue bars retain exact visible values and captions; colour is supplementary. Tables scroll internally, Hindi labels wrap and forms collapse to one column. Preserve unknown values, explicit units, financial caveats and version-conflict errors. Hypothetical cases use named fieldsets and explicit inputs. See [PROFIT_INTERFACE.md](PROFIT_INTERFACE.md).
+
 Step 15.4 Demand reuses the shared dashboard shell, controls, skeletons/error/empty states, panel tokens and mobile navigation. Historical bars preserve date gaps; forecasts use separate dotted estimates/dashed uncalibrated ranges with visible safety notices. Date/value extents and native data-table disclosures provide numeric equivalents without expanding every historical row by default. Monthly/regional/backtest tables use captions and headers with local horizontal scrolling. Disabled experimental controls remain visible with localized explanations. No new colours, chart/animation dependencies or imagery were introduced. See DEMAND_INTERFACE.md.
 
 Run `npm run dev --prefix frontend` from the repository root. Open [the component preview](http://localhost:3000/design-system) for 14 sections of local examples. Production requests return 404. The public homepage uses a language link independent of the preview controls. The examples use local component state and send no data to the API.

@@ -238,6 +238,8 @@ function session(origin: string) {
     async markets<T>(path = ""): Promise<T> {
       return readProfile(() => api.markets<T>(path), "farms:manage:self");
     },
+    async profit<T>(path="",body?:object,method?:string):Promise<T>{if(!body)return readProfile(()=>api.profit<T>(path),"profit:manage:self");try{return await api.profit<T>(path,body,method);}catch(e){if(e instanceof AuthError&&[401,403].includes(e.status))await check();throw e;}},
+    profitReceipt:(id:string)=>readProfile(()=>api.profitReceipt(id),"profit:manage:self"),
     async shops<T>(path = ""): Promise<T> {
       return readProfile(() => api.shops<T>(path), "shops:discover:verified");
     },

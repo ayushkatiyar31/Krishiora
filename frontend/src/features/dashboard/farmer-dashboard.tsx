@@ -1,4 +1,5 @@
 "use client";
+import { ProfitInvitation } from "@/features/profit/invitation";
 import { DemandInvitation } from "@/features/demand/invitation";
 
 import { useProfile } from "./use-profile";
@@ -126,6 +127,7 @@ function Dashboard({
           {hasPermission(user, "crop-health:use:self") && <CropHealthInvitation locale={locale} />}
           {hasPermission(user, "twins:manage:self") && <TwinInvitation locale={locale} />}
           {hasPermission(user, "farms:manage:self") && <DemandInvitation locale={locale} />}
+          {hasPermission(user,"profit:manage:self") && <ProfitInvitation locale={locale} />}
           <FarmSummary locale={locale} />
           <WeatherSummary locale={locale} />
           <MandiSummary locale={locale} />

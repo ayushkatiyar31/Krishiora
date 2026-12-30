@@ -1,3 +1,5 @@
+import profitEn from "../../messages/profit/en.json";
+import profitHi from "../../messages/profit/hi.json";
 import demandEn from "../../messages/demand/en.json";
 import demandHi from "../../messages/demand/hi.json";
 import en from "../../messages/en.json";
@@ -30,12 +32,13 @@ import englishLanding from "../../messages/home/en.json";
 import type { Locale } from "@/i18n/locales";
 
 export const messages = {
-  hi: { ...hi, demand: demandHi, twin: twinHi, landing: hindiLanding, auth: authHi, farms: farmsHi, activities: activitiesHi, insights: insightsHi, weather: weatherHi, mandi: mandiHi, alerts: alertsHi, shops: shopsHi, saathi: saathiHi, cropHealth: cropHealthHi },
-  en: { ...en, demand: demandEn, twin: twinEn, landing: englishLanding, auth: authEn, farms: farmsEn, activities: activitiesEn, insights: insightsEn, weather: weatherEn, mandi: mandiEn, alerts: alertsEn, shops: shopsEn, saathi: saathiEn, cropHealth: cropHealthEn },
+  hi: { ...hi, profit: profitHi, demand: demandHi, twin: twinHi, landing: hindiLanding, auth: authHi, farms: farmsHi, activities: activitiesHi, insights: insightsHi, weather: weatherHi, mandi: mandiHi, alerts: alertsHi, shops: shopsHi, saathi: saathiHi, cropHealth: cropHealthHi },
+  en: { ...en, profit: profitEn, demand: demandEn, twin: twinEn, landing: englishLanding, auth: authEn, farms: farmsEn, activities: activitiesEn, insights: insightsEn, weather: weatherEn, mandi: mandiEn, alerts: alertsEn, shops: shopsEn, saathi: saathiEn, cropHealth: cropHealthEn },
 } satisfies Record<
   Locale,
   typeof hi & {
     landing: typeof hindiLanding;
+    profit: typeof profitHi;
     demand: typeof demandHi;
     twin: typeof twinHi;
     auth: typeof authHi;

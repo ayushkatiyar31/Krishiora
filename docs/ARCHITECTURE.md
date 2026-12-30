@@ -1,5 +1,9 @@
 # Architecture
 
+## Financial dashboard — Step 16.4
+
+Localized private App Router pages compose `features/profit` transaction forms, recorded analytics/charts, budget/scenario forms and exact INR views. Credentialed reads and private receipt downloads reuse session restoration; writes preserve CSRF, versions and explicit idempotency without automatic replay. Identity/locale remounts fence private UI state. Public invitations and farmer navigation link to the authorized workspace. Backend financial models, ownership, limits and APIs remain unchanged. See [PROFIT_INTERFACE.md](PROFIT_INTERFACE.md).
+
 ## Budget planning — Step 16.3
 
 profit/budget.model.ts, budget.validation.ts, budget.service.ts and budget.routes.ts separate owner-scoped plans, explicit fixed-decimal assumptions, transactionally saved comparisons/history and protected endpoints. Actuals reuse existing recorded profitability arithmetic; historical mandi context never supplies missing assumptions automatically. Existing profit permissions, CSRF, owner rate limits, eligibility/parent fences and version conflicts remain authoritative. No frontend, predictor activation, dependency or new financial transaction write path is introduced. See BUDGET_PLANNING.md.

@@ -1,5 +1,7 @@
 # Krishi Profit financial records — Step 16.1
 
+Step 16.4 consumes these unchanged contracts from the private bilingual financial dashboard. See [PROFIT_INTERFACE.md](PROFIT_INTERFACE.md) for client state, private downloads, retry/concurrency behavior, configuration and browser verification. No public financial endpoint was introduced.
+
 Step 16.3 adds protected `/budgets` CRUD, recorded comparisons, immutable scenario history and budget audit endpoints under this prefix. See [budget assumptions, exact calculations and concurrency](BUDGET_PLANNING.md). These plans never create actual expense/revenue transactions automatically.
 
 Step 16.2 adds protected GET `/api/v1/profit/analytics` for crop/cycle/farm/season/category/month comparisons. See [exact arithmetic, denominator, allocation and coverage contracts](PROFIT_ANALYTICS.md). Existing CRUD/audit/receipt contracts remain unchanged.

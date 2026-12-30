@@ -6,6 +6,8 @@ import twinHi from "../messages/twin/hi.json";
 import twinEn from "../messages/twin/en.json";
 import demandHi from "../messages/demand/hi.json";
 import demandEn from "../messages/demand/en.json";
+import profitHi from "../messages/profit/hi.json";
+import profitEn from "../messages/profit/en.json";
 
 test("selected public route and hovered route have distinct states", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 850 });
@@ -125,6 +127,14 @@ for (const [locale, content] of [
       .click();
     await expect(entries).toHaveCount(9);
     for (const [key, [title, description]] of Object.entries(content.modules)) {
+      if (key === "profit") {
+        const copy = locale === "hi" ? profitHi : profitEn;
+        const profit = entries.filter({ hasText: copy.title });
+        await expect(profit.getByRole("link", { name: copy.open, exact: true })).toHaveAttribute("href", `/${locale}/farmer/profit`);
+        await expect(profit.getByText(copy.intro, { exact: true })).toBeVisible();
+        await expect(profit.getByText(content.upcoming, { exact: true })).toHaveCount(0);
+        continue;
+      }
       if (key === "demand") {
         const copy = locale === "hi" ? demandHi : demandEn;
         const demand = entries.filter({ hasText: copy.title });
@@ -295,7 +305,7 @@ for (const [locale, copy] of [
             ...copy.principleList.flat(),
             ...copy.questions.flat(),
           ],
-          services: [copy.status, ...Object.entries(copy.modules).filter(([key]) => key !== "saathi" && key !== "twin" && key !== "demand").flatMap(([, value]) => value), ...Object.values(copy.saathiDiscovery), ...(locale === "hi" ? [demandHi.title, demandHi.intro, demandHi.open] : [demandEn.title, demandEn.intro, demandEn.open]), ...(locale === "hi" ? [twinHi.invitation, twinHi.availability, twinHi.open] : [twinEn.invitation, twinEn.availability, twinEn.open])],
+          services: [...(locale === "hi" ? [profitHi.title, profitHi.intro, profitHi.open] : [profitEn.title, profitEn.intro, profitEn.open]), copy.status, ...Object.entries(copy.modules).filter(([key]) => key !== "saathi" && key !== "twin" && key !== "demand" && key !== "profit").flatMap(([, value]) => value), ...Object.values(copy.saathiDiscovery), ...(locale === "hi" ? [demandHi.title, demandHi.intro, demandHi.open] : [demandEn.title, demandEn.intro, demandEn.open]), ...(locale === "hi" ? [twinHi.invitation, twinHi.availability, twinHi.open] : [twinEn.invitation, twinEn.availability, twinEn.open])],
         }[path];
         const main = await page.locator("main").textContent();
         for (const text of details) expect(main).toContain(text);
